@@ -84,12 +84,13 @@
         <div class="gt-app-brand">
           <div class="gt-app-title-wrap">
             <h1 class="gt-app-title">Markets</h1>
-            <span class="gt-app-sub">{{ totalSymbols }} live symbols • {{ lastUpdated }}</span>
+            <span class="gt-app-sub" v-if="marketStatus.status === 'OPEN'">{{ totalSymbols }} live symbols • Last updated {{ lastUpdated }}</span>
+            <span class="gt-app-sub" v-else>Closing price • 3:30 PM • Last updated {{ lastUpdated }}</span>
           </div>
           <div class="gt-app-right">
             <span class="gt-live-pill" :class="marketStatus.status === 'OPEN' ? 'is-live' : 'is-closed'">
               <span class="gt-live-dot"></span>
-              {{ marketStatus.status === 'OPEN' ? 'LIVE' : 'CLOSED' }}
+              {{ marketStatus.status === 'OPEN' ? 'OPEN' : 'Closed' }}
             </span>
             <button class="gt-icon-btn" @click="fetchLiveData" :disabled="loading" aria-label="Refresh">
               <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>

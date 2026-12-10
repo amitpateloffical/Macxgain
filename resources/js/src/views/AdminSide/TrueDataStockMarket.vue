@@ -67,14 +67,18 @@
         <strong class="mg-amber">{{ marketInfo.next_session }}</strong>
       </div>
       <div class="mg-meta-item mg-ml-auto">
-        <span class="mg-meta-lbl">{{ marketStatus === 'OPEN' ? 'Updated:' : 'Last data:' }}</span>
+        <span class="mg-meta-lbl" v-if="marketStatus !== 'OPEN'">Closing price • 3:30 PM &nbsp;|&nbsp;</span>
+        <span class="mg-meta-lbl">Last updated:</span>
         <strong class="mg-mono">{{ lastUpdated || '—' }}</strong>
       </div>
     </div>
 
     <!-- Market Indices -->
     <div v-if="marketIndices.length > 0" class="mg-section">
-      <div class="mg-section-title">Market Indices</div>
+      <div class="mg-section-title">
+        Market Indices
+        <span v-if="marketStatus !== 'OPEN'" style="margin-left:8px;font-size:12px;font-weight:600;color:#64748b;">(Closing price • 3:30 PM)</span>
+      </div>
       <div class="mg-indices-grid">
         <div
           v-for="index in marketIndices"

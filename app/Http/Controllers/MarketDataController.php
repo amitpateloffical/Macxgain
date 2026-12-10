@@ -521,8 +521,16 @@ class MarketDataController extends Controller
             $ageSeconds = $newest ? (int) $newest->diffInSeconds(now()) : null;
 
             // During market hours data older than 15s is stale; when closed, refresh less often
+            // Also force a final post-close sync once after 3:40 PM IST so official NSE closing prices are stored
+            $nowIst = now('Asia/Kolkata');
+            $closingSyncAt = $nowIst->copy()->setTime(15, 40, 0);
+            $needsClosingSync = !$isMarketLive
+                && !$nowIst->isWeekend()
+                && $nowIst->greaterThanOrEqualTo($closingSyncAt)
+                && ($newest === null || $newest->copy()->setTimezone('Asia/Kolkata')->lessThan($closingSyncAt));
+
             $staleAfter = $isMarketLive ? 15 : 6 * 3600;
-            $isStale = $ageSeconds === null || $ageSeconds > $staleAfter;
+            $isStale = $ageSeconds === null || $ageSeconds > $staleAfter || $needsClosingSync;
 
             // Non-blocking detached background refresh (lock prevents many parallel refreshes)
             if ($isStale && \Illuminate\Support\Facades\Cache::add('market_refresh_lock', 1, 25)) {
@@ -549,6 +557,7 @@ class MarketDataController extends Controller
                 'is_stale' => $isStale,
                 'data_age_seconds' => $ageSeconds,
                 'market_status' => $marketStatus,
+                'price_label' => $isMarketLive ? 'Live' : 'Closing price • 3:30 PM',
                 'data_source' => $dataSource,
                 'message' => $isStale
                     ? 'Showing last stored data; refreshing in background'
