@@ -91,7 +91,7 @@
         <div class="notice-text">
           <h3>🚀 Trading Enabled 24/7</h3>
           <p class="notice-info"><strong>Trading is enabled 24/7 for testing purposes! You can trade anytime!</strong></p>
-          <p class="notice-sub">Normal market hours: <strong>{{ marketStatus.market_hours?.days || 'Monday to Friday' }}, {{ marketStatus.market_hours?.open || '9:15 AM' }} - {{ marketStatus.market_hours?.close || '3:30 PM' }} {{ marketStatus.market_hours?.timezone || 'IST' }}</strong> (for reference only)</p>
+          <p class="notice-sub">Normal market hours: <strong>{{ marketStatus.market_hours?.days || 'Monday to Friday' }}, {{ marketStatus.market_hours?.open || '9:00 AM' }} - {{ marketStatus.market_hours?.close || '3:30 PM' }} {{ marketStatus.market_hours?.timezone || 'IST' }}</strong> (for reference only)</p>
         </div>
       </div>
     </div>
@@ -129,7 +129,13 @@
 
       <!-- Stock Cards - Simple List -->
       <div class="stocks-grid">
-        <div v-for="stock in filteredStocks" :key="stock.symbol" class="stock-card" @click="isDataAvailable(stock) ? selectStock(stock) : null">
+        <div
+          v-for="stock in filteredStocks"
+          :key="stock.symbol"
+          class="stock-card"
+          :class="isDataAvailable(stock) ? (stock.change >= 0 ? 'is-up' : 'is-down') : 'is-na'"
+          @click="isDataAvailable(stock) ? selectStock(stock) : null"
+        >
           <div class="stock-header">
             <div class="stock-info">
               <h3 class="stock-symbol">{{ stock.symbol }}</h3>
@@ -608,7 +614,7 @@ export default {
         current_time: '',
         next_open_time: null,
         market_hours: {
-          open: '09:15',
+          open: '09:00',
           close: '15:30',
           timezone: 'Asia/Kolkata',
           days: 'Monday to Friday'
@@ -1838,7 +1844,7 @@ export default {
           current_time: new Date().toLocaleTimeString('en-IN'),
           next_open_time: null,
           market_hours: {
-            open: '09:15',
+            open: '09:00',
             close: '15:30',
             timezone: 'Asia/Kolkata',
             days: 'Monday to Friday'

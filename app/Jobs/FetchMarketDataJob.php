@@ -116,7 +116,7 @@ class FetchMarketDataJob implements ShouldQueue
     private function getDataFromWebSocketDaemon(): array
     {
         try {
-            // Latest feed snapshot from Redis (falls back to MySQL). Only use it if fresh (<300s).
+            // Latest feed snapshot from Redis (falls back to MySQL). Only reuse if pushed <10s ago.
             $latest = MarketData::getLatestSnapshot();
             if (empty($latest)) {
                 return [];
@@ -125,7 +125,7 @@ class FetchMarketDataJob implements ShouldQueue
             $newest = collect($latest)->pluck('timestamp')->filter()
                 ->map(fn ($ts) => \Carbon\Carbon::parse($ts)->timestamp)->max();
 
-            if ($newest && (time() - $newest) < 300) {
+            if ($newest && (time() - $newest) < 10) {
                 Log::info('FetchMarketDataJob: Retrieved ' . count($latest) . ' symbols from latest snapshot (Redis/DB)');
                 return $latest;
             }

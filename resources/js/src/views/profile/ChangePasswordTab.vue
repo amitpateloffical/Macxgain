@@ -4,25 +4,22 @@
       <b-row>
         <!-- Left Side - Icon and Info -->
         <b-col md="4" class="text-center border-end border-gray-700 pe-4">
-          <div class="password-icon-container mb-4">
+          <div class="password-icon-container mb-3">
             <div class="password-icon">
-              <i class="bi bi-shield-lock"></i>
+              <i class="fas fa-shield-halved"></i>
             </div>
           </div>
           
-          <div class="mt-4">
+          <div class="mt-2">
             <h5 class="fw-bold text-primary">Password Security</h5>
-            <p class="text-muted">
-              <strong>Keep your account safe</strong>
-            </p>
-            <p class="text-muted">
-              <strong>Use a strong password</strong>
+            <p class="text-muted mb-1">
+              Keep your account safe with a strong password
             </p>
             
             <!-- Security Tips Card -->
             <div class="security-tips-card mt-3">
               <div class="tips-header">
-                <i class="bi bi-lightbulb me-2"></i>
+                <i class="fas fa-lightbulb me-2"></i>
                 <span>Security Tips</span>
               </div>
               <div class="tips-content">
@@ -38,8 +35,8 @@
 
         <!-- Right Side - Password Form -->
         <b-col md="8" class="ps-4">
-          <h4 class="fw-bold mb-4 text-primary">
-            <i class="bi bi-key me-2"></i>Change Password
+          <h4 class="fw-bold mb-3 text-primary">
+            <i class="fas fa-key me-2"></i>Change Password
           </h4>
           
           <b-form @submit.prevent="changePassword">
@@ -58,7 +55,7 @@
                 />
                 <b-input-group-append is-text>
                   <button type="button" @click="toggleOldPasswordView" class="toggle-password-btn">
-                    <i :class="showOldPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                    <i :class="showOldPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
                   </button>
                 </b-input-group-append>
               </b-input-group>
@@ -82,7 +79,7 @@
                 />
                 <b-input-group-append is-text>
                   <button type="button" @click="toggleNewPasswordView" class="toggle-password-btn">
-                    <i :class="showNewPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                    <i :class="showNewPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
                   </button>
                 </b-input-group-append>
               </b-input-group>
@@ -106,7 +103,7 @@
                 />
                 <b-input-group-append is-text>
                   <button type="button" @click="toggleConfirmPasswordView" class="toggle-password-btn">
-                    <i :class="showConfirmPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                    <i :class="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
                   </button>
                 </b-input-group-append>
               </b-input-group>
@@ -123,7 +120,7 @@
                 class="change-password-btn"
                 :disabled="isSubmitting"
               >
-                <i class="bi bi-check-circle me-1"></i> 
+                <i class="fas fa-check-circle me-1"></i> 
                 {{ isSubmitting ? 'Changing Password...' : 'Change Password' }}
               </b-button>
             </div>

@@ -1,10 +1,49 @@
 <template>
-  <div class="dashboard">
+  <div class="dashboard" :class="{ 'gt-wd-mobile-page': !isAdmin }">
     <div class="list__page">
       <div v-if="successMessage" class="alert alert-success">
         {{ successMessage }}
       </div>
-      <div class="list__title">
+
+      <!-- User Mobile App Header -->
+      <div v-if="!isAdmin" class="gt-wd-hero">
+        <div class="gt-wd-eyebrow">TRADER WALLET</div>
+        <h1 class="gt-wd-title">Withdrawal Requests</h1>
+        <p class="gt-wd-sub">Withdraw funds &amp; track your payout status</p>
+        <div class="gt-wd-hero-actions">
+          <button
+            type="button"
+            class="gt-wd-btn-primary"
+            :disabled="loading"
+            @click="openRequestModal()"
+          >
+            <i class="fas fa-plus"></i> Withdraw Funds
+          </button>
+          <button
+            type="button"
+            class="gt-wd-btn-glass"
+            :disabled="modalLoading || balanceLoading"
+            @click="fetchRequestss(); fetchUserBalance();"
+          >
+            <i class="fas fa-rotate" :class="{ 'fa-spin': modalLoading || balanceLoading }"></i> Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- User Mobile Balance Cards -->
+      <div v-if="!isAdmin" class="gt-wd-bal-grid">
+        <div class="gt-wd-bal-card">
+          <span class="gt-wd-bal-label"><i class="bi bi-wallet2"></i> Total Balance</span>
+          <span class="gt-wd-bal-val">₹{{ formatBalance(userBalance) }}</span>
+        </div>
+        <div class="gt-wd-bal-card is-emerald">
+          <span class="gt-wd-bal-label"><i class="bi bi-check-circle"></i> Available</span>
+          <span class="gt-wd-bal-val">₹{{ formatBalance(availableWithdrawalBalance) }}</span>
+        </div>
+      </div>
+
+      <!-- Admin Desktop Header -->
+      <div v-if="isAdmin" class="list__title">
         <div class="title-section">
           <h4>Withdrawal Requests</h4>
           <!-- Balance Display -->
@@ -109,7 +148,12 @@
       </div>
 
       <div class="table-container">
-        <div v-if="!modalLoading">
+        <div v-if="!isAdmin" class="gt-wd-sec-head">
+          <h3>Withdrawal History</h3>
+          <span>{{ totalrows }} total records</span>
+        </div>
+
+        <div v-if="!modalLoading && isAdmin">
           <b-table
             responsive
             stacked="sm"
@@ -202,6 +246,64 @@
           </b-table>
         </div>
 
+        <!-- User Mobile App Card List -->
+        <div v-else-if="!modalLoading && !isAdmin" class="gt-wd-list">
+          <div v-if="!fetchRequests || !fetchRequests.length" class="gt-wd-empty">
+            <i class="fas fa-wallet"></i>
+            <p>No withdrawal requests yet</p>
+          </div>
+          <div
+            v-for="item in fetchRequests"
+            :key="item.id"
+            class="gt-wd-card"
+            :class="'is-' + item.status"
+          >
+            <div class="gt-wd-card-top">
+              <div class="gt-wd-main">
+                <span class="gt-wd-amount">₹{{ Number(item.amount).toLocaleString('en-IN') }}</span>
+                <span class="gt-wd-meta">
+                  <span v-if="item.transaction_id" class="gt-wd-tx">{{ item.transaction_id }}</span>
+                  <span v-if="item.created_at">{{ new Date(item.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }}</span>
+                </span>
+              </div>
+              <span class="gt-wd-pill" :class="'is-' + item.status">
+                <span class="gt-wd-dot"></span>
+                {{ item.status }}
+              </span>
+            </div>
+
+            <div v-if="item.description" class="gt-wd-desc">
+              {{ item.description }}
+            </div>
+
+            <div v-if="item.status === 'rejected' && item.reject_reason" class="gt-wd-reason">
+              <i class="fas fa-circle-exclamation"></i> {{ item.reject_reason }}
+            </div>
+
+            <div
+              v-if="item.image_path || (item.status === 'pending' && item.request_by === currentUserId)"
+              class="gt-wd-actions"
+            >
+              <button
+                v-if="item.image_path"
+                type="button"
+                class="gt-wd-act is-ghost"
+                @click="showImage(item.image_path)"
+              >
+                <i class="fas fa-receipt"></i> Receipt
+              </button>
+              <template v-if="item.status === 'pending' && item.request_by === currentUserId">
+                <button type="button" class="gt-wd-act is-blue" @click="openRequestModal(item.id)">
+                  <i class="fas fa-pen"></i> Edit
+                </button>
+                <button type="button" class="gt-wd-act is-red" @click="deleteRequest(item.id)">
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+
         <div
           v-if="modalLoading"
           class="d-flex justify-content-center align-items-center"
@@ -210,7 +312,7 @@
           <i class="fas fa-spinner fa-spin fa-3x"></i>
         </div>
 
-        <div class="mx-2 mb-2">
+        <div v-if="isAdmin" class="mx-2 mb-2">
           <b-row class="align-items-center">
             <b-col cols="12" md="4">
               <div class="d-flex align-items-center" v-if="!modalLoading">
@@ -257,6 +359,30 @@
             </b-col>
           </b-row>
         </div>
+
+        <!-- User Mobile App Pagination (10 per page) -->
+        <div v-else-if="!modalLoading && totalrows > 0" class="gt-wd-pager">
+          <button
+            type="button"
+            class="gt-wd-page-btn"
+            :disabled="currentPage <= 1"
+            @click="currentPage > 1 && (currentPage = currentPage - 1)"
+          >
+            <i class="fas fa-chevron-left"></i> Prev
+          </button>
+          <div class="gt-wd-page-info">
+            <span class="gt-wd-page-num">Page {{ currentPage }} / {{ Math.max(1, Math.ceil(totalrows / perPage)) }}</span>
+            <span class="gt-wd-page-sub">{{ rangeStart }}–{{ rangeEnd }} of {{ totalrows }}</span>
+          </div>
+          <button
+            type="button"
+            class="gt-wd-page-btn is-next"
+            :disabled="currentPage >= Math.ceil(totalrows / perPage)"
+            @click="currentPage < Math.ceil(totalrows / perPage) && (currentPage = currentPage + 1)"
+          >
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
       </div>
       <!-- Professional Withdrawal Request Modal -->
       <b-modal
@@ -269,7 +395,7 @@
         header-class="modern-modal-header"
         body-class="modern-modal-body"
       >
-        <template #modal-header="{ close }">
+        <template #header>
           <div class="modal-header-content">
             <div class="modal-icon">
               <i class="fas fa-money-bill-wave"></i>
@@ -278,7 +404,7 @@
               <h4 class="modal-title">Create Withdrawal Request</h4>
               <p class="modal-subtitle">Withdraw funds from your account</p>
             </div>
-            <button type="button" class="modal-close-btn" @click="close()">
+            <button type="button" class="modal-close-btn" @click="showRequestModal = false">
               <i class="fas fa-times"></i>
             </button>
           </div>

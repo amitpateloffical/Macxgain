@@ -1,16 +1,16 @@
 #!/bin/bash
 
-# Macxgain Project Startup Script
+# Good Trade Project Startup Script
 # Starts Laravel backend, Vite frontend, and Market WebSocket server (all in IST)
 
 export TZ="Asia/Kolkata"
 
-echo "🚀 Starting Macxgain Project (IST)..."
+echo "🚀 Starting Good Trade Project (IST)..."
 echo "=================================="
 
 # Check if we're in the correct directory
 if [ ! -f "artisan" ]; then
-    echo "❌ Error: Please run this script from the Macxgain project root directory"
+    echo "❌ Error: Please run this script from the Good Trade project root directory"
     exit 1
 fi
 
@@ -34,9 +34,9 @@ cleanup() {
 # Set up signal handlers
 trap cleanup SIGINT SIGTERM
 
-# Start Laravel backend server
-echo "📡 Starting Laravel backend server (127.0.0.1:8000)..."
-php artisan serve --host=127.0.0.1 --port=8000 &
+# Start Laravel backend server with multiple workers so concurrent API/asset requests never block on refresh
+echo "📡 Starting Laravel backend server (127.0.0.1:8000, 8 workers)..."
+PHP_CLI_SERVER_WORKERS=8 php artisan serve --host=127.0.0.1 --port=8000 &
 LARAVEL_PID=$!
 
 sleep 2

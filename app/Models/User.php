@@ -37,6 +37,10 @@ class User extends Authenticatable
         'aadhar_front_image',
         'aadhar_back_image',
         'pan_card_image',
+        'kyc_status',
+        'kyc_reject_reason',
+        'kyc_verified_at',
+        'kyc_verified_by',
         'mobile_code'
     ];
 

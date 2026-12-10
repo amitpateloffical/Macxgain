@@ -1,31 +1,296 @@
 <template>
-    <div class="profile-tabs-container">
-      <div class="tabs-wrapper">
-        <div class="tabs-header">
-          <b-tabs pills content-class="mt-3" nav-class="modern-nav-tabs">
-            <b-tab title="👤 Profile" active>
-              <GeneralTab :userId="userId" />
-            </b-tab>
-            <b-tab title="🔒 Change Password">
-              <ChangePasswordTab :userId="userId" />
-            </b-tab>
-          </b-tabs>
-          
-          <!-- Logout Button -->
-          <div class="logout-section">
-            <button @click="logout" class="logout-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
-              </svg>
-              <span>Logout</span>
+    <div class="profile-tabs-container gt-profile-mobile">
+      <div class="gt-prof-shell">
+        <!-- Main Mobile App Account Menu -->
+        <template v-if="activeView === 'menu'">
+          <div class="gt-prof-hero">
+            <div class="gt-prof-user-row">
+              <div class="gt-prof-avatar">
+                {{ userInitials }}
+              </div>
+              <div class="gt-prof-user-info">
+                <div class="gt-prof-eyebrow">GOOD TRADE ACCOUNT</div>
+                <h1 class="gt-prof-title">{{ userName }}</h1>
+                <p class="gt-prof-sub">{{ userEmail }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Account & KYC Group -->
+          <div class="gt-pm-group-label">ACCOUNT &amp; VERIFICATION</div>
+          <div class="gt-pm-card">
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/details')">
+              <span class="gt-pm-icon is-blue"><i class="fas fa-user"></i></span>
+              <span class="gt-pm-text">
+                <strong>Profile &amp; Bank Details</strong>
+                <small>Personal info, bank account &amp; IFSC</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/kyc')">
+              <span class="gt-pm-icon is-emerald"><i class="fas fa-id-card"></i></span>
+              <span class="gt-pm-text">
+                <strong>KYC Documents</strong>
+                <small>Aadhar, PAN &amp; verification status</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/segments')">
+              <span class="gt-pm-icon is-indigo"><i class="fas fa-layer-group"></i></span>
+              <span class="gt-pm-text">
+                <strong>Trading Segments</strong>
+                <small>Activate Equity, F&amp;O, Commodity &amp; Currency</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
             </button>
           </div>
-        </div>
+
+          <!-- Activity & Statements Group -->
+          <div class="gt-pm-group-label">ACTIVITY &amp; STATEMENTS</div>
+          <div class="gt-pm-card">
+            <button type="button" class="gt-pm-item" @click="$router.push('/user/orders')">
+              <span class="gt-pm-icon is-indigo"><i class="fas fa-chart-line"></i></span>
+              <span class="gt-pm-text">
+                <strong>Orders &amp; Trade Statement</strong>
+                <small>Active positions, history &amp; P&amp;L</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item" @click="$router.push('/MoneyRequest')">
+              <span class="gt-pm-icon is-cyan"><i class="fas fa-wallet"></i></span>
+              <span class="gt-pm-text">
+                <strong>Deposit History</strong>
+                <small>Add funds &amp; deposit ledger</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item" @click="$router.push('/Withdrawal/Request')">
+              <span class="gt-pm-icon is-amber"><i class="fas fa-money-bill-transfer"></i></span>
+              <span class="gt-pm-text">
+                <strong>Withdrawal History</strong>
+                <small>Payout requests &amp; status</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+          </div>
+
+          <!-- Security & Legal Group -->
+          <div class="gt-pm-group-label">SECURITY &amp; LEGAL</div>
+          <div class="gt-pm-card">
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/password')">
+              <span class="gt-pm-icon is-purple"><i class="fas fa-lock"></i></span>
+              <span class="gt-pm-text">
+                <strong>Change Password</strong>
+                <small>Update your login password</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/terms')">
+              <span class="gt-pm-icon is-blue"><i class="fas fa-file-contract"></i></span>
+              <span class="gt-pm-text">
+                <strong>Terms &amp; Conditions</strong>
+                <small>Platform rules, trading &amp; risk policy</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+
+            <button type="button" class="gt-pm-item is-danger" @click="logout">
+              <span class="gt-pm-icon is-red"><i class="fas fa-right-from-bracket"></i></span>
+              <span class="gt-pm-text">
+                <strong>Logout</strong>
+                <small>Sign out of this device</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+          </div>
+        </template>
+
+        <!-- Sub-page View with Back Bar -->
+        <template v-else>
+          <div class="gt-pm-subbar">
+            <button type="button" class="gt-pm-back" @click="$router.push('/profile')">
+              <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="gt-pm-subbar-title">
+              {{ activeViewTitle }}
+            </div>
+          </div>
+
+          <div class="gt-prof-body">
+            <GeneralTab v-if="activeView === 'details' || activeView === 'kyc'" :userId="userId" :section="activeView" />
+            <ChangePasswordTab v-else-if="activeView === 'password'" :userId="userId" />
+            <div v-else-if="activeView === 'segments'" class="gt-terms-wrap">
+              <div class="gt-terms-banner">
+                <div class="gt-terms-badge"><i class="fas fa-layer-group"></i> TRADING SEGMENTS</div>
+                <h4>Activate Market Segments</h4>
+                <p>Request activation for the segments you want to trade in. Once approved, trading is enabled immediately.</p>
+              </div>
+
+              <div v-if="segmentsLoading" class="profile-card" style="text-align:center;color:#64748b;">
+                <i class="fas fa-spinner fa-spin"></i> Loading segments...
+              </div>
+              <div v-else v-for="seg in segmentCards" :key="seg.key" class="gt-terms-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                  <span class="gt-pm-icon" :class="seg.color"><i :class="seg.icon"></i></span>
+                  <div style="min-width:0;">
+                    <div style="font-size:14.5px;font-weight:800;color:#0f172a;">{{ seg.title }}</div>
+                    <div style="font-size:11.5px;color:#64748b;">{{ seg.desc }}</div>
+                    <div v-if="seg.status === 'rejected' && seg.reject_reason" style="font-size:11px;color:#dc2626;margin-top:2px;">
+                      {{ seg.reject_reason }}
+                    </div>
+                  </div>
+                </div>
+                <div style="flex-shrink:0;">
+                  <span v-if="seg.status === 'approved'" style="display:inline-block;padding:5px 10px;border-radius:999px;background:#d1fae5;color:#047857;font-size:11px;font-weight:800;">
+                    ACTIVE
+                  </span>
+                  <span v-else-if="seg.status === 'pending'" style="display:inline-block;padding:5px 10px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11px;font-weight:800;">
+                    PENDING
+                  </span>
+                  <button
+                    v-else
+                    type="button"
+                    class="gt-kyc-edit-btn"
+                    :disabled="requestingSeg === seg.key"
+                    @click="requestSegment(seg.key)"
+                  >
+                    {{ requestingSeg === seg.key ? '...' : (seg.status === 'rejected' ? 'Re-apply' : 'Activate') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else-if="activeView === 'terms'" class="gt-terms-wrap">
+              <!-- Legal Hero Banner -->
+              <div class="gt-terms-banner">
+                <div class="gt-terms-badge"><i class="fas fa-shield-check"></i> USER AGREEMENT</div>
+                <h4>Good Trade — Terms &amp; Conditions</h4>
+                <p>Please read these terms carefully before using our trading, wallet, and AI execution services.</p>
+                <div class="gt-terms-meta">
+                  <span><i class="fas fa-calendar"></i> Effective: Dec 2026</span>
+                  <span><i class="fas fa-file-signature"></i> Version 2.4</span>
+                </div>
+              </div>
+
+              <!-- Detailed Sections -->
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">01</span>
+                  <h5>Eligibility &amp; Account Registration</h5>
+                </div>
+                <p>To open and operate a Good Trade account, you must be at least 18 years of age, an Indian resident legally competent to enter into a binding contract, and hold a valid bank account in your own name.</p>
+                <ul>
+                  <li>Each user is permitted to maintain only one active trading account.</li>
+                  <li>All registration details including full name, email address, and mobile number must be accurate and up to date.</li>
+                  <li>Accounts created with false or misleading information may be suspended without prior notice.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">02</span>
+                  <h5>KYC Verification &amp; Bank Linking</h5>
+                </div>
+                <p>In compliance with regulatory and anti-money-laundering standards, users are required to complete Know Your Customer (KYC) verification by uploading clear copies of their Aadhar Card and PAN Card.</p>
+                <ul>
+                  <li>Bank account holder name must match the registered KYC name on your Good Trade profile.</li>
+                  <li>Incorrect IFSC codes or mismatched bank details may lead to payout delays or rejection.</li>
+                  <li>Good Trade reserves the right to request re-verification if any document appears unclear or expired.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">03</span>
+                  <h5>Wallet Deposits &amp; Verification</h5>
+                </div>
+                <p>Funds added via UPI, IMPS, NEFT, or RTGS must originate from your own bank account. Third-party transfers are strictly discouraged and may be held for manual review.</p>
+                <ul>
+                  <li>Every deposit request must include the exact paid amount and a clear payment receipt or screenshot.</li>
+                  <li>Wallet balance is credited after administrative verification of the transaction reference.</li>
+                  <li>Duplicate, edited, or fraudulent receipts will result in immediate rejection and account review.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">04</span>
+                  <h5>Withdrawals &amp; Blocked Margin</h5>
+                </div>
+                <p>Users may request withdrawals up to their <strong>Available for Withdrawal</strong> balance at any time. Funds currently deployed in open positions remain blocked until the trade is exited and settled.</p>
+                <ul>
+                  <li>Approved withdrawals are transferred directly to your registered bank account.</li>
+                  <li>Processing times depend on bank settlement windows and verification queues.</li>
+                  <li>Pending withdrawal requests can be edited or cancelled before approval.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">05</span>
+                  <h5>Trading Hours &amp; Order Execution</h5>
+                </div>
+                <p>Live Indian equity and derivatives market sessions operate from <strong>9:00 AM to 3:30 PM IST</strong> (Monday to Friday, excluding exchange holidays).</p>
+                <ul>
+                  <li>Live prices, P&amp;L, and option chain values update via real-time market feeds during active hours.</li>
+                  <li>Orders executed or exited are logged with timestamp, lot size, unit price, and realized P&amp;L.</li>
+                  <li>Network latency, exchange halts, or feed interruptions may affect execution prices.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card is-warn">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">06</span>
+                  <h5>Market Risk &amp; AI Trading Disclosure</h5>
+                </div>
+                <p>Trading in equities, futures, and options involves substantial risk of financial loss and is not suitable for every investor. Past performance of any strategy or AI-assisted trade does not guarantee future returns.</p>
+                <ul>
+                  <li>You are solely responsible for understanding the risks associated with leveraged and options products.</li>
+                  <li>Only allocate capital that you can afford to risk without affecting essential financial obligations.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">07</span>
+                  <h5>Prohibited Activities</h5>
+                </div>
+                <p>Users must not engage in wash trading, spoofing, automated scraping of platform APIs, chargeback abuse, or any activity that violates applicable Indian laws or exchange regulations.</p>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">08</span>
+                  <h5>Account Security &amp; Privacy</h5>
+                </div>
+                <p>You are responsible for safeguarding your password, OTPs, and device access. Good Trade encrypts sensitive credentials and never asks for your password over phone or chat.</p>
+                <ul>
+                  <li>Update your password periodically from the <strong>Change Password</strong> section.</li>
+                  <li>Immediately log out from shared devices and report any suspicious activity to support.</li>
+                </ul>
+              </div>
+
+              <div class="gt-terms-card">
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num">09</span>
+                  <h5>Amendments &amp; Governing Law</h5>
+                </div>
+                <p>Good Trade may update these Terms &amp; Conditions from time to time to reflect regulatory or product changes. Continued use of the platform constitutes acceptance of the revised terms. All disputes are governed by the laws of India.</p>
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </template>
   
   <script>
+  import axios from '@axios';
+  import Swal from 'sweetalert2';
   import GeneralTab from './GeneralTab.vue'; 
   import ChangePasswordTab from './ChangePasswordTab.vue'; 
   
@@ -40,7 +305,110 @@
       GeneralTab,
       ChangePasswordTab
     },
+    data() {
+      let parsed = {};
+      try {
+        parsed = JSON.parse(localStorage.getItem('userData') || '{}') || {};
+      } catch (e) {
+        parsed = {};
+      }
+      return {
+        userName: parsed.name || 'Trader',
+        userEmail: parsed.email || '',
+        segmentsLoading: false,
+        requestingSeg: null,
+        segmentMap: {}
+      };
+    },
+    watch: {
+      activeView: {
+        immediate: true,
+        handler(val) {
+          if (val === 'segments') {
+            this.loadMySegments();
+          }
+        }
+      }
+    },
+    computed: {
+      activeView() {
+        return (this.$route && this.$route.meta && this.$route.meta.profileSection) || 'menu';
+      },
+      userInitials() {
+        const parts = (this.userName || 'T').trim().split(/\s+/);
+        return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'T';
+      },
+      activeViewTitle() {
+        if (this.activeView === 'details') return 'Profile & Bank Details';
+        if (this.activeView === 'kyc') return 'KYC Documents';
+        if (this.activeView === 'segments') return 'Trading Segments';
+        if (this.activeView === 'password') return 'Change Password';
+        if (this.activeView === 'terms') return 'Terms & Conditions';
+        return 'Account';
+      },
+      segmentCards() {
+        const defs = [
+          { key: 'EQUITY', title: 'NSE / BSE Equity', desc: 'Cash delivery & intraday stocks', icon: 'fas fa-chart-line', color: 'is-blue' },
+          { key: 'FNO', title: 'F&O (Futures & Options)', desc: 'NIFTY, BANKNIFTY & stock options', icon: 'fas fa-bolt', color: 'is-indigo' },
+          { key: 'COMMODITY', title: 'Commodity (MCX)', desc: 'Gold, Silver, Crude Oil & Natural Gas', icon: 'fas fa-coins', color: 'is-amber' },
+          { key: 'CURRENCY', title: 'Currency (CDS)', desc: 'USDINR, EURINR & GBPINR pairs', icon: 'fas fa-globe', color: 'is-emerald' }
+        ];
+        return defs.map(d => ({
+          ...d,
+          status: (this.segmentMap[d.key] && this.segmentMap[d.key].status) || 'inactive',
+          reject_reason: (this.segmentMap[d.key] && this.segmentMap[d.key].reject_reason) || null
+        }));
+      }
+    },
     methods: {
+      async loadMySegments() {
+        this.segmentsLoading = true;
+        try {
+          const res = await axios.get('/segment-requests/my');
+          const map = {};
+          (res.data?.data || []).forEach(r => { map[r.segment] = r; });
+          this.segmentMap = map;
+        } catch (e) {
+          // ignore
+        } finally {
+          this.segmentsLoading = false;
+        }
+      },
+      async requestSegment(segment) {
+        const segObj = this.segmentCards.find(s => s.key === segment);
+        const label = segObj ? segObj.title : segment;
+        const confirm = await Swal.fire({
+          title: `Activate ${label}?`,
+          text: `Are you sure you want to request activation for ${label}?`,
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Yes, Activate',
+          confirmButtonColor: '#2563eb',
+          cancelButtonText: 'Cancel'
+        });
+        if (!confirm.isConfirmed) return;
+
+        this.requestingSeg = segment;
+        try {
+          const res = await axios.post('/segment-requests', { segment });
+          if (res.data?.success) {
+            await this.loadMySegments();
+            Swal.fire({
+              icon: 'success',
+              title: 'Request Submitted!',
+              text: `${label} activation request has been sent for verification.`,
+              timer: 2000,
+              showConfirmButton: false
+            });
+          } else {
+            Swal.fire('Error', res.data?.message || 'Failed to submit request', 'error');
+          }
+        } catch (e) {
+          Swal.fire('Error', e?.response?.data?.message || 'Failed to submit request', 'error');
+        } finally {
+          this.requestingSeg = null;
+        }
+      },
       logout() {
         // Direct logout without confirmation
         localStorage.removeItem("userData");

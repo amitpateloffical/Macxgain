@@ -669,7 +669,7 @@ export default {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
@@ -716,9 +716,9 @@ export default {
   gap: 7px;
   padding: 10px 16px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #e2e8f0;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -786,7 +786,7 @@ export default {
   font-family: "JetBrains Mono", monospace;
   font-size: 28px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   line-height: 1.2;
   margin-bottom: 4px;
 }
@@ -815,7 +815,7 @@ export default {
 .mg-panel-head h2 {
   font-size: 16.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -831,7 +831,7 @@ export default {
 
 .mg-backup-row {
   padding: 18px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -845,7 +845,7 @@ export default {
 }
 
 .mg-backup-row:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
 }
 
 .mg-backup-left {
@@ -878,7 +878,7 @@ export default {
 .mg-backup-name-row h4 {
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -978,7 +978,7 @@ export default {
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: inline-flex;
@@ -990,7 +990,7 @@ export default {
 .mg-empty-state h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -1017,7 +1017,7 @@ export default {
   width: 100%;
   max-width: 780px;
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
   overflow: hidden;
@@ -1034,7 +1034,7 @@ export default {
 .mg-modal-head h3 {
   font-size: 17px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -1048,8 +1048,8 @@ export default {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   color: var(--text-secondary);
   font-size: 20px;
   cursor: pointer;
@@ -1078,7 +1078,7 @@ export default {
 }
 
 .mg-option-card:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .mg-option-card.is-active {
@@ -1104,7 +1104,7 @@ export default {
 .mg-option-card h4 {
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 6px;
 }
 
@@ -1123,7 +1123,7 @@ export default {
   flex-direction: column;
   gap: 5px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: #1d2438;
 }
 
 .mg-modal-foot {
@@ -1132,7 +1132,7 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.22);
+  background: #ffffff;
 }
 
 /* Toasts */
@@ -1157,9 +1157,9 @@ export default {
   border-radius: 12px;
   font-size: 13.5px;
   font-weight: 600;
-  background: #0c1018;
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #ffffff;
+  color: #1d2438;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   cursor: pointer;
 }
@@ -1189,9 +1189,9 @@ export default {
 <!-- Legacy styles below removed -->
 <style scoped>
 .backup-screen {
-  background: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);
+  background: linear-gradient(135deg, #ffffff, #ffffff, #ffffff);
   background-attachment: fixed;
-  color: white;
+  color: #1d2438;
   min-height: 100vh;
   padding: 20px;
   width: 100%;
@@ -1217,15 +1217,15 @@ export default {
 }
 
 .backup-header {
-  background: linear-gradient(145deg, rgba(0, 255, 128, 0.05), rgba(0, 255, 128, 0.02));
-  border: 1px solid rgba(0, 255, 128, 0.1);
+  background: linear-gradient(145deg, rgba(63, 91, 217, 0.05), rgba(63, 91, 217, 0.02));
+  border: 1px solid rgba(63, 91, 217, 0.1);
   border-radius: 20px;
   padding: 24px 32px;
   margin-bottom: 32px;
   backdrop-filter: blur(10px);
   position: relative;
   z-index: 1;
-  box-shadow: 0 8px 32px rgba(0, 255, 128, 0.1);
+  box-shadow: 0 8px 32px rgba(63, 91, 217, 0.1);
 }
 
 .header-content {
@@ -1244,7 +1244,7 @@ export default {
 .page-title {
   font-size: 28px;
   font-weight: 800;
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 8px 0;
   display: flex;
   align-items: center;
@@ -1269,7 +1269,7 @@ export default {
 }
 
 .btn-create-backup {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   border-radius: 12px;
@@ -1281,12 +1281,12 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 16px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 4px 16px rgba(63, 91, 217, 0.3);
 }
 
 .btn-create-backup:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 255, 128, 0.4);
+  box-shadow: 0 8px 24px rgba(63, 91, 217, 0.4);
 }
 
 .btn-create-backup:disabled {
@@ -1305,8 +1305,8 @@ export default {
 }
 
 .status-card {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.8), rgba(13, 13, 26, 0.9));
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -1317,34 +1317,34 @@ export default {
 }
 
 .status-card:hover {
-  border-color: #00ff80;
+  border-color: #059669;
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 255, 128, 0.2);
+  box-shadow: 0 12px 32px rgba(63, 91, 217, 0.2);
 }
 
 .status-icon {
   font-size: 32px;
-  color: #00ff80;
+  color: #059669;
   width: 60px;
   height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   border-radius: 12px;
 }
 
 .status-info h3 {
   font-size: 16px;
   font-weight: 600;
-  color: white;
+  color: #1d2438;
   margin: 0 0 8px 0;
 }
 
 .status-count {
   font-size: 24px;
   font-weight: 700;
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 4px 0;
 }
 
@@ -1358,7 +1358,7 @@ export default {
 .section-title {
   font-size: 24px;
   font-weight: 700;
-  color: white;
+  color: #1d2438;
   margin: 0 0 20px 0;
   display: flex;
   align-items: center;
@@ -1381,9 +1381,9 @@ export default {
 }
 
 .btn-refresh {
-  background: rgba(0, 255, 128, 0.1);
-  color: #00ff80;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: rgba(63, 91, 217, 0.1);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
   border-radius: 8px;
   padding: 8px 16px;
   font-size: 14px;
@@ -1395,8 +1395,8 @@ export default {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  border-color: #059669;
 }
 
 .btn-refresh:disabled {
@@ -1411,8 +1411,8 @@ export default {
 }
 
 .backup-item {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.8), rgba(13, 13, 26, 0.9));
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -1423,9 +1423,9 @@ export default {
 }
 
 .backup-item:hover {
-  border-color: #00ff80;
+  border-color: #059669;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 255, 128, 0.1);
+  box-shadow: 0 8px 24px rgba(63, 91, 217, 0.1);
 }
 
 .backup-info {
@@ -1437,20 +1437,20 @@ export default {
 
 .backup-icon {
   font-size: 24px;
-  color: #00ff80;
+  color: #059669;
   width: 48px;
   height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   border-radius: 8px;
 }
 
 .backup-details h4 {
   font-size: 16px;
   font-weight: 600;
-  color: white;
+  color: #1d2438;
   margin: 0 0 4px 0;
 }
 
@@ -1480,8 +1480,8 @@ export default {
 }
 
 .backup-status.completed {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .backup-status.in_progress {
@@ -1547,22 +1547,22 @@ export default {
 .empty-state {
   text-align: center;
   padding: 60px 20px;
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.8), rgba(13, 13, 26, 0.9));
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 16px;
   backdrop-filter: blur(10px);
 }
 
 .empty-icon {
   font-size: 64px;
-  color: #00ff80;
+  color: #059669;
   margin-bottom: 20px;
 }
 
 .empty-state h3 {
   font-size: 24px;
   font-weight: 600;
-  color: white;
+  color: #1d2438;
   margin: 0 0 12px 0;
 }
 
@@ -1589,15 +1589,15 @@ export default {
 }
 
 .backup-modal {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.95), rgba(13, 13, 26, 0.98));
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.3);
   border-radius: 20px;
   max-width: 800px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
   backdrop-filter: blur(20px);
-  box-shadow: 0 20px 60px rgba(0, 255, 128, 0.2);
+  box-shadow: 0 20px 60px rgba(63, 91, 217, 0.2);
 }
 
 .modal-header {
@@ -1605,19 +1605,19 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 24px 32px;
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
+  border-bottom: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .modal-header h3 {
   font-size: 24px;
   font-weight: 700;
-  color: #00ff80;
+  color: #059669;
   margin: 0;
 }
 
 .close-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   color: #b0b0b0;
   font-size: 18px;
   cursor: pointer;
@@ -1634,9 +1634,9 @@ export default {
 }
 
 .close-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border-color: rgba(255, 255, 255, 0.3);
+  background: #ffffff;
+  color: #1d2438;
+  border-color: rgba(15, 23, 42, 0.08);
   transform: scale(1.1);
 }
 
@@ -1663,8 +1663,8 @@ export default {
 }
 
 .option-card-modal {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.8), rgba(13, 13, 26, 0.9));
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 16px;
   padding: 24px;
   cursor: pointer;
@@ -1675,34 +1675,34 @@ export default {
 }
 
 .option-card-modal:hover {
-  border-color: #00ff80;
+  border-color: #059669;
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 255, 128, 0.2);
+  box-shadow: 0 12px 32px rgba(63, 91, 217, 0.2);
 }
 
 .option-card-modal.active {
-  border-color: #00ff80;
-  background: linear-gradient(145deg, rgba(0, 255, 128, 0.1), rgba(0, 255, 128, 0.05));
-  box-shadow: 0 8px 24px rgba(0, 255, 128, 0.3);
+  border-color: #059669;
+  background: linear-gradient(145deg, rgba(63, 91, 217, 0.1), rgba(63, 91, 217, 0.05));
+  box-shadow: 0 8px 24px rgba(63, 91, 217, 0.3);
 }
 
 .option-card-modal .option-icon {
   font-size: 32px;
-  color: #00ff80;
+  color: #059669;
   margin-bottom: 16px;
   width: 60px;
   height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   border-radius: 12px;
 }
 
 .option-card-modal h4 {
   font-size: 18px;
   font-weight: 600;
-  color: white;
+  color: #1d2438;
   margin: 0 0 8px 0;
 }
 
@@ -1721,7 +1721,7 @@ export default {
 
 .option-card-modal .feature {
   font-size: 12px;
-  color: #00ff80;
+  color: #059669;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1732,13 +1732,13 @@ export default {
   justify-content: flex-end;
   gap: 16px;
   padding: 24px 32px;
-  border-top: 1px solid rgba(0, 255, 128, 0.2);
+  border-top: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .btn-cancel {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   color: #b0b0b0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
   padding: 12px 24px;
   font-size: 14px;
@@ -1748,13 +1748,13 @@ export default {
 }
 
 .btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border-color: rgba(255, 255, 255, 0.3);
+  background: #ffffff;
+  color: #1d2438;
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .btn-confirm {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   border-radius: 8px;
@@ -1766,12 +1766,12 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 16px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 4px 16px rgba(63, 91, 217, 0.3);
 }
 
 .btn-confirm:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 255, 128, 0.4);
+  box-shadow: 0 8px 24px rgba(63, 91, 217, 0.4);
 }
 
 .btn-confirm:disabled {
@@ -1842,8 +1842,8 @@ export default {
 }
 
 .toast {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.95), rgba(13, 13, 26, 0.98));
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.3);
   border-radius: 12px;
   padding: 16px 20px;
   display: flex;
@@ -1864,23 +1864,23 @@ export default {
 }
 
 .toast-success {
-  border-color: #00ff80;
-  background: linear-gradient(145deg, rgba(0, 255, 128, 0.1), rgba(16, 16, 34, 0.95));
+  border-color: #059669;
+  background: linear-gradient(145deg, rgba(63, 91, 217, 0.1), #ffffff);
 }
 
 .toast-error {
   border-color: #ff4757;
-  background: linear-gradient(145deg, rgba(255, 71, 87, 0.1), rgba(16, 16, 34, 0.95));
+  background: linear-gradient(145deg, rgba(255, 71, 87, 0.1), #ffffff);
 }
 
 .toast-warning {
   border-color: #ffa502;
-  background: linear-gradient(145deg, rgba(255, 165, 2, 0.1), rgba(16, 16, 34, 0.95));
+  background: linear-gradient(145deg, rgba(255, 165, 2, 0.1), #ffffff);
 }
 
 .toast-info {
   border-color: #3742fa;
-  background: linear-gradient(145deg, rgba(55, 66, 250, 0.1), rgba(16, 16, 34, 0.95));
+  background: linear-gradient(145deg, rgba(55, 66, 250, 0.1), #ffffff);
 }
 
 .toast-icon {
@@ -1894,7 +1894,7 @@ export default {
 }
 
 .toast-success .toast-icon {
-  color: #00ff80;
+  color: #059669;
 }
 
 .toast-error .toast-icon {
@@ -1915,7 +1915,7 @@ export default {
 }
 
 .toast-message {
-  color: white;
+  color: #1d2438;
   font-size: 14px;
   font-weight: 500;
   margin: 0;
@@ -1941,8 +1941,8 @@ export default {
 }
 
 .toast-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 @keyframes slideInRight {

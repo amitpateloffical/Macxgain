@@ -1,10 +1,42 @@
 <template>
   <div :class="layout">
     <div class="app">
-      <Header v-if="layout !== 'FullLayout' && !isMobile && !shouldShowAppBar" />
+      <!-- New Clean Admin Sidebar + Topbar Layout -->
+      <template v-if="isAdminPage && layout !== 'FullLayout'">
+        <AdminSidebar :mobile-open="adminSidebarOpen" @close="adminSidebarOpen = false" />
+        <header class="gt-admin-topbar">
+          <div class="gt-topbar-left">
+            <button
+              type="button"
+              class="gt-hamburger-btn"
+              @click="adminSidebarOpen = true"
+              aria-label="Open menu"
+            >
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <h1 class="gt-topbar-title">{{ adminPageTitle }}</h1>
+          </div>
+          <div class="gt-topbar-right">
+            <div class="gt-admin-user-pill">
+              <img src="./views/assest/img/tableprofileimg.png" alt="Admin" class="gt-admin-avatar" />
+              <div class="gt-admin-user-meta">
+                <span class="gt-admin-user-name">{{ adminUserName }}</span>
+                <span class="gt-admin-user-role">Administrator</span>
+              </div>
+            </div>
+          </div>
+        </header>
+      </template>
+
+      <Header v-else-if="layout !== 'FullLayout' && !isMobile && !shouldShowAppBar" />
       <div class="main_screen_sidebar_devider" :class="{ 'mobile-layout': isMobile }">
-        <!-- <Sidebar v-if="layout !== 'FullLayout'" /> -->
-        <div class="main_content_screen" :class="{ 'with-app-bar': shouldShowAppBar }">
+        <div
+          class="main_content_screen"
+          :class="{
+            'with-app-bar': shouldShowAppBar,
+            'with-admin-sidebar': isAdminPage && layout !== 'FullLayout'
+          }"
+        >
           <router-view />
         </div>
       </div>
@@ -13,17 +45,50 @@
       <BottomAppBar v-if="shouldShowAppBar" />
     </div>
   </div>
-
 </template>
 
 <script setup>
 import { watch, computed, onMounted, ref, onBeforeUnmount } from 'vue'
 import Header from "./views/Layout/Header.vue";
+import AdminSidebar from "./components/AdminSidebar.vue";
 import BottomAppBar from "./components/BottomAppBar.vue";
 import { useRouter } from 'vue-router';
 
 const route = useRouter();
 const isMobile = ref(false);
+const adminSidebarOpen = ref(false);
+
+const isAdminPage = computed(() => {
+  return route.currentRoute.value.path.startsWith('/admin');
+});
+
+const adminUserName = computed(() => {
+  try {
+    const raw = localStorage.getItem('userData') || localStorage.getItem('user');
+    if (raw) return JSON.parse(raw)?.name || 'Admin';
+  } catch (e) {}
+  return 'Admin';
+});
+
+const adminPageTitle = computed(() => {
+  const p = route.currentRoute.value.path;
+  const map = {
+    '/admin/dashboard': 'Dashboard',
+    '/admin/register-request': 'Registration Requests',
+    '/admin/money-request': 'Wallet Deposits',
+    '/admin/withdrawal-request': 'Withdrawal Requests',
+    '/admin/user-management': 'User Management',
+    '/admin/analytics': 'Analytics & Reports',
+    '/admin/ai-trading': 'AI Trading',
+    '/admin/ai-trading-session': 'AI Trading Session',
+    '/admin/ai-trading-orders': 'Trading Orders',
+    '/admin/stock-market': 'Stock Market',
+    '/admin/payment-collector': 'Payment Collector',
+    '/admin/fund-adjust': 'Fund Adjust',
+    '/admin/backup': 'System Backup',
+  };
+  return map[p] || 'Admin Panel';
+});
 
 const layout = computed(() => {  
   return route.currentRoute.value.meta.layout === 'full' ? 'FullLayout' : 'DefaultLayout';
@@ -80,7 +145,7 @@ const checkDeviceType = () => {
 
 // Set default title
 onMounted(() => {
-  document.title = 'Macxgain - Trading with AI and Gain Profit';
+  document.title = 'Good Trade - Trading with AI and Gain Profit';
   checkDeviceType();
   window.addEventListener('resize', checkDeviceType);
 })
@@ -96,7 +161,8 @@ html, body, #app {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #06080d; /* Obsidian dark background everywhere */
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
 .app {
@@ -113,8 +179,113 @@ html, body, #app {
 
 .main_content_screen {
   flex: 1;
-  background-color: #06080d; /* Keep background consistent */
+  background-color: #f8fafc;
+  color: #0f172a;
   padding-bottom: 0; /* Default no padding */
+}
+
+/* Admin Sidebar + Topbar Shell */
+.gt-admin-topbar {
+  position: sticky;
+  top: 0;
+  margin-left: 248px;
+  height: 64px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e9f2;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1000;
+}
+
+.gt-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gt-hamburger-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #e5e9f2;
+  background: #f8fafd;
+  color: #1d2438;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.gt-topbar-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #1d2438;
+  letter-spacing: -0.02em;
+}
+
+.gt-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gt-admin-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: #f8fafd;
+  border: 1px solid #e5e9f2;
+}
+
+.gt-admin-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.gt-admin-user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.gt-admin-user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d2438;
+}
+
+.gt-admin-user-role {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.main_content_screen.with-admin-sidebar {
+  margin-left: 248px;
+  width: calc(100% - 248px);
+  min-height: calc(100vh - 64px);
+}
+
+@media (max-width: 960px) {
+  .gt-admin-topbar {
+    margin-left: 0;
+    padding: 0 16px;
+  }
+  .gt-hamburger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .main_content_screen.with-admin-sidebar {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 
 /* Add bottom padding when app bar is visible */

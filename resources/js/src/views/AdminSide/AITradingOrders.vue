@@ -32,17 +32,21 @@
           <span class="summary-label">Total Orders</span>
           <span class="summary-value">{{ userOrders.length }}</span>
         </div>
-        <div class="summary-item">
+        <div class="summary-item tile-completed">
           <span class="summary-label">Completed</span>
           <span class="summary-value completed">{{ getOrdersByStatus('COMPLETED').length }}</span>
         </div>
-        <div class="summary-item">
+        <div class="summary-item tile-pending">
           <span class="summary-label">Pending</span>
           <span class="summary-value pending">{{ getOrdersByStatus('PENDING').length }}</span>
         </div>
-        <div class="summary-item">
+        <div class="summary-item tile-closed">
           <span class="summary-label">Closed</span>
           <span class="summary-value closed">{{ getOrdersByStatus('CLOSED').length }}</span>
+        </div>
+        <div class="summary-item tile-cancelled">
+          <span class="summary-label">Cancelled</span>
+          <span class="summary-value cancelled">{{ getOrdersByStatus('CANCELLED').length }}</span>
         </div>
       </div>
     </div>
@@ -92,7 +96,7 @@
               <h3 class="order-symbol">{{ order.stock_symbol }}</h3>
               <span class="order-id">#{{ order.id }}</span>
             </div>
-            <div class="order-status">
+            <div class="order-status" :class="order.status.toLowerCase()">
               <i :class="getStatusIcon(order.status)"></i>
               <span>{{ order.status }}</span>
             </div>
@@ -417,20 +421,24 @@ export default {
         });
 
         if (response.data.success) {
+          // Close modal first so UI never gets stuck even if a refresh call fails
+          this.closeExitModal();
           this.showSuccess('Trade exited successfully');
           await this.loadUserOrders();
           await this.loadUserBalance();
-          this.closeExitModal();
         } else {
           this.showError(response.data.message || 'Failed to exit trade');
         }
       } catch (error) {
         console.error('Error exiting trade:', error);
-        this.showError('Failed to exit trade');
+        const serverMsg = error?.response?.data?.message;
+        this.showError(serverMsg || 'Failed to exit trade');
       } finally {
         this.exitingTrade = null;
       }
-    },    goBack() {
+    },
+
+    goBack() {
       this.$router.push({
         name: 'ai_trading_session',
         query: {
@@ -456,6 +464,19 @@ export default {
         this.showError('Failed to load orders');
       } finally {
         this.loading = false;
+      }
+    },
+    async loadUserBalance() {
+      try {
+        const response = await axios.get(`ai-trading/user-balance/${this.user.id}`);
+        if (response.data?.success) {
+          this.user.balance = Number(response.data.balance) || 0;
+          this.user.total_balance = Number(response.data.total_balance) || 0;
+          this.user.blocked_amount = Number(response.data.blocked_amount) || 0;
+        }
+      } catch (error) {
+        // Balance refresh is non-critical; exit already succeeded on the server
+        console.error('Error loading user balance:', error);
       }
     },
     async refreshAllData() {

@@ -22,34 +22,41 @@ class FreeMarketDataService
         
         return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($symbols) {
             try {
-                // Try multiple free APIs in order of preference
-                $apis = [
-                    'nse_india' => $this->getFromNSEIndia($symbols),
-                    'alpha_vantage' => $this->getFromAlphaVantage($symbols),
-                    'yahoo_finance' => $this->getFromYahooFinance($symbols),
-                    'mock_realistic' => $this->getMockRealisticData($symbols)
-                ];
-                
-                foreach ($apis as $apiName => $result) {
-                    if ($result['success'] && !empty($result['data'])) {
-                        Log::info("FreeMarketDataService: Using {$apiName} for market data");
-                        
-                        // Ensure SENSEX is always available
-                        if (!isset($result['data']['SENSEX']) || empty($result['data']['SENSEX']['ltp'])) {
-                            $result['data']['SENSEX'] = $this->getSensexFallbackData();
-                            Log::info("FreeMarketDataService: Added SENSEX fallback data");
-                        }
-                        
-                        // Filter to show only NIFTY 50, NIFTY BANK, and SENSEX
-                        $result['data'] = $this->filterToMajorIndices($result['data']);
-                        
-                        // Store the data in database
-                        $this->storeMarketDataInDatabase($result['data'], $apiName);
-                        
-                        return $result;
-                    }
+                // Fetch NSE first (lazy - do not call AlphaVantage/Yahoo unnecessarily)
+                $nseResult = $this->getFromNSEIndia($symbols);
+                $yahooResult = $this->getFromYahooFinance($symbols);
+
+                $merged = [];
+                $apiName = null;
+
+                if ($nseResult['success'] && !empty($nseResult['data'])) {
+                    $merged = $nseResult['data'];
+                    $apiName = 'nse_india';
                 }
-                
+
+                // Merge Yahoo Finance real data (adds SENSEX + top NSE stocks with OHLC/volume, or serves as fallback)
+                if ($yahooResult['success'] && !empty($yahooResult['data'])) {
+                    foreach ($yahooResult['data'] as $sym => $row) {
+                        if (!isset($merged[$sym])) {
+                            $merged[$sym] = $row;
+                        }
+                    }
+                    $apiName = $apiName ? "{$apiName}+yahoo_finance" : 'yahoo_finance';
+                }
+
+                if (!empty($merged)) {
+                    Log::info("FreeMarketDataService: Using {$apiName} for market data (" . count($merged) . " symbols)");
+                    $filtered = $this->filterToMajorIndices($merged);
+                    $this->storeMarketDataInDatabase($filtered, $apiName);
+
+                    return [
+                        'success' => true,
+                        'data' => $filtered,
+                        'source' => $apiName,
+                        'count' => count($filtered),
+                    ];
+                }
+
                 return [
                     'success' => false,
                     'message' => 'All free APIs failed',
@@ -335,8 +342,8 @@ class FreeMarketDataService
                                 'ltp' => (float)($index['last'] ?? 0),
                                 'change' => (float)($index['variation'] ?? 0),
                                 'change_percent' => (float)($index['percentChange'] ?? 0),
-                                'high' => (float)($index['dayHigh'] ?? 0),
-                                'low' => (float)($index['dayLow'] ?? 0),
+                                'high' => (float)($index['high'] ?? $index['dayHigh'] ?? 0),
+                                'low' => (float)($index['low'] ?? $index['dayLow'] ?? 0),
                                 'open' => (float)($index['open'] ?? 0),
                                 'prev_close' => (float)($index['previousClose'] ?? 0),
                                 'volume' => (int)($index['totalTradedVolume'] ?? 0),
@@ -468,12 +475,12 @@ class FreeMarketDataService
     /**
      * Get market data from Yahoo Finance free API
      */
-    private function getFromYahooFinance(array $symbols): array
+    public function getFromYahooFinance(array $symbols = []): array
     {
         try {
             $marketData = [];
-            
-            // Yahoo Finance API for Indian markets
+
+            // Yahoo Finance v8 chart API (parallel via Http::pool)
             $yahooSymbols = [
                 '^NSEI' => 'NIFTY 50',
                 '^NSEBANK' => 'NIFTY BANK',
@@ -481,50 +488,86 @@ class FreeMarketDataService
                 'RELIANCE.NS' => 'RELIANCE',
                 'TCS.NS' => 'TCS',
                 'HDFCBANK.NS' => 'HDFCBANK',
-                'ICICIBANK.NS' => 'ICICIBANK'
+                'ICICIBANK.NS' => 'ICICIBANK',
+                'INFY.NS' => 'INFY',
+                'SBIN.NS' => 'SBIN',
+                'BHARTIARTL.NS' => 'BHARTIARTL',
+                'ITC.NS' => 'ITC',
+                'LT.NS' => 'LT',
+                'KOTAKBANK.NS' => 'KOTAKBANK',
+                'AXISBANK.NS' => 'AXISBANK',
+                'HINDUNILVR.NS' => 'HINDUNILVR',
             ];
-            
+
+            $responses = Http::pool(function ($pool) use ($yahooSymbols) {
+                foreach ($yahooSymbols as $yahooSymbol => $displaySymbol) {
+                    $pool->as($displaySymbol)
+                        ->timeout(5)
+                        ->withHeaders([
+                            'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                            'Accept' => 'application/json',
+                        ])
+                        ->get("https://query1.finance.yahoo.com/v8/finance/chart/{$yahooSymbol}?interval=1m&range=1d");
+                }
+            });
+
             foreach ($yahooSymbols as $yahooSymbol => $displaySymbol) {
-                $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$yahooSymbol}";
-                
-                $response = Http::timeout(10)->get($url);
-                
-                if ($response->successful()) {
-                    $data = $response->json();
-                    if (isset($data['chart']['result'][0]['meta'])) {
-                        $meta = $data['chart']['result'][0]['meta'];
-                        $marketData[$displaySymbol] = [
-                            'symbol' => $displaySymbol,
-                            'ltp' => (float)($meta['regularMarketPrice'] ?? 0),
-                            'change' => (float)($meta['regularMarketPrice'] - $meta['previousClose'] ?? 0),
-                            'change_percent' => (float)($meta['regularMarketPrice'] - $meta['previousClose']) / $meta['previousClose'] * 100 ?? 0,
-                            'high' => (float)($meta['regularMarketDayHigh'] ?? 0),
-                            'low' => (float)($meta['regularMarketDayLow'] ?? 0),
-                            'open' => (float)($meta['regularMarketOpen'] ?? 0),
-                            'prev_close' => (float)($meta['previousClose'] ?? 0),
-                            'volume' => (int)($meta['regularMarketVolume'] ?? 0),
-                            'timestamp' => now()->toISOString(),
-                            'data_source' => 'Yahoo Finance Free API (15 min delayed)',
-                            'is_live' => false
-                        ];
+                $response = $responses[$displaySymbol] ?? null;
+                if (!$response || $response instanceof \Throwable || !$response->successful()) {
+                    continue;
+                }
+
+                $data = $response->json();
+                $meta = $data['chart']['result'][0]['meta'] ?? null;
+                if (!$meta || empty($meta['regularMarketPrice'])) {
+                    continue;
+                }
+
+                $ltp = (float) $meta['regularMarketPrice'];
+                $prevClose = (float) ($meta['chartPreviousClose'] ?? $meta['previousClose'] ?? 0);
+                $change = $prevClose > 0 ? round($ltp - $prevClose, 2) : 0.0;
+                $changePct = $prevClose > 0 ? round(($change / $prevClose) * 100, 2) : 0.0;
+                $marketTime = !empty($meta['regularMarketTime'])
+                    ? \Carbon\Carbon::createFromTimestamp((int) $meta['regularMarketTime'], config('app.timezone'))->toISOString()
+                    : now()->toISOString();
+
+                $open = (float) ($meta['regularMarketOpen'] ?? 0);
+                if ($open <= 0) {
+                    $opens = $data['chart']['result'][0]['indicators']['quote'][0]['open'] ?? [];
+                    foreach ($opens as $o) {
+                        if (is_numeric($o) && (float) $o > 0) {
+                            $open = round((float) $o, 2);
+                            break;
+                        }
                     }
                 }
-                
-                // Rate limiting - reduced for web requests
-                usleep(50000); // Wait 0.05 seconds
+
+                $marketData[$displaySymbol] = [
+                    'symbol' => $displaySymbol,
+                    'ltp' => $ltp,
+                    'change' => $change,
+                    'change_percent' => $changePct,
+                    'high' => (float) ($meta['regularMarketDayHigh'] ?? 0),
+                    'low' => (float) ($meta['regularMarketDayLow'] ?? 0),
+                    'open' => $open,
+                    'prev_close' => $prevClose,
+                    'volume' => (int) ($meta['regularMarketVolume'] ?? 0),
+                    'timestamp' => $marketTime,
+                    'data_source' => 'Yahoo Finance API',
+                    'is_live' => true,
+                ];
             }
-            
+
             if (!empty($marketData)) {
                 return [
                     'success' => true,
                     'data' => $marketData,
-                    'source' => 'Yahoo Finance Free API',
-                    'count' => count($marketData)
+                    'source' => 'Yahoo Finance API',
+                    'count' => count($marketData),
                 ];
             }
-            
+
             return ['success' => false, 'message' => 'Yahoo Finance API returned no data'];
-            
         } catch (\Exception $e) {
             return ['success' => false, 'message' => 'Yahoo Finance error: ' . $e->getMessage()];
         }
@@ -1528,26 +1571,18 @@ class FreeMarketDataService
                 $filteredData[$symbol] = $marketData[$symbol];
             }
         }
-        
-        // If we have less than 50 symbols, add mock data for missing popular stocks
-        if (count($filteredData) < 50) {
-            $this->addMockDataForMissingSymbols($filteredData, $prioritySymbols);
+
+        // Fill remaining slots (up to 50) with any other real symbols returned by the API
+        foreach ($marketData as $symbol => $row) {
+            if (count($filteredData) >= 50) {
+                break;
+            }
+            if (!isset($filteredData[$symbol])) {
+                $filteredData[$symbol] = $row;
+            }
         }
-        
-        // If any major index is missing, add fallback data
-        if (!isset($filteredData['NIFTY 50'])) {
-            $filteredData['NIFTY 50'] = $this->getNifty50FallbackData();
-        }
-        
-        if (!isset($filteredData['NIFTY BANK'])) {
-            $filteredData['NIFTY BANK'] = $this->getNiftyBankFallbackData();
-        }
-        
-        if (!isset($filteredData['SENSEX'])) {
-            $filteredData['SENSEX'] = $this->getSensexFallbackData();
-        }
-        
-        Log::info("FreeMarketDataService: Filtered to " . count($filteredData) . " symbols (major indices + additional)");
+
+        Log::info("FreeMarketDataService: Filtered to " . count($filteredData) . " real symbols (no mock/fallback data)");
         
         return $filteredData;
     }

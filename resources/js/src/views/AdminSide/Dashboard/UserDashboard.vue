@@ -77,68 +77,283 @@
       </div>
     </div> -->
 
-    <!-- Live Market Data Section -->
-    <div class="section-container">
-      <div class="section-header">
-        <h2 class="section-title">📈 Live Market Data</h2>
-        <div class="header-actions">
-          <div class="search-container">
-            <input 
-              type="text" 
-              v-model="searchQuery" 
-              placeholder="Search stocks..." 
-              class="search-input"
-              @input="filterStocks"
-            />
-            <i class="fas fa-search search-icon"></i>
+    <!-- Mobile-First Trading App UI -->
+    <div class="gt-mobile-app">
+      <!-- Top App Header -->
+      <header class="gt-app-header">
+        <div class="gt-app-brand">
+          <div class="gt-app-title-wrap">
+            <h1 class="gt-app-title">Markets</h1>
+            <span class="gt-app-sub">{{ totalSymbols }} live symbols • {{ lastUpdated }}</span>
           </div>
-          <button class="refresh-btn" @click="fetchLiveData" :disabled="loading">
-            <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
-            {{ loading ? 'Updating...' : 'Refresh' }}
+          <div class="gt-app-right">
+            <span class="gt-live-pill" :class="marketStatus.status === 'OPEN' ? 'is-live' : 'is-closed'">
+              <span class="gt-live-dot"></span>
+              {{ marketStatus.status === 'OPEN' ? 'LIVE' : 'CLOSED' }}
+            </span>
+            <button class="gt-icon-btn" @click="fetchLiveData" :disabled="loading" aria-label="Refresh">
+              <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Indices Strip -->
+        <div class="gt-indices-strip" v-if="indexStocks.length">
+          <div
+            v-for="idx in indexStocks"
+            :key="idx.symbol"
+            class="gt-index-pill"
+            style="cursor: pointer;"
+            @click="openTradeSheet(idx)"
+            :class="Number(idx.change_percent) >= 0 ? 'is-up' : 'is-down'"
+          >
+            <span class="gt-idx-name">{{ idx.symbol }}</span>
+            <span class="gt-idx-ltp">₹{{ formatNumber(idx.ltp) }}</span>
+            <span class="gt-idx-chg">
+              {{ Number(idx.change_percent) >= 0 ? '+' : '' }}{{ Number(idx.change_percent || 0).toFixed(2) }}%
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Promo Banners Carousel (Auto-Scrolling Mobile App Style) -->
+      <div
+        ref="bannerStripRef"
+        class="gt-banners-strip"
+        @touchstart="pauseBannerAuto"
+        @touchend="resumeBannerAuto"
+        @mouseenter="pauseBannerAuto"
+        @mouseleave="resumeBannerAuto"
+        @scroll="onBannerScroll"
+      >
+        <router-link to="/MoneyRequest" class="gt-banner is-blue">
+          <div class="gt-banner-body">
+            <span class="gt-banner-tag">INSTANT WALLET</span>
+            <h3 class="gt-banner-title">Zero-Delay UPI Deposits</h3>
+            <p class="gt-banner-desc">Add funds in seconds &amp; withdraw anytime via IMPS.</p>
+            <span class="gt-banner-cta">Add Funds <i class="fas fa-arrow-right"></i></span>
+          </div>
+          <div class="gt-banner-ico"><i class="fas fa-wallet"></i></div>
+        </router-link>
+
+        <router-link to="/user/orders" class="gt-banner is-indigo">
+          <div class="gt-banner-body">
+            <span class="gt-banner-tag">GOOD TRADE AI</span>
+            <h3 class="gt-banner-title">Live NSE &amp; F&amp;O Desk</h3>
+            <p class="gt-banner-desc">Track active positions, live P&amp;L &amp; instant exits.</p>
+            <span class="gt-banner-cta">My Orders <i class="fas fa-arrow-right"></i></span>
+          </div>
+          <div class="gt-banner-ico"><i class="fas fa-chart-line"></i></div>
+        </router-link>
+
+        <router-link to="/profile" class="gt-banner is-emerald">
+          <div class="gt-banner-body">
+            <span class="gt-banner-tag">FAST VERIFICATION</span>
+            <h3 class="gt-banner-title">Complete KYC in 60s</h3>
+            <p class="gt-banner-desc">Upload Aadhaar &amp; PAN to unlock seamless trading.</p>
+            <span class="gt-banner-cta">Verify Now <i class="fas fa-arrow-right"></i></span>
+          </div>
+          <div class="gt-banner-ico"><i class="fas fa-shield-alt"></i></div>
+        </router-link>
+      </div>
+      <div class="gt-banner-dots">
+        <button
+          v-for="idx in 3"
+          :key="idx"
+          type="button"
+          class="gt-banner-dot"
+          :class="{ active: activeBanner === idx - 1 }"
+          @click="scrollToBanner(idx - 1)"
+          :aria-label="`Banner ${idx}`"
+        ></button>
+      </div>
+
+      <!-- Search + Quick Filter Chips -->
+      <div class="gt-search-wrap">
+        <div class="gt-search-box">
+          <i class="fas fa-search"></i>
+          <input
+            type="text"
+            v-model="searchQuery"
+            placeholder="Search NSE stocks, indices..."
+            @input="filterStocks"
+          />
+          <button v-if="searchQuery" class="gt-clear-btn" @click="searchQuery = ''; filterStocks()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="gt-filter-chips">
+          <button class="gt-chip" :class="{ active: activeFilter === 'all' }" @click="setFilter('all')">
+            All <span>{{ totalSymbols }}</span>
+          </button>
+          <button class="gt-chip is-green" :class="{ active: activeFilter === 'gainers' }" @click="setFilter('gainers')">
+            Gainers <span>{{ gainersCount }}</span>
+          </button>
+          <button class="gt-chip is-red" :class="{ active: activeFilter === 'losers' }" @click="setFilter('losers')">
+            Losers <span>{{ losersCount }}</span>
           </button>
         </div>
       </div>
-      
-      <div class="market-data-grid">
-        <!-- All Live Stocks -->
-        <div class="market-card all-stocks-card">
-          <div class="card-header">
-            <div class="card-icon blue">📊</div>
-            <div class="card-title-section">
-              <h3 class="card-title">Watchlist</h3>
-              <p class="card-subtitle">
-                {{ searchQuery ? `${filteredStocks.length} of ${totalSymbols}` : totalSymbols }} symbols from database
-                <span class="update-indicator" v-if="!loading && lastUpdated">• Updated {{ lastUpdated }}</span>
-              </p>
-            </div>
-          </div>
-          
-          <div class="card-content">
-            <div v-if="loading" class="loading-state">
-              <div class="loading-spinner"></div>
-              <p>Loading live market data...</p>
-            </div>
-            
-            <div v-else-if="!liveStocks.length" class="empty-state">
-              <div class="empty-icon">📊</div>
-              <p>No live data available</p>
-            </div>
-            
-            <div v-else class="stocks-list">
-              <div v-for="(stock, i) in filteredStocks" :key="i" class="stock-item">
-                <div class="stock-info">
-                  <span class="stock-name">{{ stock.symbol }}</span>
-                  <span class="stock-symbol">{{ formatNumber(stock.ltp) }}</span>
-                </div>
-                <div class="stock-metrics">
-                  <span class="stock-price">₹{{ formatNumber(stock.ltp) }}</span>
-                  <span class="stock-change" :class="stock.change_percent >= 0 ? 'positive' : 'negative'">
-                    {{ stock.change_percent >= 0 ? '+' : '' }}{{ stock.change_percent.toFixed(2) }}%
-                  </span>
-                </div>
+
+      <!-- Watchlist Rows -->
+      <section class="gt-watchlist-card">
+        <div v-if="loading && !liveStocks.length" class="gt-empty">
+          <div class="gt-spinner"></div>
+          <p>Loading live prices...</p>
+        </div>
+
+        <div v-else-if="!displayStocks.length" class="gt-empty">
+          <i class="fas fa-chart-line"></i>
+          <p>No matching stocks found</p>
+        </div>
+
+        <div v-else class="gt-stock-list">
+          <div
+            v-for="(stock, i) in displayStocks"
+            :key="stock.symbol || i"
+            class="gt-stock-row"
+            style="cursor: pointer;"
+            @click="openTradeSheet(stock)"
+          >
+            <div class="gt-stock-left">
+              <div class="gt-stock-avatar" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                {{ (stock.symbol || 'ST').slice(0, 2) }}
+              </div>
+              <div class="gt-stock-meta">
+                <span class="gt-stock-sym">{{ stock.symbol }}</span>
+                <span class="gt-stock-ex">NSE • Vol {{ formatCompact(stock.volume) }}</span>
               </div>
             </div>
+
+            <div class="gt-stock-right">
+              <span class="gt-stock-ltp">₹{{ formatNumber(stock.ltp) }}</span>
+              <span class="gt-stock-chg" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                {{ Number(stock.change_percent) >= 0 ? '+' : '' }}{{ Number(stock.change_percent || 0).toFixed(2) }}%
+              </span>
+            </div>
           </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Angel One Style Trade & Option Chain Bottom-Sheet -->
+    <div v-if="tradeStock" class="gt-ts-overlay" @click.self="closeTradeSheet">
+      <div class="gt-ts-sheet">
+        <div class="gt-ts-head">
+          <div>
+            <div class="gt-ts-sym">{{ tradeStock.symbol }} <span class="gt-ts-ex">NSE</span></div>
+            <div class="gt-ts-price">
+              ₹{{ formatNumber(tradeStock.ltp) }}
+              <span :class="Number(tradeStock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                {{ Number(tradeStock.change_percent) >= 0 ? '+' : '' }}{{ Number(tradeStock.change_percent || 0).toFixed(2) }}%
+              </span>
+            </div>
+          </div>
+          <button type="button" class="gt-ts-close" @click="closeTradeSheet">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <!-- Mode Switcher: Equity vs Option Chain -->
+        <div class="gt-ts-modes">
+          <button type="button" class="gt-ts-mode" :class="{ active: tradeMode === 'equity' }" @click="tradeMode = 'equity'">
+            <i class="fas fa-chart-simple"></i> Equity
+          </button>
+          <button type="button" class="gt-ts-mode" :class="{ active: tradeMode === 'options' }" @click="switchToOptions">
+            <i class="fas fa-layer-group"></i> Option Chain
+          </button>
+        </div>
+
+        <div class="gt-ts-body">
+          <!-- BUY / SELL Toggle -->
+          <div class="gt-ts-sides">
+            <button type="button" class="gt-ts-side is-buy" :class="{ active: tradeAction === 'BUY' }" @click="tradeAction = 'BUY'">
+              BUY
+            </button>
+            <button type="button" class="gt-ts-side is-sell" :class="{ active: tradeAction === 'SELL' }" @click="tradeAction = 'SELL'">
+              SELL
+            </button>
+          </div>
+
+          <!-- Equity Mode -->
+          <template v-if="tradeMode === 'equity'">
+            <div class="gt-ts-field">
+              <label>Quantity (Shares)</label>
+              <input type="number" v-model.number="tradeQty" min="1" class="gt-ts-input" />
+              <div class="gt-ts-chips">
+                <button v-for="q in [1, 5, 10, 25]" :key="q" type="button" class="gt-ts-chip" :class="{ active: tradeQty === q }" @click="tradeQty = q">{{ q }}</button>
+              </div>
+            </div>
+
+            <div class="gt-ts-summary">
+              <span>Estimated Order Value</span>
+              <strong>₹{{ formatNumber((Number(tradeQty) || 0) * (Number(tradeStock.ltp) || 0)) }}</strong>
+            </div>
+
+            <div v-if="tradeError" class="gt-ts-err">{{ tradeError }}</div>
+            <div v-if="tradeSuccess" class="gt-ts-ok">{{ tradeSuccess }}</div>
+
+            <button
+              type="button"
+              class="gt-ts-submit"
+              :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
+              :disabled="tradeSubmitting"
+              @click="submitEquityOrder"
+            >
+              <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
+              {{ tradeSubmitting ? 'Placing Order...' : `${tradeAction} ${tradeStock.symbol}` }}
+            </button>
+          </template>
+
+          <!-- Option Chain Mode -->
+          <template v-else>
+            <div v-if="optionsLoading" class="gt-ts-opt-empty">
+              <i class="fas fa-spinner fa-spin"></i> Loading option chain...
+            </div>
+            <div v-else-if="!optionChain.length" class="gt-ts-opt-empty">
+              No active option contracts for {{ tradeStock.symbol }}. Switch to <strong>Equity</strong> to trade shares.
+            </div>
+            <template v-else>
+              <div class="gt-ts-opt-list">
+                <button
+                  v-for="(opt, idx) in optionChain.slice(0, 12)"
+                  :key="idx"
+                  type="button"
+                  class="gt-ts-opt-row"
+                  :class="{ active: selectedOption === opt }"
+                  @click="selectedOption = opt"
+                >
+                  <span class="gt-ts-opt-type" :class="(opt.option_type || opt.type || 'CALL').toLowerCase()">
+                    {{ (opt.option_type || opt.type || 'CALL').toUpperCase() }}
+                  </span>
+                  <span class="gt-ts-opt-strike">₹{{ Number(opt.strike_price || opt.strike || 0).toLocaleString('en-IN') }}</span>
+                  <strong class="gt-ts-opt-ltp">₹{{ Number(opt.ltp || opt.last_price || opt.price || 0).toFixed(2) }}</strong>
+                </button>
+              </div>
+
+              <div v-if="selectedOption" class="gt-ts-field" style="margin-top:10px;">
+                <label>Lots</label>
+                <div class="gt-ts-chips">
+                  <button v-for="l in [1, 2, 5, 10]" :key="l" type="button" class="gt-ts-chip" :class="{ active: tradeLots === l }" @click="tradeLots = l">{{ l }} Lot</button>
+                </div>
+              </div>
+
+              <div v-if="tradeError" class="gt-ts-err">{{ tradeError }}</div>
+              <div v-if="tradeSuccess" class="gt-ts-ok">{{ tradeSuccess }}</div>
+
+              <button
+                type="button"
+                class="gt-ts-submit"
+                :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
+                :disabled="tradeSubmitting || !selectedOption"
+                @click="submitOptionOrder"
+              >
+                <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
+                {{ tradeSubmitting ? 'Executing...' : `${tradeAction} Option` }}
+              </button>
+            </template>
+          </template>
         </div>
       </div>
     </div>
@@ -146,17 +361,164 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import axios from "@axios";
 
 // Reactive data
 const loading = ref(false);
+const tradeStock = ref(null);
+const tradeMode = ref('equity');
+const tradeAction = ref('BUY');
+const tradeQty = ref(1);
+const tradeLots = ref(1);
+const tradeSubmitting = ref(false);
+const tradeError = ref('');
+const tradeSuccess = ref('');
+const optionsLoading = ref(false);
+const optionChain = ref([]);
+const selectedOption = ref(null);
+
+const getLoggedInUserId = () => {
+  try {
+    const u = JSON.parse(localStorage.getItem('userData') || '{}');
+    return u.id || u.user_id || null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const openTradeSheet = (stock) => {
+  tradeStock.value = stock;
+  tradeMode.value = 'equity';
+  tradeAction.value = 'BUY';
+  tradeQty.value = 1;
+  tradeLots.value = 1;
+  tradeError.value = '';
+  tradeSuccess.value = '';
+  optionChain.value = [];
+  selectedOption.value = null;
+};
+
+const closeTradeSheet = () => {
+  tradeStock.value = null;
+};
+
+const switchToOptions = async () => {
+  tradeMode.value = 'options';
+  tradeError.value = '';
+  if (!tradeStock.value || optionChain.value.length) return;
+  optionsLoading.value = true;
+  try {
+    const res = await axios.get(`/truedata/options/chain/${encodeURIComponent(tradeStock.value.symbol)}`);
+    const raw = res.data?.data || res.data?.options || res.data?.chain || [];
+    const list = Array.isArray(raw) ? raw : [];
+    optionChain.value = list;
+    selectedOption.value = list[0] || null;
+  } catch (e) {
+    optionChain.value = [];
+  } finally {
+    optionsLoading.value = false;
+  }
+};
+
+const submitEquityOrder = async () => {
+  const userId = getLoggedInUserId();
+  if (!userId || !tradeStock.value) {
+    tradeError.value = 'Please login again to place an order.';
+    return;
+  }
+  tradeSubmitting.value = true;
+  tradeError.value = '';
+  tradeSuccess.value = '';
+  try {
+    const res = await axios.post('/ai-trading/place-stock-order', {
+      stock_symbol: tradeStock.value.symbol,
+      action: tradeAction.value,
+      quantity: Number(tradeQty.value) || 1,
+      unit_price: Number(tradeStock.value.ltp) || 0,
+      user_id: userId
+    });
+    if (res.data?.success) {
+      tradeSuccess.value = `${tradeAction.value} order placed for ${tradeStock.value.symbol}!`;
+      setTimeout(() => closeTradeSheet(), 1200);
+    } else {
+      tradeError.value = res.data?.message || 'Failed to place order';
+    }
+  } catch (err) {
+    tradeError.value = err?.response?.data?.message || 'Failed to place order';
+  } finally {
+    tradeSubmitting.value = false;
+  }
+};
+
+const submitOptionOrder = async () => {
+  const userId = getLoggedInUserId();
+  if (!userId || !tradeStock.value || !selectedOption.value) return;
+  tradeSubmitting.value = true;
+  tradeError.value = '';
+  tradeSuccess.value = '';
+  try {
+    const opt = selectedOption.value;
+    const unitPrice = Number(opt.ltp || opt.last_price || opt.price || 0);
+    const lotSize = Number(opt.lot_size || 50);
+    const lots = Number(tradeLots.value) || 1;
+    const res = await axios.post('/ai-trading/execute-trade', {
+      user_id: userId,
+      stock_symbol: tradeStock.value.symbol,
+      option_type: (opt.option_type || opt.type || 'CALL').toUpperCase(),
+      action: tradeAction.value,
+      strike_price: Number(opt.strike_price || opt.strike || 0),
+      unit_price: unitPrice,
+      lot_size: lotSize,
+      quantity: lots,
+      total_shares: lotSize * lots,
+      total_amount: unitPrice * lotSize * lots,
+      option_price: unitPrice
+    });
+    if (res.data?.success) {
+      tradeSuccess.value = `Option order #${res.data.order_id || ''} executed!`;
+      setTimeout(() => closeTradeSheet(), 1200);
+    } else {
+      tradeError.value = res.data?.message || 'Failed to execute option trade';
+    }
+  } catch (err) {
+    tradeError.value = err?.response?.data?.message || 'Failed to execute option trade';
+  } finally {
+    tradeSubmitting.value = false;
+  }
+};
 const marketStatus = ref({});
 const liveStocks = ref([]);
 const filteredStocks = ref([]);
 const lastUpdateTime = ref(null);
 const currentTime = ref(new Date());
 const searchQuery = ref('');
+const activeFilter = ref('all');
+
+const setFilter = (f) => {
+  activeFilter.value = f;
+};
+
+const indexStocks = computed(() => {
+  const keys = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'INDIA VIX', 'NIFTY FIN SERVICE'];
+  const picked = liveStocks.value.filter(s => keys.includes((s.symbol || '').toUpperCase()));
+  return picked.length ? picked : liveStocks.value.slice(0, 4);
+});
+
+const displayStocks = computed(() => {
+  const list = filteredStocks.value;
+  if (activeFilter.value === 'gainers') return list.filter(s => Number(s.change_percent) > 0);
+  if (activeFilter.value === 'losers') return list.filter(s => Number(s.change_percent) < 0);
+  return list;
+});
+
+const formatCompact = (num) => {
+  const n = Number(num || 0);
+  if (n >= 1e7) return (n / 1e7).toFixed(2) + 'Cr';
+  if (n >= 1e5) return (n / 1e5).toFixed(2) + 'L';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+};
 
 // Computed properties
 const totalSymbols = computed(() => liveStocks.value.length);
@@ -292,36 +654,722 @@ const fetchMarketStatus = async () => {
   }
 };
 
+// WebSocket connection for live market updates (replaces 5s HTTP polling)
+let marketWs = null;
+let wsReconnectTimer = null;
+let clockInterval = null;
+
+// Promo banner auto-scroll
+const bannerStripRef = ref(null);
+const activeBanner = ref(0);
+let bannerTimer = null;
+const BANNER_COUNT = 3;
+
+const scrollToBanner = (index) => {
+  activeBanner.value = index;
+  const el = bannerStripRef.value;
+  if (!el) return;
+  const cards = el.querySelectorAll('.gt-banner');
+  const target = cards[index];
+  if (target) {
+    // Position relative to the scroll container's content (independent of offsetParent)
+    const targetLeft = target.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    el.scrollTo({ left: targetLeft - 16, behavior: 'smooth' });
+  }
+};
+
+const startBannerAuto = () => {
+  if (bannerTimer) clearInterval(bannerTimer);
+  bannerTimer = setInterval(() => {
+    const next = (activeBanner.value + 1) % BANNER_COUNT;
+    scrollToBanner(next);
+  }, 3500);
+};
+
+const pauseBannerAuto = () => {
+  if (bannerTimer) {
+    clearInterval(bannerTimer);
+    bannerTimer = null;
+  }
+};
+
+const resumeBannerAuto = () => {
+  startBannerAuto();
+};
+
+const onBannerScroll = () => {
+  const el = bannerStripRef.value;
+  if (!el) return;
+  const cards = el.querySelectorAll('.gt-banner');
+  if (!cards.length) return;
+  const cardWidth = cards[0].offsetWidth + 12;
+  if (cardWidth > 0) {
+    const idx = Math.round(el.scrollLeft / cardWidth);
+    activeBanner.value = Math.max(0, Math.min(BANNER_COUNT - 1, idx));
+  }
+};
+
+const applyMarketSnapshot = (data) => {
+  if (!data || typeof data !== 'object') return;
+  const incoming = Array.isArray(data) ? data : Object.values(data);
+  const newStocks = incoming
+    .filter(stock => stock && stock.symbol)
+    .map(stock => ({
+      symbol: stock.symbol,
+      ltp: stock.ltp,
+      change: stock.change,
+      change_percent: stock.change_percent,
+      high: stock.high,
+      low: stock.low,
+      open: stock.open,
+      prev_close: stock.prev_close,
+      volume: stock.volume,
+      timestamp: stock.timestamp,
+      data_source: stock.data_source,
+      is_live: stock.is_live,
+      market_status: stock.market_status
+    }));
+
+  if (newStocks.length === 0) return;
+
+  if (liveStocks.value.length > 0) {
+    newStocks.forEach(newStock => {
+      const idx = liveStocks.value.findIndex(existing => existing.symbol === newStock.symbol);
+      if (idx !== -1) {
+        liveStocks.value[idx] = { ...liveStocks.value[idx], ...newStock };
+      } else {
+        liveStocks.value.push(newStock);
+      }
+    });
+  } else {
+    liveStocks.value = newStocks;
+  }
+
+  lastUpdateTime.value = new Date();
+  filterStocks();
+};
+
+const connectMarketWebSocket = () => {
+  if (marketWs) {
+    try { marketWs.close(); } catch (_) {}
+    marketWs = null;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  const wsUrl = `${proto}://${window.location.hostname}:6001`;
+  try {
+    marketWs = new WebSocket(wsUrl);
+    marketWs.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload?.data) {
+          applyMarketSnapshot(payload.data);
+        }
+        if (payload?.market_status) {
+          marketStatus.value = payload.market_status;
+        }
+      } catch (e) {
+        console.error('WS parse error:', e);
+      }
+    };
+    marketWs.onclose = () => {
+      wsReconnectTimer = setTimeout(() => connectMarketWebSocket(), 3000);
+    };
+    marketWs.onerror = () => {
+      try { marketWs?.close(); } catch (_) {}
+    };
+  } catch (e) {
+    console.error('WS connect error:', e);
+  }
+};
+
 // Initialize data on component mount
 onMounted(() => {
+  // Single initial fetch for immediate render, then live updates via WebSocket (zero HTTP polling)
   fetchMarketStatus();
   fetchLiveData();
-  
-  // Auto-refresh every 5 seconds for real-time updates
-  setInterval(() => {
-    fetchLiveData();
-  }, 5000);
-  
-  // Also refresh market status every 30 seconds
-  setInterval(() => {
-    fetchMarketStatus();
-  }, 30000);
-  
+  connectMarketWebSocket();
+
   // Update current time every second for real-time clock
-  setInterval(() => {
+  clockInterval = setInterval(() => {
     currentTime.value = new Date();
   }, 1000);
+
+  // Start promo banner auto-scroll every 3.5s
+  startBannerAuto();
+});
+
+onUnmounted(() => {
+  if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
+  if (clockInterval) clearInterval(clockInterval);
+  if (bannerTimer) clearInterval(bannerTimer);
+  if (marketWs) {
+    marketWs.onclose = null;
+    try { marketWs.close(); } catch (_) {}
+    marketWs = null;
+  }
 });
 </script>
 
 <style scoped>
 .modern-dashboard {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
-  color: white;
-  padding: 20px;
+  background: #f4f7fc !important;
+  color: #0f172a !important;
+  padding: 0 0 92px !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   box-sizing: border-box;
+}
+
+.gt-mobile-app {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #f4f7fc;
+}
+
+.gt-app-header {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
+  color: #ffffff;
+  padding: 18px 16px 16px;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.25);
+}
+
+.gt-app-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gt-app-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  letter-spacing: -0.02em;
+}
+
+.gt-app-sub {
+  display: block;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 2px;
+}
+
+.gt-app-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gt-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.gt-live-pill.is-live .gt-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
+.gt-live-pill.is-closed .gt-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fca5a5;
+}
+
+.gt-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gt-indices-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.gt-indices-strip::-webkit-scrollbar { display: none; }
+
+.gt-index-pill {
+  flex: 0 0 auto;
+  min-width: 124px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+.gt-idx-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.gt-idx-ltp {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gt-idx-chg {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.gt-index-pill.is-up .gt-idx-chg { color: #059669; }
+.gt-index-pill.is-down .gt-idx-chg { color: #dc2626; }
+
+.gt-banners-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 14px 16px 2px;
+  scroll-padding: 0 16px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.gt-banners-strip::-webkit-scrollbar { display: none; }
+
+.gt-banner {
+  flex: 0 0 100%;
+  min-width: 100%;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  min-height: 118px;
+  border-radius: 18px;
+  text-decoration: none !important;
+  color: #ffffff !important;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
+}
+.gt-banner.is-blue {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%);
+}
+.gt-banner.is-indigo {
+  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #6366f1 100%);
+}
+.gt-banner.is-emerald {
+  background: linear-gradient(135deg, #047857 0%, #059669 55%, #10b981 100%);
+}
+
+.gt-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.gt-banner-tag {
+  display: inline-block;
+  width: fit-content;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.gt-banner-title {
+  margin: 2px 0 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.gt-banner-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+.gt-banner-cta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.gt-banner-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.gt-banner-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+.gt-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.gt-banner-dot.active {
+  width: 22px;
+  background: #2563eb;
+}
+
+.gt-search-wrap {
+  padding: 14px 16px 10px;
+}
+
+.gt-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  padding: 0 14px;
+  height: 44px;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06);
+}
+.gt-search-box i {
+  color: #64748b;
+  font-size: 14px;
+}
+.gt-search-box input {
+  flex: 1;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-size: 14px;
+  color: #0f172a !important;
+  padding: 0 !important;
+}
+.gt-clear-btn {
+  border: none;
+  background: #f1f5f9;
+  color: #64748b;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.gt-filter-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.gt-chip {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.gt-chip span {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.gt-chip.active {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.24);
+}
+.gt-chip.active span {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+.gt-chip.is-green.active {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #059669;
+  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.24);
+}
+.gt-chip.is-red.active {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  border-color: #dc2626;
+  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.24);
+}
+
+.gt-watchlist-card {
+  margin: 4px 16px 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.gt-stock-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.gt-stock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s ease;
+}
+.gt-stock-row:last-child { border-bottom: none; }
+.gt-stock-row:active { background: #eff6ff; }
+
+.gt-stock-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.gt-stock-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.gt-stock-avatar.is-up {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+.gt-stock-avatar.is-down {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.gt-stock-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gt-stock-sym {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-stock-ex {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+.gt-stock-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.gt-stock-ltp {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gt-stock-chg {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.gt-stock-chg.is-up {
+  background: #dcfce7;
+  color: #15803d;
+}
+.gt-stock-chg.is-down {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.gt-empty {
+  padding: 44px 20px;
+  text-align: center;
+  color: #64748b;
+}
+.gt-empty i {
+  font-size: 28px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+.gt-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  animation: gtSpin 0.8s linear infinite;
+}
+@keyframes gtSpin { to { transform: rotate(360deg); } }
+
+/* Smooth App Animations & Glow Effects */
+@keyframes gtSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gtLivePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+  50% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+}
+
+@keyframes gtShimmer {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+@keyframes gtFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.gt-app-header {
+  animation: gtSlideUp 0.35s ease-out both;
+}
+
+.gt-live-pill.is-live .gt-live-dot {
+  animation: gtLivePulse 1.8s ease-in-out infinite;
+}
+
+.gt-index-pill {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.gt-index-pill:active,
+.gt-index-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+}
+
+.gt-banner::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  animation: gtShimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.gt-banner {
+  animation: gtSlideUp 0.45s ease-out both;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.gt-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.24);
+}
+.gt-banner:active {
+  transform: scale(0.98);
+}
+.gt-banner-ico {
+  animation: gtFloat 3.2s ease-in-out infinite;
+}
+
+.gt-search-box {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.gt-search-box:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+.gt-chip:active {
+  transform: scale(0.96);
+}
+
+.gt-watchlist-card {
+  animation: gtSlideUp 0.55s ease-out both;
+}
+
+.gt-stock-row {
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+.gt-stock-row:hover {
+  background: #f8fbff;
+}
+.gt-stock-row:active {
+  background: #eff6ff;
+  transform: scale(0.992);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-app-header,
+  .gt-banner,
+  .gt-banner::after,
+  .gt-banner-ico,
+  .gt-live-pill.is-live .gt-live-dot,
+  .gt-watchlist-card {
+    animation: none !important;
+  }
 }
 
 .dashboard-header {

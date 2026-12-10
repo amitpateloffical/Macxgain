@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use App\Models\User;
 
 class AITradingController extends Controller
 {
@@ -24,8 +25,8 @@ class AITradingController extends Controller
             $currentMinute = $currentTime->minute;
             $currentTimeMinutes = $currentHour * 60 + $currentMinute;
             
-            // Market hours: 9:15 AM (555 minutes) to 3:30 PM (930 minutes)
-            $marketOpenTime = 9 * 60 + 15; // 9:15 AM
+            // Market hours: 9:00 AM (540 minutes) to 3:30 PM (930 minutes)
+            $marketOpenTime = 9 * 60; // 9:00 AM (pre-market counts as live)
             $marketCloseTime = 15 * 60 + 30; // 3:30 PM
             
             // Check if it's a weekday (Monday to Friday)
@@ -46,6 +47,31 @@ class AITradingController extends Controller
     /**
      * Execute a trade for a user
      */
+    private function checkKycApproved(int $userId): ?JsonResponse
+    {
+        $user = User::find($userId);
+        if (!$user || $user->is_admin) {
+            return null;
+        }
+
+        $status = $user->kyc_status ?? 'not_submitted';
+        if ($status === 'approved') {
+            return null;
+        }
+
+        $msg = match ($status) {
+            'pending' => 'Your KYC verification is under review. Trading will be enabled once verified.',
+            'rejected' => 'Your KYC verification failed. Please complete your KYC to start trading.',
+            default => 'Please complete your KYC to start trading.',
+        };
+
+        return response()->json([
+            'success' => false,
+            'kyc_status' => $status,
+            'message' => $msg,
+        ], 403);
+    }
+
     public function executeTrade(Request $request): JsonResponse
     {
         try {
@@ -55,7 +81,7 @@ class AITradingController extends Controller
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trading is only allowed during market hours (9:15 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
@@ -79,6 +105,10 @@ class AITradingController extends Controller
                     'message' => 'Validation failed',
                     'errors' => $validator->errors()
                 ], 400);
+            }
+
+            if ($kycError = $this->checkKycApproved((int) $request->user_id)) {
+                return $kycError;
             }
 
             $userId = $request->input('user_id');
@@ -215,7 +245,7 @@ class AITradingController extends Controller
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trading is only allowed during market hours (9:15 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
@@ -235,6 +265,10 @@ class AITradingController extends Controller
                     'message' => 'Validation failed',
                     'errors' => $validator->errors()
                 ], 400);
+            }
+
+            if ($kycError = $this->checkKycApproved((int) $request->user_id)) {
+                return $kycError;
             }
 
             $stockSymbol = $request->input('stock_symbol');
@@ -423,6 +457,10 @@ class AITradingController extends Controller
                     'message' => 'Validation failed',
                     'errors' => $validator->errors()
                 ], 400);
+            }
+
+            if ($kycError = $this->checkKycApproved((int) $request->user_id)) {
+                return $kycError;
             }
 
             $userId = auth()->id();
@@ -791,7 +829,7 @@ class AITradingController extends Controller
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trade exit is only allowed during market hours (9:15 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trade exit is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
@@ -833,8 +871,14 @@ class AITradingController extends Controller
                 }
             }
 
-            // Calculate P&L based on option type
-            $pnl = $this->calculatePnL($order, $currentPrice);
+            // P&L: when admin supplies exit prices, use them directly.
+            // exit_price is per-lot total (unit x lot_size); order total_amount = entry unit x lot_size x quantity.
+            if ($exitUnitPrice && $exitPrice) {
+                $pnl = round(((float) $exitPrice * (int) $order->quantity) - (float) $order->total_amount, 2);
+            } else {
+                // Calculate P&L based on option type (market-price fallback)
+                $pnl = $this->calculatePnL($order, $currentPrice);
+            }
             
             // Start database transaction
             DB::beginTransaction();
@@ -1228,43 +1272,74 @@ class AITradingController extends Controller
             $totalLivePnL = 0;
             $tradeDetails = [];
 
-            foreach ($activeTrades as $order) {
-                // Get current market price
-                $currentPrice = $this->getCurrentMarketPrice($order->stock_symbol);
-                
-                // Get real-time option price
-                $optionsService = new \App\Services\OptionsService();
-                $currentOptionPrice = $optionsService->getRealTimeOptionPrice(
-                    $order->stock_symbol,
-                    $order->strike_price,
-                    $order->option_type
-                );
+            // Load latest local market prices once (zero external HTTP calls so polling never blocks)
+            $cachedLive = Cache::get('truedata_live_data', []);
+            $symbols = $activeTrades->pluck('stock_symbol')->unique()->values()->all();
+            $dbPrices = !empty($symbols)
+                ? DB::table('market_data')
+                    ->whereIn('symbol', $symbols)
+                    ->orderByDesc('updated_at')
+                    ->get(['symbol', 'ltp'])
+                    ->unique('symbol')
+                    ->pluck('ltp', 'symbol')
+                    ->toArray()
+                : [];
 
-                // Calculate live P&L
-                $livePnL = 0;
-                $entryPremium = $order->total_amount / $order->quantity;
-                
-                if ($currentOptionPrice !== null) {
-                    if ($order->action === 'BUY') {
-                        $pnlPerShare = $currentOptionPrice - $entryPremium;
-                        $livePnL = $pnlPerShare * $order->quantity;
-                    } else if ($order->action === 'SELL') {
-                        $pnlPerShare = $entryPremium - $currentOptionPrice;
-                        $livePnL = $pnlPerShare * $order->quantity;
+            foreach ($activeTrades as $order) {
+                $symbol = $order->stock_symbol;
+                $currentSpot = isset($cachedLive[$symbol]['ltp'])
+                    ? (float) $cachedLive[$symbol]['ltp']
+                    : (isset($dbPrices[$symbol]) ? (float) $dbPrices[$symbol] : null);
+
+                $currentUnitPrice = null;
+                $optionType = strtoupper((string) $order->option_type);
+
+                if ($optionType === 'STOCK') {
+                    $currentUnitPrice = $currentSpot;
+                } else {
+                    // Check cached option chain only (never trigger blocking external API calls in a 5s poll)
+                    $cachedChain = Cache::get("option_chain_{$symbol}");
+                    if (is_array($cachedChain) && isset($cachedChain['data']) && is_array($cachedChain['data'])) {
+                        foreach ($cachedChain['data'] as $opt) {
+                            if (
+                                isset($opt['strike_price'], $opt['option_type'], $opt['ltp']) &&
+                                (float) $opt['strike_price'] === (float) $order->strike_price &&
+                                strtoupper((string) $opt['option_type']) === $optionType
+                            ) {
+                                $currentUnitPrice = (float) $opt['ltp'];
+                                break;
+                            }
+                        }
                     }
+                }
+
+                // Calculate live P&L cleanly without external network stalls
+                $livePnL = 0;
+                $lotSize = max(1, (int) ($order->lot_size ?? 1));
+                $quantity = max(1, (int) ($order->quantity ?? 1));
+                $entryUnit = (float) ($order->unit_price ?? 0);
+                if ($entryUnit <= 0 && $order->total_amount > 0) {
+                    $entryUnit = (float) $order->total_amount / ($lotSize * $quantity);
+                }
+
+                if ($currentUnitPrice !== null && $currentUnitPrice > 0 && $entryUnit > 0) {
+                    $diff = strtoupper((string) $order->action) === 'SELL'
+                        ? ($entryUnit - $currentUnitPrice)
+                        : ($currentUnitPrice - $entryUnit);
+                    $livePnL = $diff * $lotSize * $quantity;
                 }
 
                 $totalLivePnL += $livePnL;
 
                 $tradeDetails[] = [
                     'order_id' => $order->id,
-                    'stock_symbol' => $order->stock_symbol,
+                    'stock_symbol' => $symbol,
                     'option_type' => $order->option_type,
                     'strike_price' => $order->strike_price,
                     'action' => $order->action,
-                    'quantity' => $order->quantity,
-                    'entry_premium' => round($entryPremium, 2),
-                    'current_option_price' => $currentOptionPrice,
+                    'quantity' => $quantity,
+                    'entry_premium' => round($entryUnit, 2),
+                    'current_option_price' => $currentUnitPrice,
                     'live_pnl' => round($livePnL, 2),
                     'pnl_percentage' => $order->total_amount > 0 ? round(($livePnL / $order->total_amount) * 100, 2) : 0
                 ];
@@ -1306,11 +1381,11 @@ class AITradingController extends Controller
             // Calculate next market open time
             $nextOpenTime = null;
             if (!$isOpen) {
-                $marketOpenTime = $currentTime->copy()->setTime(9, 15, 0);
+                $marketOpenTime = $currentTime->copy()->setTime(9, 0, 0);
                 
                 // If it's weekend or past market hours today, get next weekday
                 if ($currentTime->dayOfWeek >= 6 || $currentTime->hour >= 15 || ($currentTime->hour == 15 && $currentTime->minute >= 30)) {
-                    $marketOpenTime = $currentTime->copy()->nextWeekday()->setTime(9, 15, 0);
+                    $marketOpenTime = $currentTime->copy()->nextWeekday()->setTime(9, 0, 0);
                 }
                 
                 $nextOpenTime = $marketOpenTime->format('Y-m-d H:i:s');
@@ -1327,7 +1402,7 @@ class AITradingController extends Controller
                     'market_status_from_cache' => $marketStatus,
                     'next_open_time' => $nextOpenTime,
                     'market_hours' => [
-                        'open' => '09:15',
+                        'open' => '09:00',
                         'close' => '15:30',
                         'timezone' => 'Asia/Kolkata',
                         'days' => 'Monday to Friday'

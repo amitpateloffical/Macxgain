@@ -115,8 +115,44 @@ const routes = [
   {
     path: "/profile",
     name: "profile",
-    meta: { requiresAuth: true, requiresUser: true },
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "menu" },
     component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/profile/details",
+    name: "profile_details",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "details" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/profile/kyc",
+    name: "profile_kyc",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "kyc" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/profile/password",
+    name: "profile_password",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "password" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/profile/terms",
+    name: "profile_terms",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "terms" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/profile/segments",
+    name: "profile_segments",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "segments" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
+    path: "/admin/segment-requests",
+    name: "admin_segment_requests",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/SegmentRequests.vue"),
   },
     {
     path: "/AddMoney",

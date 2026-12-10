@@ -261,6 +261,36 @@ class UserController extends Controller
         }
     }
 
+    public function updateKycStatus(Request $request, $id)
+    {
+        try {
+            $request->validate([
+                'kyc_status' => 'required|in:approved,rejected,pending',
+                'reject_reason' => 'nullable|string|max:500',
+            ]);
+
+            $user = User::findOrFail($id);
+            $user->kyc_status = $request->kyc_status;
+            $user->kyc_reject_reason = $request->kyc_status === 'rejected'
+                ? ($request->reject_reason ?: 'Documents not clear / invalid')
+                : null;
+            $user->kyc_verified_at = $request->kyc_status === 'approved' ? now() : null;
+            $user->kyc_verified_by = auth()->id();
+            $user->save();
+
+            return response()->json([
+                'success' => true,
+                'data' => $user,
+                'message' => 'KYC status updated to ' . $user->kyc_status,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update KYC status: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
     public function total_b(Request $request)
     {
         $id = $request->input('id');

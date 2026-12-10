@@ -52,7 +52,7 @@
                   v-model="formData.account_holder_name"
                   type="text"
                   class="mg-input"
-                  placeholder="e.g. Macxgain Technologies"
+                  placeholder="e.g. Good Trade Technologies"
                 />
               </div>
 
@@ -92,7 +92,7 @@
                   v-model="formData.qr_code"
                   type="text"
                   class="mg-input mg-mono"
-                  placeholder="e.g. macxgain@paytm"
+                  placeholder="e.g. goodtrade@paytm"
                   required
                 />
               </div>
@@ -548,15 +548,15 @@ export default {
 <style scoped>
 /* ===== Obsidian Institutional Theme ===== */
 .mg-pc-page {
-  --bg-base: #06080d;
-  --bg-surface: #0c1018;
-  --bg-deep: #080b12;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
+  --bg-base: #f4f6fb;
+  --bg-surface: #ffffff;
+  --bg-deep: #f8fafd;
+  --border-subtle: #e5e9f2;
+  --border-strong: #cbd5e1;
+  --text-primary: #1d2438;
+  --text-secondary: #5c6478;
   --text-muted: #64748b;
-  --accent: #00e599;
+  --accent: #3f5bd9;
   --cyan: #38bdf8;
   --amber: #fbbf24;
   --rose: #fb7185;
@@ -638,7 +638,7 @@ export default {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
@@ -675,9 +675,9 @@ export default {
 .mg-btn-ghost {
   padding: 10px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #e2e8f0;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -685,7 +685,7 @@ export default {
 }
 
 .mg-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
 }
 
 /* Panel & Grid */
@@ -704,7 +704,7 @@ export default {
 .mg-panel-head h2 {
   font-size: 16.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -749,7 +749,7 @@ export default {
 .mg-bank-name {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 3px;
 }
 
@@ -787,7 +787,7 @@ export default {
   align-items: center;
   font-size: 13px;
   padding-bottom: 6px;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+  border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
 }
 
 .mg-detail-row span {
@@ -795,7 +795,7 @@ export default {
 }
 
 .mg-detail-row strong {
-  color: #e2e8f0;
+  color: #1d2438;
   font-weight: 600;
 }
 
@@ -820,7 +820,7 @@ export default {
   margin-top: 10px;
   font-size: 12.5px;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.03);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   border-radius: 9px;
   padding: 9px 12px;
@@ -857,7 +857,7 @@ export default {
 .mg-act-btn.is-emerald:hover { background: var(--accent); color: #03150e; }
 
 .mg-act-btn.is-slate { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
-.mg-act-btn.is-slate:hover { background: rgba(148, 163, 184, 0.28); color: #ffffff; }
+.mg-act-btn.is-slate:hover { background: #e2e8f0; color: #1d2438; }
 
 .mg-act-btn.is-cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); color: var(--cyan); }
 .mg-act-btn.is-cyan:hover { background: var(--cyan); color: #031524; }
@@ -879,7 +879,7 @@ export default {
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: inline-flex;
@@ -890,7 +890,7 @@ export default {
 .mg-empty-state h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -918,7 +918,7 @@ export default {
   max-width: 680px;
   max-height: 90vh;
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
   display: flex;
@@ -947,7 +947,7 @@ export default {
 .mg-modal-head h3 {
   font-size: 18px;
   font-weight: 800;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -955,8 +955,8 @@ export default {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   color: var(--text-secondary);
   font-size: 20px;
   line-height: 1;
@@ -964,8 +964,8 @@ export default {
 }
 
 .mg-modal-close:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 .mg-modal-form {
@@ -996,7 +996,7 @@ export default {
 .mg-label {
   font-size: 12.5px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: #1d2438;
 }
 
 .mg-req {
@@ -1010,7 +1010,7 @@ export default {
   background: var(--bg-deep);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 13.5px;
   font-family: inherit;
   outline: none;
@@ -1036,7 +1036,7 @@ export default {
 /* Dropzone */
 .mg-dropzone {
   position: relative;
-  border: 1.5px dashed rgba(255, 255, 255, 0.18);
+  border: 1.5px dashed rgba(15, 23, 42, 0.08);
   border-radius: 12px;
   background: var(--bg-deep);
   padding: 22px 16px;
@@ -1083,7 +1083,7 @@ export default {
 .mg-drop-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #1d2438;
 }
 
 .mg-drop-sub {
@@ -1114,7 +1114,7 @@ export default {
   height: 26px;
   border-radius: 50%;
   background: #f43f5e;
-  color: #ffffff;
+  color: #1d2438;
   border: 2px solid var(--bg-surface);
   font-size: 16px;
   line-height: 1;
@@ -1147,7 +1147,7 @@ export default {
 .mg-check-title {
   font-size: 13.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-check-sub {
@@ -1162,7 +1162,7 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.24);
+  background: #ffffff;
   flex-shrink: 0;
 }
 
@@ -1171,14 +1171,14 @@ export default {
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: rgba(6, 8, 13, 0.78);
+  background: #ffffff;
   backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #e2e8f0;
+  color: #1d2438;
   font-size: 14px;
   font-weight: 600;
 }
@@ -1186,7 +1186,7 @@ export default {
 .mg-spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(255, 255, 255, 0.12);
+  border: 3px solid rgba(15, 23, 42, 0.08);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: mgSpin 0.75s linear infinite;
@@ -1211,19 +1211,19 @@ export default {
 <style scoped>
 .payment-collector-screen {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 50%, #ffffff 100%);
+  color: #1d2438;
   padding: 20px;
 }
 
 /* Header */
 .page-header {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   backdrop-filter: blur(10px);
   border-radius: 20px;
   padding: 25px;
   margin-bottom: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .header-content {
@@ -1239,17 +1239,17 @@ export default {
 }
 
 .back-btn {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   border: none;
   border-radius: 12px;
   padding: 12px;
-  color: #ffffff;
+  color: #1d2438;
   cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
   transform: translateX(-2px);
 }
 
@@ -1257,18 +1257,18 @@ export default {
   font-size: 2rem;
   font-weight: 700;
   margin: 0;
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .page-subtitle {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   margin: 5px 0 0 0;
 }
 
 .add-btn {
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
   border: none;
   border-radius: 12px;
   padding: 12px 20px;
@@ -1283,7 +1283,7 @@ export default {
 
 .add-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 5px 15px rgba(63, 91, 217, 0.3);
 }
 
 /* Modal */
@@ -1301,14 +1301,14 @@ export default {
 }
 
 .modal-content {
-  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  background: linear-gradient(135deg, #ffffff, #ffffff);
   border-radius: 20px;
   padding: 30px;
   width: 90%;
   max-width: 600px;
   max-height: 90vh;
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .modal-header {
@@ -1317,22 +1317,22 @@ export default {
   align-items: center;
   margin-bottom: 25px;
   padding-bottom: 15px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .modal-header h3 {
   font-size: 1.5rem;
   font-weight: 600;
   margin: 0;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .close-btn {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   border: none;
   border-radius: 8px;
   padding: 8px;
-  color: #ffffff;
+  color: #1d2438;
   cursor: pointer;
   transition: all 0.3s ease;
 }
@@ -1363,33 +1363,33 @@ export default {
 .form-label {
   font-size: 0.9rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
+  color: #5c6478;
 }
 
 .form-input,
 .form-textarea {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
   padding: 12px;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 0.9rem;
 }
 
 .form-input:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: #00ff88;
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.1);
 }
 
 .form-input::placeholder,
 .form-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: #5c6478;
 }
 
 .file-upload-area {
-  border: 2px dashed rgba(255, 255, 255, 0.3);
+  border: 2px dashed rgba(15, 23, 42, 0.08);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
@@ -1399,8 +1399,8 @@ export default {
 }
 
 .file-upload-area:hover {
-  border-color: #00ff88;
-  background: rgba(0, 255, 136, 0.05);
+  border-color: #059669;
+  background: rgba(63, 91, 217, 0.05);
 }
 
 .file-input {
@@ -1418,12 +1418,12 @@ export default {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: rgba(255, 255, 255, 0.6);
+  color: #5c6478;
 }
 
 .upload-placeholder i {
   font-size: 2rem;
-  color: #00ff88;
+  color: #059669;
 }
 
 .image-preview {
@@ -1446,7 +1446,7 @@ export default {
   border-radius: 50%;
   width: 24px;
   height: 24px;
-  color: white;
+  color: #1d2438;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1463,11 +1463,11 @@ export default {
 .form-checkbox {
   width: 18px;
   height: 18px;
-  accent-color: #00ff88;
+  accent-color: #059669;
 }
 
 .checkbox-text {
-  color: rgba(255, 255, 255, 0.8);
+  color: #5c6478;
   font-weight: 500;
 }
 
@@ -1477,25 +1477,25 @@ export default {
   justify-content: flex-end;
   margin-top: 25px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .btn-cancel {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
   padding: 12px 24px;
-  color: #ffffff;
+  color: #1d2438;
   cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
 }
 
 .btn-submit {
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
   border: none;
   border-radius: 8px;
   padding: 12px 24px;
@@ -1510,7 +1510,7 @@ export default {
 
 .btn-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 5px 15px rgba(63, 91, 217, 0.3);
 }
 
 .btn-submit:disabled {
@@ -1520,11 +1520,11 @@ export default {
 
 /* Collectors Section */
 .collectors-section {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   backdrop-filter: blur(10px);
   border-radius: 20px;
   padding: 25px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .section-header {
@@ -1533,18 +1533,18 @@ export default {
   align-items: center;
   margin-bottom: 25px;
   padding-bottom: 15px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .section-header h2 {
   font-size: 1.5rem;
   font-weight: 600;
   margin: 0;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .collectors-count {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   font-size: 0.9rem;
 }
 
@@ -1552,7 +1552,7 @@ export default {
 .empty-state {
   text-align: center;
   padding: 60px 20px;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
 }
 
 .empty-icon {
@@ -1564,7 +1564,7 @@ export default {
 .empty-state h3 {
   font-size: 1.5rem;
   margin-bottom: 10px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .empty-state p {
@@ -1573,7 +1573,7 @@ export default {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
   border: none;
   border-radius: 12px;
   padding: 12px 24px;
@@ -1588,7 +1588,7 @@ export default {
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 5px 15px rgba(63, 91, 217, 0.3);
 }
 
 /* Collectors Grid */
@@ -1599,8 +1599,8 @@ export default {
 }
 
 .collector-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 15px;
   padding: 20px;
   transition: all 0.3s ease;
@@ -1608,12 +1608,12 @@ export default {
 
 .collector-card.primary {
   border-left: 4px solid #00ff88;
-  background: rgba(0, 255, 136, 0.05);
+  background: rgba(63, 91, 217, 0.05);
 }
 
 .collector-card.inactive {
   opacity: 0.6;
-  border-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .collector-card:hover {
@@ -1632,12 +1632,12 @@ export default {
   font-size: 1.2rem;
   font-weight: 600;
   margin: 0 0 5px 0;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .account-holder {
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
 }
 
 .card-badges {
@@ -1658,13 +1658,13 @@ export default {
 }
 
 .badge.primary {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .badge.active {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .badge.inactive {
@@ -1685,16 +1685,16 @@ export default {
   justify-content: space-between;
   margin-bottom: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .detail-row .label {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   font-size: 0.9rem;
 }
 
 .detail-row .value {
-  color: #ffffff;
+  color: #1d2438;
   font-weight: 500;
   font-family: 'Courier New', monospace;
 }
@@ -1703,13 +1703,13 @@ export default {
   text-align: center;
   margin: 15px 0;
   padding: 15px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 8px;
 }
 
 .barcode-label {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   margin-bottom: 10px;
   font-weight: 500;
 }
@@ -1718,13 +1718,13 @@ export default {
   max-width: 100%;
   max-height: 120px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   transition: all 0.3s ease;
 }
 
 .barcode-image:hover {
   transform: scale(1.05);
-  border-color: #00ff88;
+  border-color: #059669;
 }
 
 .image-error {
@@ -1739,19 +1739,19 @@ export default {
 .notes-section {
   margin-top: 15px;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: #ffffff;
   border-radius: 8px;
 }
 
 .notes-label {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: #5c6478;
   margin-bottom: 5px;
 }
 
 .notes-text {
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: #5c6478;
   line-height: 1.4;
 }
 
@@ -1776,19 +1776,19 @@ export default {
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
   color: #000000;
 }
 
 .primary-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 3px 10px rgba(63, 91, 217, 0.3);
 }
 
 .status-btn.activate {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .status-btn.deactivate {
@@ -1834,12 +1834,12 @@ export default {
 
 .loading-spinner {
   text-align: center;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .loading-spinner i {
   font-size: 3rem;
-  color: #00ff88;
+  color: #059669;
   margin-bottom: 15px;
 }
 

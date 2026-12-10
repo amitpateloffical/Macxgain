@@ -1,109 +1,83 @@
 <template>
-  <div class="mg-auth-page">
-    <!-- Ambient Background (Matches Home Page) -->
-    <div class="mg-bg" aria-hidden="true">
-      <div class="mg-grid"></div>
-      <div class="mg-glow mg-glow-1"></div>
-      <div class="mg-glow mg-glow-2"></div>
-    </div>
-
-    <div class="mg-auth-shell">
-      <!-- Left Institutional Brand Panel -->
-      <aside class="mg-auth-aside">
-        <a href="/" class="mg-back-link">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          Back to Home
-        </a>
-
-        <div class="mg-aside-body">
-          <a href="/" class="mg-brand">
-            <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
-            <span class="mg-brand-text">Macx<span>gain</span></span>
+  <div class="ao-login-page">
+    <div class="ao-login-card ao-reg-card">
+      <!-- Left: Angel One Royal Indigo Brand Panel -->
+      <aside class="ao-login-left">
+        <div class="ao-login-left-top">
+          <a href="/" class="ao-login-brand">
+            <img src="../assest/img/logo.png" alt="Good Trade" class="ao-login-logo" />
+            <span>Good <strong>Trade</strong></span>
           </a>
 
-          <div class="mg-pill">
-            <span class="mg-pulse-dot"></span>
-            <span>Open Free Account in 60 Seconds</span>
+          <div class="ao-login-pill">
+            <span class="ao-login-dot"></span>
+            Open Free Account in 60 Seconds
           </div>
 
-          <h1 class="mg-aside-title">
-            Start trading with
-            <span class="mg-gradient-text">Institutional AI Edge</span>
+          <h1 class="ao-login-heading">
+            Start Trading with Institutional AI Edge
           </h1>
-          <p class="mg-aside-sub">
-            Join 50,000+ active Indian traders using Macxgain for real-time option chains, AI breakout alerts, and disciplined risk management.
+          <p class="ao-login-sub">
+            Join active Indian traders using Good Trade for real-time NSE &amp; F&amp;O feeds, AI breakout alerts, and instant UPI settlements.
           </p>
 
-          <div class="mg-aside-features">
-            <div class="mg-af-item">
-              <span class="mg-af-icon">01</span>
-              <div>
-                <strong>Zero Hidden Platform Fees</strong>
-                <span>Start free with instant wallet onboarding</span>
-              </div>
+          <div class="ao-login-points">
+            <div class="ao-login-point">
+              <i class="fas fa-rupee-sign"></i>
+              <span>₹0 account opening &amp; zero hidden platform fees</span>
             </div>
-            <div class="mg-af-item">
-              <span class="mg-af-icon">02</span>
-              <div>
-                <strong>Real-Time NSE, F&amp;O &amp; MCX</strong>
-                <span>All major Indian segments in one terminal</span>
-              </div>
+            <div class="ao-login-point">
+              <i class="fas fa-bolt"></i>
+              <span>Fast, real-time Indian markets in one workspace</span>
             </div>
-            <div class="mg-af-item">
-              <span class="mg-af-icon">03</span>
-              <div>
-                <strong>24/7 Dedicated Trade Support</strong>
-                <span>Fast digital KYC &amp; smooth bank withdrawals</span>
-              </div>
+            <div class="ao-login-point">
+              <i class="fas fa-headset"></i>
+              <span>24/7 trade desk &amp; smooth bank withdrawals</span>
             </div>
           </div>
         </div>
 
-        <div class="mg-aside-foot">
-          © {{ new Date().getFullYear() }} Macxgain • Institutional Trading Workspace
+        <div class="ao-login-left-foot">
+          © {{ new Date().getFullYear() }} Good Trade • Built for Indian Markets
         </div>
       </aside>
 
-      <!-- Right Register Form Card -->
-      <main class="mg-auth-main">
-        <div class="mg-auth-card">
-          <div class="mg-mobile-brand">
-            <a href="/" class="mg-brand">
-              <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
-              <span class="mg-brand-text">Macx<span>gain</span></span>
-            </a>
-            <a href="/" class="mg-back-link">← Home</a>
-          </div>
+      <!-- Right: Crisp White Register Form -->
+      <main class="ao-login-right ao-reg-right">
+        <a href="/" class="ao-mobile-brand">
+          <img src="../assest/img/logo.png" alt="Good Trade" class="ao-mobile-logo" />
+        </a>
+        <div class="ao-login-head">
+          <h2>{{ otpStep ? 'Verify your email' : 'Create your account' }}</h2>
+          <p v-if="!otpStep">Fill in your details to get started with Good Trade</p>
+          <p v-else>Enter the 6-digit OTP sent to <strong>{{ form.email }}</strong></p>
+        </div>
 
-          <div class="mg-card-head">
-            <h2>Create your account</h2>
-            <p>Fill in your details to get started with Macxgain</p>
-          </div>
-
-          <form @submit.prevent="handleRegister" class="mg-form">
-            <!-- Full Name -->
-            <div class="mg-field">
-              <label for="name" class="mg-label">Full Name</label>
-              <div class="mg-input-wrap">
-                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <input
-                  id="name"
-                  type="text"
-                  v-model="form.name"
-                  required
-                  autocomplete="name"
-                  placeholder="Enter your full name"
-                  class="mg-input"
-                  :class="{ 'is-error': errorMessage && !form.name }"
-                />
-              </div>
+        <!-- STEP 1: Registration Details -->
+        <form v-if="!otpStep" @submit.prevent="sendOtp" class="ao-login-form ao-reg-form">
+          <!-- Full Name -->
+          <div class="ao-field">
+            <label for="name">Full Name</label>
+            <div class="ao-input-box">
+              <i class="far fa-user ao-ico"></i>
+              <input
+                id="name"
+                type="text"
+                v-model="form.name"
+                required
+                autocomplete="name"
+                placeholder="Enter your full name"
+                :class="{ 'is-error': errorMessage && !form.name }"
+              />
             </div>
+          </div>
 
-            <!-- Email -->
-            <div class="mg-field">
-              <label for="email" class="mg-label">Email Address</label>
-              <div class="mg-input-wrap">
-                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <!-- Email & Phone Row -->
+          <div class="ao-field-row">
+            <div class="ao-field">
+              <label for="email">Email Address</label>
+              <div class="ao-input-box">
+                <i class="far fa-envelope ao-ico"></i>
                 <input
                   id="email"
                   type="email"
@@ -111,117 +85,153 @@
                   required
                   autocomplete="email"
                   placeholder="name@example.com"
-                  class="mg-input"
                   :class="{ 'is-error': errorMessage && !form.email }"
                 />
               </div>
             </div>
 
-            <!-- Phone -->
-            <div class="mg-field">
-              <label for="phone" class="mg-label">Phone Number</label>
-              <div class="mg-input-wrap">
-                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <div class="ao-field">
+              <label for="phone">Phone Number</label>
+              <div class="ao-input-box">
+                <i class="fas fa-phone-alt ao-ico"></i>
                 <input
                   id="phone"
                   type="tel"
                   v-model="form.phone"
                   required
                   autocomplete="tel"
-                  placeholder="Enter your mobile number"
-                  class="mg-input"
+                  placeholder="Mobile number"
                   :class="{ 'is-error': errorMessage && !form.phone }"
                 />
               </div>
             </div>
-
-            <!-- Password Row -->
-            <div class="mg-field-row">
-              <div class="mg-field">
-                <label for="password" class="mg-label">Password</label>
-                <div class="mg-input-wrap">
-                  <svg class="mg-input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  <input
-                    id="password"
-                    :type="showPassword ? 'text' : 'password'"
-                    v-model="form.password"
-                    required
-                    autocomplete="new-password"
-                    placeholder="Min 6 chars"
-                    class="mg-input mg-input-has-right"
-                    :class="{ 'is-error': errorMessage && !form.password }"
-                  />
-                  <button
-                    type="button"
-                    @click="showPassword = !showPassword"
-                    class="mg-eye-btn"
-                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                  >
-                    <svg v-if="!showPassword" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
-                  </button>
-                </div>
-              </div>
-
-              <div class="mg-field">
-                <label for="confirmPassword" class="mg-label">Confirm Password</label>
-                <div class="mg-input-wrap">
-                  <svg class="mg-input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  <input
-                    id="confirmPassword"
-                    :type="showConfirmPassword ? 'text' : 'password'"
-                    v-model="form.confirmPassword"
-                    required
-                    autocomplete="new-password"
-                    placeholder="Re-enter"
-                    class="mg-input mg-input-has-right"
-                    :class="{ 'is-error': errorMessage && !form.confirmPassword }"
-                  />
-                  <button
-                    type="button"
-                    @click="showConfirmPassword = !showConfirmPassword"
-                    class="mg-eye-btn"
-                    :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
-                  >
-                    <svg v-if="!showConfirmPassword" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Terms -->
-            <div class="mg-options">
-              <label class="mg-check">
-                <input type="checkbox" v-model="form.acceptTerms" required />
-                <span class="mg-check-box"></span>
-                <span class="mg-check-text">I agree to the <router-link to="/terms-and-conditions" class="mg-accent-link">Terms &amp; Conditions</router-link></span>
-              </label>
-            </div>
-
-            <!-- Error Banner -->
-            <div v-if="errorMessage" class="mg-error-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-              <span>{{ errorMessage }}</span>
-            </div>
-
-            <!-- Submit -->
-            <button type="submit" class="mg-submit-btn" :disabled="isLoading">
-              <span v-if="!isLoading" class="mg-btn-content">
-                Create Free Account
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </span>
-              <span v-else class="mg-btn-content">
-                <span class="mg-spinner"></span>
-                Creating Account...
-              </span>
-            </button>
-          </form>
-
-          <div class="mg-card-footer">
-            <span>Already have an account?</span>
-            <router-link to="/login" class="mg-accent-link">Sign in →</router-link>
           </div>
+
+          <!-- Password Row -->
+          <div class="ao-field-row">
+            <div class="ao-field">
+              <label for="password">Password</label>
+              <div class="ao-input-box">
+                <i class="fas fa-lock ao-ico"></i>
+                <input
+                  id="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  v-model="form.password"
+                  required
+                  autocomplete="new-password"
+                  placeholder="Min 6 chars"
+                  :class="{ 'is-error': errorMessage && !form.password }"
+                />
+                <button
+                  type="button"
+                  @click="showPassword = !showPassword"
+                  class="ao-eye"
+                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                >
+                  <i :class="showPassword ? 'far fa-eye-slash' : 'far fa-eye'"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="ao-field">
+              <label for="confirmPassword">Confirm Password</label>
+              <div class="ao-input-box">
+                <i class="fas fa-lock ao-ico"></i>
+                <input
+                  id="confirmPassword"
+                  :type="showConfirmPassword ? 'text' : 'password'"
+                  v-model="form.confirmPassword"
+                  required
+                  autocomplete="new-password"
+                  placeholder="Re-enter"
+                  :class="{ 'is-error': errorMessage && !form.confirmPassword }"
+                />
+                <button
+                  type="button"
+                  @click="showConfirmPassword = !showConfirmPassword"
+                  class="ao-eye"
+                  :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                >
+                  <i :class="showConfirmPassword ? 'far fa-eye-slash' : 'far fa-eye'"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Terms -->
+          <label class="ao-remember">
+            <input type="checkbox" v-model="form.acceptTerms" required />
+            <span>
+              I agree to the
+              <router-link to="/terms-and-conditions" class="ao-forgot">Terms &amp; Conditions</router-link>
+            </span>
+          </label>
+
+          <!-- Error Banner -->
+          <div v-if="errorMessage" class="ao-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="ao-submit" :disabled="isLoading">
+            <span v-if="!isLoading">Send Email OTP →</span>
+            <span v-else><i class="fas fa-spinner fa-spin"></i> Sending OTP...</span>
+          </button>
+        </form>
+
+        <!-- STEP 2: Email OTP Verification -->
+        <form v-else @submit.prevent="verifyAndRegister" class="ao-login-form ao-reg-form">
+          <div class="ao-field">
+            <label for="otp">6-Digit Verification OTP</label>
+            <div class="ao-input-box">
+              <i class="fas fa-key ao-ico"></i>
+              <input
+                id="otp"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                v-model="otpCode"
+                required
+                placeholder="Enter 6-digit OTP"
+                style="letter-spacing: 6px; font-weight: 700; font-size: 16px;"
+              />
+            </div>
+          </div>
+
+          <div v-if="errorMessage" class="ao-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <button type="submit" class="ao-submit" :disabled="isLoading">
+            <span v-if="!isLoading">Verify OTP &amp; Submit Request →</span>
+            <span v-else><i class="fas fa-spinner fa-spin"></i> Verifying...</span>
+          </button>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:4px;">
+            <button
+              type="button"
+              @click="otpStep = false; errorMessage = ''"
+              style="background:none;border:none;color:#5c6478;font-weight:600;cursor:pointer;padding:0;"
+            >
+              ← Edit Details
+            </button>
+            <button
+              type="button"
+              :disabled="resendTimer > 0 || isLoading"
+              @click="sendOtp"
+              style="background:none;border:none;color:#3f5bd9;font-weight:700;cursor:pointer;padding:0;"
+              :style="{ opacity: resendTimer > 0 ? 0.5 : 1 }"
+            >
+              {{ resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : 'Resend OTP' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="ao-login-foot">
+          Already have an account?
+          <router-link to="/login">Sign in →</router-link>
         </div>
       </main>
     </div>
@@ -251,6 +261,22 @@ const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const otpStep = ref(false)
+const otpCode = ref('')
+const resendTimer = ref(0)
+let resendInterval = null
+
+const startResendCooldown = (seconds = 120) => {
+  resendTimer.value = seconds
+  if (resendInterval) clearInterval(resendInterval)
+  resendInterval = setInterval(() => {
+    if (resendTimer.value > 0) {
+      resendTimer.value -= 1
+    } else {
+      clearInterval(resendInterval)
+    }
+  }, 1000)
+}
 
 // Form validation
 const validateForm = () => {
@@ -267,8 +293,8 @@ const validateForm = () => {
   return true
 }
 
-// Register function
-const handleRegister = async () => {
+// Step 1: Send OTP to email
+const sendOtp = async () => {
   errorMessage.value = ''
 
   if (!validateForm()) {
@@ -278,47 +304,58 @@ const handleRegister = async () => {
   isLoading.value = true
 
   try {
-    await axios.post('/register', form.value)
+    await axios.post('/register/send-otp', form.value)
+    otpStep.value = true
+    otpCode.value = ''
+    startResendCooldown()
 
-    toast.success('Account created successfully! Welcome to Macxgain.', {
-      autoClose: 2000,
+    toast.success('6-digit OTP sent to your email! Please check your inbox.', {
+      autoClose: 3500,
+      position: "top-right"
+    })
+  } catch (error) {
+    if (error.response?.status === 429) {
+      otpStep.value = true
+      startResendCooldown(error.response?.data?.retry_after || 120)
+    }
+    const msg = error.response?.data?.message || 'Failed to send OTP. Please try again.'
+    errorMessage.value = msg
+    toast.error(msg, { autoClose: 4000, position: "top-right" })
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Step 2: Verify OTP & submit registration request for admin approval
+const verifyAndRegister = async () => {
+  errorMessage.value = ''
+
+  if (!/^\d{6}$/.test(otpCode.value.trim())) {
+    errorMessage.value = 'Please enter a valid 6-digit OTP.'
+    return
+  }
+
+  isLoading.value = true
+
+  try {
+    const res = await axios.post('/register', {
+      ...form.value,
+      otp: otpCode.value.trim()
+    })
+
+    toast.success(res.data?.message || 'Email verified! Registration request sent for admin approval.', {
+      autoClose: 3000,
       position: "top-right"
     })
 
-    // Redirect to login page
     setTimeout(() => {
       router.push('/login')
-    }, 1500)
+    }, 1800)
 
   } catch (error) {
-    console.log('Registration error:', error.response?.data)
-
-    // Handle specific error types
-    if (error.response?.data?.error_type === 'email_exists') {
-      errorMessage.value = 'Email already registered. Please use a different email.'
-      toast.error('Email already registered. Please use a different email.', {
-        autoClose: 4000,
-        position: "top-right"
-      })
-    } else if (error.response?.data?.error_type === 'phone_exists') {
-      errorMessage.value = 'Mobile number already registered. Please use a different mobile number.'
-      toast.error('Mobile number already registered. Please use a different mobile number.', {
-        autoClose: 4000,
-        position: "top-right"
-      })
-    } else if (error.response?.data?.message) {
-      errorMessage.value = error.response.data.message
-      toast.error(error.response.data.message, {
-        autoClose: 4000,
-        position: "top-right"
-      })
-    } else {
-      errorMessage.value = 'Registration failed. Please try again.'
-      toast.error('Registration failed. Please try again.', {
-        autoClose: 3000,
-        position: "top-right"
-      })
-    }
+    const msg = error.response?.data?.message || 'Invalid or expired OTP. Please try again.'
+    errorMessage.value = msg
+    toast.error(msg, { autoClose: 4000, position: "top-right" })
   } finally {
     isLoading.value = false
   }

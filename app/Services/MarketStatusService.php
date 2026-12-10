@@ -23,7 +23,7 @@ class MarketStatusService
                 'status' => 'CLOSED',
                 'reason' => 'Weekend',
                 'next_open' => $this->getNextTradingDay($now),
-                'trading_hours' => '9:15 AM - 3:30 PM IST',
+                'trading_hours' => '9:00 AM - 3:30 PM IST',
                 'current_time' => $currentTime,
                 'current_date' => $currentDate
             ];
@@ -39,7 +39,7 @@ class MarketStatusService
                     'reason' => $session['reason'],
                     'session' => $session['name'],
                     'next_change' => $session['next_change'],
-                    'trading_hours' => '9:15 AM - 3:30 PM IST',
+                    'trading_hours' => '9:00 AM - 3:30 PM IST',
                     'current_time' => $currentTime,
                     'current_date' => $currentDate,
                     'is_live' => $session['is_live']
@@ -52,7 +52,7 @@ class MarketStatusService
             'status' => 'CLOSED',
             'reason' => 'Outside trading hours',
             'next_open' => $this->getNextTradingDay($now),
-            'trading_hours' => '9:15 AM - 3:30 PM IST',
+            'trading_hours' => '9:00 AM - 3:30 PM IST',
             'current_time' => $currentTime,
             'current_date' => $currentDate
         ];
@@ -65,17 +65,9 @@ class MarketStatusService
     {
         return [
             [
-                'name' => 'Pre-Open',
+                // Market opens at 9:00 AM: pre-market and normal trading form one live session
+                'name' => 'Pre-Market & Normal Trading',
                 'start' => '09:00:00',
-                'end' => '09:15:00',
-                'status' => 'PRE_OPEN',
-                'reason' => 'Pre-market session',
-                'is_live' => false,
-                'next_change' => 'Market opens at 9:15 AM'
-            ],
-            [
-                'name' => 'Normal Trading',
-                'start' => '09:15:00',
                 'end' => '15:30:00',
                 'status' => 'OPEN',
                 'reason' => 'Normal trading hours',
@@ -114,7 +106,7 @@ class MarketStatusService
             $nextDay->addDay();
         }
         
-        return $nextDay->format('Y-m-d') . ' at 9:15 AM IST';
+        return $nextDay->format('Y-m-d') . ' at 9:00 AM IST';
     }
     
     /**

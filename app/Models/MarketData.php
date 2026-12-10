@@ -79,6 +79,12 @@ class MarketData extends Model
                     ? Carbon::parse($data['timestamp'])->setTimezone(config('app.timezone'))
                     : $fetchedAt->copy();
                 $ltp = (float) ($data['ltp'] ?? 0);
+                $source = (string) ($data['data_source'] ?? 'Unknown');
+
+                // Never store mock / estimated / fallback / dummy data in DB or history
+                if (preg_match('/mock|estimated|fallback|dummy/i', $source)) {
+                    continue;
+                }
 
                 // Append to history only when the price/timestamp actually changed
                 $previous = self::where('symbol', $symbol)->first();

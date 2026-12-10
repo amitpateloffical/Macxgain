@@ -567,18 +567,10 @@
               </div>
               
               <div class="info-row">
-                <span class="info-label">Password:</span>
-                <span class="info-value password-value">
-                  <span v-if="viewingUser.password" class="password-text">{{ viewingUser.password }}</span>
-                  <span v-else class="no-password">Not available</span>
-                </span>
-              </div>
-              
-              <div class="info-row">
                 <span class="info-label">Role:</span>
                 <span class="info-value">
-                  <span class="role-badge" :class="getRoleClass(viewingUser.role)">
-                    {{ viewingUser.role }}
+                  <span class="role-badge" :class="getRoleClass(viewingUser.role || (viewingUser.is_admin ? 'admin' : 'user'))">
+                    {{ viewingUser.role || (viewingUser.is_admin ? 'Admin' : 'User') }}
                   </span>
                 </span>
               </div>
@@ -587,7 +579,7 @@
                 <span class="info-label">Status:</span>
                 <span class="info-value">
                   <span class="status-badge" :class="getStatusClass(viewingUser.status)">
-                    {{ viewingUser.status }}
+                    {{ viewingUser.status === 'A' ? 'Active' : viewingUser.status === 'I' ? 'Inactive' : (viewingUser.status || 'Active') }}
                   </span>
                 </span>
               </div>
@@ -631,6 +623,60 @@
               <!-- KYC Details Section -->
               <div class="kyc-details-section">
                 <h4 class="section-title">📋 KYC Details</h4>
+
+                <div class="info-row">
+                  <span class="info-label">KYC Status:</span>
+                  <span class="info-value">
+                    <span
+                      class="status-badge"
+                      :style="{
+                        background: viewingUser.kyc_status === 'approved' ? '#dcfce7' : viewingUser.kyc_status === 'rejected' ? '#fee2e2' : '#fef3c7',
+                        color: viewingUser.kyc_status === 'approved' ? '#15803d' : viewingUser.kyc_status === 'rejected' ? '#b91c1c' : '#b45309',
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        textTransform: 'uppercase'
+                      }"
+                    >
+                      {{ viewingUser.kyc_status || 'not_submitted' }}
+                    </span>
+                  </span>
+                </div>
+
+                <div v-if="!viewingUser.is_admin && viewingUser.kyc_status === 'pending'" style="display:flex; gap:10px; margin: 10px 0 12px;">
+                  <button
+                    type="button"
+                    @click="updateUserKycStatus('approved')"
+                    :disabled="isUpdatingKyc"
+                    style="flex:1; padding:8px 14px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:600; font-size:13px; cursor:pointer;"
+                  >
+                    ✓ Approve KYC
+                  </button>
+                  <button
+                    type="button"
+                    @click="updateUserKycStatus('rejected')"
+                    :disabled="isUpdatingKyc"
+                    style="flex:1; padding:8px 14px; border-radius:8px; border:none; background:#dc2626; color:#fff; font-weight:600; font-size:13px; cursor:pointer;"
+                  >
+                    ✕ Reject KYC
+                  </button>
+                </div>
+                <div
+                  v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'approved'"
+                  style="margin: 10px 0 12px; padding: 9px 12px; border-radius: 8px; background: #dcfce7; color: #15803d; font-size: 12.5px; font-weight: 600;"
+                >
+                  ✓ KYC Verified &amp; Approved — User can trade now.
+                </div>
+                <div
+                  v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'rejected'"
+                  style="margin: 10px 0 12px; padding: 9px 12px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-size: 12.5px; font-weight: 600;"
+                >
+                  ✕ KYC Rejected — Waiting for user to re-submit documents.
+                  <span v-if="viewingUser.kyc_reject_reason" style="display:block; font-weight:500; margin-top:3px;">
+                    Reason: {{ viewingUser.kyc_reject_reason }}
+                  </span>
+                </div>
                 
                 <div class="info-row">
                   <span class="info-label">Aadhar Number:</span>
@@ -1250,6 +1296,47 @@ const addNewUser = async () => {
   }
 }
 
+const isUpdatingKyc = ref(false)
+
+const updateUserKycStatus = async (kycStatus) => {
+  if (!viewingUser.value?.id) return
+  let rejectReason = null
+  if (kycStatus === 'rejected') {
+    rejectReason = window.prompt('Enter rejection reason (optional):', 'Documents not clear / invalid')
+    if (rejectReason === null) return
+  }
+  isUpdatingKyc.value = true
+  try {
+    const token = localStorage.getItem('access_token')
+    const response = await fetch(`${API_BASE}/users/${viewingUser.value.id}/kyc-status`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({
+        kyc_status: kycStatus,
+        reject_reason: rejectReason
+      })
+    })
+    const data = await response.json()
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Failed to update KYC status')
+    }
+    viewingUser.value.kyc_status = kycStatus
+    viewingUser.value.kyc_reject_reason = rejectReason
+    const idx = users.value.findIndex(u => u.id === viewingUser.value.id)
+    if (idx !== -1) users.value[idx].kyc_status = kycStatus
+    alert(`KYC ${kycStatus} successfully!`)
+  } catch (err) {
+    alert(err?.message || 'Failed to update KYC status')
+  } finally {
+    isUpdatingKyc.value = false
+  }
+}
+
 const viewUser = async (user) => {
   isViewingUser.value = true
   try {
@@ -1512,7 +1599,7 @@ const exportUsers = () => {
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `macxgain_users_${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = `goodtrade_users_${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
   window.URL.revokeObjectURL(url)
 }
@@ -1541,7 +1628,7 @@ const exportUsersPDF = () => {
     <!doctype html>
     <html>
       <head>
-        <title>MacXgain Users Report</title>
+        <title>Good Trade Users Report</title>
         <style>
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 28px; color: #0f172a; }
           h1 { margin: 0 0 4px; font-size: 22px; }
@@ -1553,7 +1640,7 @@ const exportUsersPDF = () => {
         </style>
       </head>
       <body>
-        <h1>MacXgain — Users Report</h1>
+        <h1>Good Trade — Users Report</h1>
         <div class="meta">Total Users: ${filteredUsers.value.length} &nbsp;|&nbsp; Generated (IST): ${generatedAt}</div>
         <table>
           <thead>
@@ -1678,28 +1765,28 @@ const viewImage = (imagePath, title) => {
         padding: 20px;
       }
       .image-view-content {
-        background: #1a1a2e;
+        background: #ffffff;
         border-radius: 12px;
         max-width: 90vw;
         max-height: 90vh;
         overflow: hidden;
-        border: 1px solid rgba(0, 255, 128, 0.3);
+        border: 1px solid rgba(63, 91, 217, 0.3);
       }
       .image-view-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 16px 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
       }
       .image-view-header h4 {
         margin: 0;
-        color: #00ff80;
+        color: #059669;
       }
       .close-btn {
         background: none;
         border: none;
-        color: white;
+        color: #1d2438;
         font-size: 24px;
         cursor: pointer;
         padding: 0;
@@ -1712,7 +1799,7 @@ const viewImage = (imagePath, title) => {
         transition: background 0.3s;
       }
       .close-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: #ffffff;
       }
       .image-view-body {
         padding: 20px;
@@ -1726,14 +1813,14 @@ const viewImage = (imagePath, title) => {
       }
       .image-view-footer {
         padding: 16px 20px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
         text-align: center;
       }
       .btn-download {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: linear-gradient(135deg, #00ff80, #00cc66);
+        background: linear-gradient(135deg, #3f5bd9, #00cc66);
         color: #000;
         text-decoration: none;
         padding: 10px 20px;
@@ -1743,7 +1830,7 @@ const viewImage = (imagePath, title) => {
       }
       .btn-download:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+        box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
         color: #000;
       }
     `;
@@ -1822,8 +1909,8 @@ const handleClickOutside = (event, modalRef) => {
   max-width: 1400px;
   margin: 0 auto;
   min-height: 100vh;
-  background: linear-gradient(135deg, #0d0d1a 0%, #101022 100%);
-  color: white;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+  color: #1d2438;
 }
 
 /* Page Header */
@@ -1833,15 +1920,15 @@ const handleClickOutside = (event, modalRef) => {
   align-items: center;
   margin-bottom: 32px;
   padding: 24px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 16px;
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  border: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .header-content h1 {
   font-size: 2.5rem;
   font-weight: bold;
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 8px 0;
 }
 
@@ -1852,7 +1939,7 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   padding: 12px 24px;
@@ -1868,7 +1955,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 /* Search and Filters */
@@ -1899,18 +1986,18 @@ const handleClickOutside = (event, modalRef) => {
 .search-input {
   width: 100%;
   padding: 12px 16px 12px 48px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: #00ff80;
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.1);
 }
 
 .search-input::placeholder {
@@ -1926,10 +2013,10 @@ const handleClickOutside = (event, modalRef) => {
 
 .filter-select {
   padding: 10px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -1937,13 +2024,13 @@ const handleClickOutside = (event, modalRef) => {
 
 .filter-select:focus {
   outline: none;
-  border-color: #00ff80;
+  border-color: #059669;
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 10px 16px;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -1955,7 +2042,7 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
 }
 
 /* Stats Grid */
@@ -1967,10 +2054,10 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .stat-card {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 12px;
   padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1979,7 +2066,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .stat-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(0, 255, 128, 0.3);
+  border-color: rgba(63, 91, 217, 0.3);
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 }
 
@@ -1990,16 +2077,16 @@ const handleClickOutside = (event, modalRef) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   border-radius: 50%;
-  border: 2px solid rgba(0, 255, 128, 0.3);
+  border: 2px solid rgba(63, 91, 217, 0.3);
 }
 
 .stat-content h3 {
   margin: 0 0 4px 0;
   font-size: 2rem;
   font-weight: bold;
-  color: #00ff80;
+  color: #059669;
 }
 
 .stat-content p {
@@ -2010,10 +2097,10 @@ const handleClickOutside = (event, modalRef) => {
 
 /* Users Container */
 .users-container {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 16px;
   padding: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .table-header {
@@ -2081,19 +2168,19 @@ const handleClickOutside = (event, modalRef) => {
   gap: 16px;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   transition: all 0.3s ease;
 }
 
 .table-row:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
 }
 
 .header-row {
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   border-radius: 8px;
   font-weight: 600;
-  color: #00ff80;
+  color: #059669;
   text-transform: uppercase;
   font-size: 0.85rem;
   letter-spacing: 0.5px;
@@ -2104,7 +2191,7 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-row:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
 }
 
 .user-inactive {
@@ -2131,13 +2218,13 @@ const handleClickOutside = (event, modalRef) => {
   object-fit: cover;
   transition: all 0.3s ease;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 2px 8px rgba(63, 91, 217, 0.3);
 }
 
 .user-avatar:hover {
   transform: scale(1.1);
   border-color: #00cc66;
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.5);
+  box-shadow: 0 4px 12px rgba(63, 91, 217, 0.5);
 }
 
 .user-details h4 {
@@ -2173,8 +2260,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .status-active {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .status-inactive {
@@ -2238,12 +2325,12 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .btn-activate {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .btn-activate:hover {
-  background: rgba(0, 255, 128, 0.3);
+  background: rgba(63, 91, 217, 0.3);
   transform: scale(1.1);
 }
 
@@ -2265,13 +2352,13 @@ const handleClickOutside = (event, modalRef) => {
   gap: 12px;
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .btn-page {
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -2283,8 +2370,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .btn-page:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .btn-page:disabled {
@@ -2313,13 +2400,13 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .modal-content {
-  background: #1a1a2e;
+  background: #ffffff;
   border-radius: 16px;
   width: 90%;
   max-width: 700px;
   max-height: 90vh;
   overflow-y: auto;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .modal-header {
@@ -2327,12 +2414,12 @@ const handleClickOutside = (event, modalRef) => {
   justify-content: space-between;
   align-items: center;
   padding: 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .modal-header h3 {
   margin: 0;
-  color: #00ff80;
+  color: #059669;
   font-size: 1.5rem;
 }
 
@@ -2353,8 +2440,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .close-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 .modal-body {
@@ -2388,18 +2475,18 @@ const handleClickOutside = (event, modalRef) => {
 
 .form-control {
   padding: 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
 
 .form-control:focus {
   outline: none;
-  border-color: #00ff80;
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.1);
 }
 
 .form-control::placeholder {
@@ -2433,30 +2520,30 @@ const handleClickOutside = (event, modalRef) => {
   display: block;
   margin-bottom: 8px;
   font-weight: 600;
-  color: #00ff80;
+  color: #059669;
   font-size: 0.95rem;
 }
 
 .user-form .form-control {
   width: 100%;
   padding: 12px 16px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
 
 .user-form .form-control:focus {
   outline: none;
-  border-color: #00ff80;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.1);
+  border-color: #059669;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.1);
 }
 
 .user-form .form-control::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: #5c6478;
 }
 
 .user-form .form-control:invalid {
@@ -2467,7 +2554,7 @@ const handleClickOutside = (event, modalRef) => {
   display: block;
   margin-top: 6px;
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: #5c6478;
   font-style: italic;
 }
 
@@ -2477,7 +2564,7 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-form .file-input::-webkit-file-upload-button {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   padding: 8px 16px;
@@ -2490,7 +2577,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .user-form .file-input::-webkit-file-upload-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 4px 12px rgba(63, 91, 217, 0.3);
 }
 
 .user-form .form-actions {
@@ -2499,13 +2586,13 @@ const handleClickOutside = (event, modalRef) => {
   justify-content: flex-end;
   margin-top: 30px;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .user-form .btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 12px 24px;
   border-radius: 8px;
   font-size: 1rem;
@@ -2514,12 +2601,12 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-form .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
   transform: translateY(-1px);
 }
 
 .user-form .btn-primary {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   padding: 12px 28px;
@@ -2535,7 +2622,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .user-form .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 .user-form .btn-primary:disabled {
@@ -2637,43 +2724,43 @@ const handleClickOutside = (event, modalRef) => {
   .col-user::before {
     content: "User: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-email::before {
     content: "Email: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-phone::before {
     content: "Phone: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-role::before {
     content: "Role: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-status::before {
     content: "Status: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-joined::before {
     content: "Joined: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
   
   .col-actions::before {
     content: "Actions: ";
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
   }
 }
 
@@ -3016,14 +3103,14 @@ const handleClickOutside = (event, modalRef) => {
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
   .user-management-screen {
-    background: linear-gradient(135deg, #0d0d1a 0%, #101022 100%);
+    background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
   }
 }
 
 .btn-refresh {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
   padding: 8px 16px;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -3036,8 +3123,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background: rgba(0, 255, 128, 0.3);
-  border-color: rgba(0, 255, 128, 0.5);
+  background: rgba(63, 91, 217, 0.3);
+  border-color: rgba(63, 91, 217, 0.5);
 }
 
 .btn-refresh:disabled {
@@ -3061,7 +3148,7 @@ const handleClickOutside = (event, modalRef) => {
   gap: 20px;
   margin-bottom: 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .user-avatar-large {
@@ -3077,11 +3164,11 @@ const handleClickOutside = (event, modalRef) => {
 .kyc-images-section {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .sub-section-title {
-  color: #00ff80;
+  color: #059669;
   font-size: 1.1rem;
   margin-bottom: 16px;
   display: flex;
@@ -3097,22 +3184,22 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .kyc-image-item {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 12px;
   padding: 16px;
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   transition: all 0.3s ease;
 }
 
 .kyc-image-item:hover {
-  border-color: rgba(0, 255, 128, 0.4);
+  border-color: rgba(63, 91, 217, 0.4);
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.1);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.1);
 }
 
 .image-label {
   font-weight: 600;
-  color: #00ff80;
+  color: #059669;
   margin-bottom: 12px;
   text-align: center;
   font-size: 0.9rem;
@@ -3129,13 +3216,13 @@ const handleClickOutside = (event, modalRef) => {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s ease;
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(15, 23, 42, 0.08);
 }
 
 .kyc-document-image:hover {
   transform: scale(1.05);
-  border-color: rgba(0, 255, 128, 0.5);
-  box-shadow: 0 4px 15px rgba(0, 255, 128, 0.2);
+  border-color: rgba(63, 91, 217, 0.5);
+  box-shadow: 0 4px 15px rgba(63, 91, 217, 0.2);
 }
 
 .no-images-message {
@@ -3173,7 +3260,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .info-label {
   font-weight: 600;
-  color: #00ff80;
+  color: #059669;
 }
 
 .info-value {
@@ -3183,37 +3270,37 @@ const handleClickOutside = (event, modalRef) => {
 
 .password-value {
   font-family: 'Courier New', monospace;
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   padding: 4px 8px;
   border-radius: 4px;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .password-text {
-  color: #00ff80;
+  color: #059669;
   font-weight: 600;
   letter-spacing: 1px;
 }
 
 .no-password {
-  color: #ff6b6b;
+  color: #e11d48;
   font-style: italic;
 }
 
 .balance-value {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #00ff80 !important;
+  color: #059669 !important;
   text-shadow: 0 0 10px rgba(0, 255, 128, 0.3);
 }
 
 .bank-details-section {
   margin-top: 20px;
   padding: 20px;
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.05) 0%, rgba(0, 212, 170, 0.05) 100%);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(135deg, rgba(63, 91, 217, 0.05) 0%, rgba(0, 212, 170, 0.05) 100%);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 255, 128, 0.1);
+  box-shadow: 0 4px 20px rgba(63, 91, 217, 0.1);
 }
 
 .kyc-details-section {
@@ -3244,7 +3331,7 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .section-title {
-  color: #00ff80;
+  color: #059669;
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0 0 16px 0;
@@ -3259,13 +3346,13 @@ const handleClickOutside = (event, modalRef) => {
   justify-content: flex-end;
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .btn-secondary.modal-action-btn {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 10px 16px;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -3292,7 +3379,7 @@ const handleClickOutside = (event, modalRef) => {
   border-radius: 8px;
   object-fit: cover;
   border: 2px solid #00ff80;
-  box-shadow: 0 2px 8px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 2px 8px rgba(63, 91, 217, 0.3);
 }
 
 .remove-image-btn {
@@ -3304,7 +3391,7 @@ const handleClickOutside = (event, modalRef) => {
   border: none;
   border-radius: 50%;
   background: rgba(220, 53, 69, 0.9);
-  color: white;
+  color: #1d2438;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -3319,9 +3406,9 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .file-input {
-  border: 2px dashed rgba(0, 255, 128, 0.3);
-  background: rgba(0, 255, 128, 0.05);
-  color: #00ff80;
+  border: 2px dashed rgba(63, 91, 217, 0.3);
+  background: rgba(63, 91, 217, 0.05);
+  color: #059669;
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
@@ -3329,14 +3416,14 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .file-input:hover {
-  border-color: rgba(0, 255, 128, 0.6);
-  background: rgba(0, 255, 128, 0.1);
+  border-color: rgba(63, 91, 217, 0.6);
+  background: rgba(63, 91, 217, 0.1);
 }
 
 .file-input:focus {
   outline: none;
-  border-color: #00ff80;
-  box-shadow: 0 0 0 2px rgba(0, 255, 128, 0.2);
+  border-color: #059669;
+  box-shadow: 0 0 0 2px rgba(63, 91, 217, 0.2);
 }
 
 /* Profile Initials Fallback */
@@ -3344,7 +3431,7 @@ const handleClickOutside = (event, modalRef) => {
   width: 45px;
   height: 45px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #000;
   display: flex;
   align-items: center;
@@ -3352,7 +3439,7 @@ const handleClickOutside = (event, modalRef) => {
   font-weight: bold;
   font-size: 14px;
   border: 3px solid #00ff80;
-  box-shadow: 0 2px 8px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 2px 8px rgba(63, 91, 217, 0.3);
 }
 
 /* Large Profile Initials Fallback for View Modal */
@@ -3360,7 +3447,7 @@ const handleClickOutside = (event, modalRef) => {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #000;
   display: flex;
   align-items: center;
@@ -3368,15 +3455,15 @@ const handleClickOutside = (event, modalRef) => {
   font-weight: bold;
   font-size: 36px;
   border: 4px solid #00ff80;
-  box-shadow: 0 4px 20px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 4px 20px rgba(63, 91, 217, 0.3);
 }
 
 .btn-secondary.modal-action-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
 }
 
 .btn-primary.modal-action-btn {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   padding: 12px 24px;
@@ -3392,7 +3479,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .btn-primary.modal-action-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 /* ===== COMPREHENSIVE RESPONSIVE DESIGN ===== */
@@ -3497,7 +3584,7 @@ const handleClickOutside = (event, modalRef) => {
     flex-direction: column;
     gap: 16px;
     padding: 20px;
-    background: rgba(255, 255, 255, 0.05);
+    background: #ffffff;
     border-radius: 16px;
     margin-bottom: 24px;
   }
@@ -3534,7 +3621,7 @@ const handleClickOutside = (event, modalRef) => {
   .users-container {
     padding: 20px;
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.02);
+    background: #ffffff;
   }
   
   .table-header {
@@ -3542,7 +3629,7 @@ const handleClickOutside = (event, modalRef) => {
     gap: 20px;
     text-align: center;
     padding: 20px;
-    background: rgba(0, 255, 128, 0.05);
+    background: rgba(63, 91, 217, 0.05);
     border-radius: 12px;
     margin-bottom: 24px;
   }
@@ -3572,9 +3659,9 @@ const handleClickOutside = (event, modalRef) => {
     gap: 12px;
     padding: 20px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
+    background: #ffffff;
     margin-bottom: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(15, 23, 42, 0.08);
   }
   
   .header-row {
@@ -3592,7 +3679,7 @@ const handleClickOutside = (event, modalRef) => {
     flex-direction: column;
     gap: 6px;
     padding: 8px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   }
   
   .col-user::before,
@@ -3603,7 +3690,7 @@ const handleClickOutside = (event, modalRef) => {
   .col-joined::before,
   .col-actions::before {
     font-weight: 600;
-    color: #00ff80;
+    color: #059669;
     font-size: 0.9rem;
     margin-bottom: 4px;
   }
@@ -3735,14 +3822,14 @@ const handleClickOutside = (event, modalRef) => {
     gap: 6px;
     margin-bottom: 20px;
     padding: 16px;
-    background: rgba(255, 255, 255, 0.03);
+    background: #ffffff;
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(15, 23, 42, 0.08);
   }
   
   .info-label {
     font-size: 1rem;
-    color: #00ff80;
+    color: #059669;
     font-weight: 600;
   }
   
@@ -3755,7 +3842,7 @@ const handleClickOutside = (event, modalRef) => {
   .balance-value {
     font-size: 1.3rem;
     font-weight: 700;
-    color: #00ff80 !important;
+    color: #059669 !important;
   }
   
   /* Enhanced KYC Section */
@@ -3833,7 +3920,7 @@ const handleClickOutside = (event, modalRef) => {
     align-items: center;
     margin-top: 32px;
     padding: 24px;
-    background: rgba(255, 255, 255, 0.03);
+    background: #ffffff;
     border-radius: 16px;
   }
   
@@ -4207,7 +4294,7 @@ const handleClickOutside = (event, modalRef) => {
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
   .user-management-screen {
-    background: linear-gradient(135deg, #0d0d1a 0%, #101022 100%);
+    background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
   }
   
   .stat-card,
@@ -4216,8 +4303,8 @@ const handleClickOutside = (event, modalRef) => {
   .kyc-image-item,
   .bank-details-section,
   .kyc-details-section {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.08);
   }
 }
 
@@ -4235,8 +4322,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .modal-overlay .modal-content {
-  background: #0c1018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 18px !important;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8) !important;
   width: 100% !important;
@@ -4246,13 +4333,13 @@ const handleClickOutside = (event, modalRef) => {
   flex-direction: column !important;
   overflow: hidden !important;
   padding: 0 !important;
-  color: #f8fafc !important;
+  color: #1d2438 !important;
 }
 
 .modal-overlay .modal-header {
   padding: 18px 24px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: #0c1018 !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: #ffffff !important;
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
@@ -4263,7 +4350,7 @@ const handleClickOutside = (event, modalRef) => {
 .modal-overlay .modal-header h3 {
   font-size: 18px !important;
   font-weight: 800 !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
   margin: 0 !important;
   letter-spacing: -0.02em !important;
 }
@@ -4273,9 +4360,9 @@ const handleClickOutside = (event, modalRef) => {
   width: 34px !important;
   height: 34px !important;
   border-radius: 9px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #94a3b8 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #64748b !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -4285,8 +4372,8 @@ const handleClickOutside = (event, modalRef) => {
 
 .modal-overlay .close-btn:hover,
 .modal-overlay .modal-close:hover {
-  background: rgba(255, 255, 255, 0.14) !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  color: #1d2438 !important;
 }
 
 .modal-overlay .modal-body {
@@ -4314,7 +4401,7 @@ const handleClickOutside = (event, modalRef) => {
 .modal-overlay .form-group label {
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  color: #cbd5e1 !important;
+  color: #1d2438 !important;
   margin: 0 !important;
 }
 
@@ -4326,24 +4413,24 @@ const handleClickOutside = (event, modalRef) => {
   min-height: 42px !important;
   line-height: 1.4 !important;
   padding: 10px 13px !important;
-  background: #080b12 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 10px !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
   font-size: 13.5px !important;
   outline: none !important;
   box-sizing: border-box !important;
 }
 
 .modal-overlay .form-group select option {
-  background: #0c1018 !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  color: #1d2438 !important;
 }
 
 .modal-overlay .form-group input:focus,
 .modal-overlay .form-group select:focus,
 .modal-overlay .form-group textarea:focus {
-  border-color: #00e599 !important;
+  border-color: #059669 !important;
   box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14) !important;
 }
 
@@ -4351,8 +4438,8 @@ const handleClickOutside = (event, modalRef) => {
 .modal-overlay .form-actions {
   padding: 16px 24px !important;
   margin: 18px -24px -22px !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: #080b12 !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: #ffffff !important;
   display: flex !important;
   justify-content: flex-end !important;
   gap: 10px !important;
@@ -4363,9 +4450,9 @@ const handleClickOutside = (event, modalRef) => {
 .modal-overlay .btn-secondary {
   padding: 10px 18px !important;
   border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: #e2e8f0 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #1d2438 !important;
   font-size: 13.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
@@ -4389,8 +4476,8 @@ const handleClickOutside = (event, modalRef) => {
 .modal-overlay .kyc-details-section,
 .modal-overlay .user-detail-section,
 .modal-overlay .detail-card {
-  background: #080b12 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 12px !important;
   padding: 16px !important;
   margin-bottom: 14px !important;
@@ -4405,8 +4492,8 @@ const handleClickOutside = (event, modalRef) => {
 
 /* ===== Obsidian Institutional Page Polish (/admin/user-management) ===== */
 .user-management-screen {
-  background: #06080d !important;
-  color: #f8fafc !important;
+  background: #f4f6fb !important;
+  color: #1d2438 !important;
   font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
   padding: 28px 32px 72px !important;
   min-height: 100vh !important;
@@ -4425,13 +4512,13 @@ const handleClickOutside = (event, modalRef) => {
   font-size: clamp(24px, 3vw, 32px) !important;
   font-weight: 800 !important;
   letter-spacing: -0.03em !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  color: #1d2438 !important;
+  -webkit-text-fill-color: #1d2438 !important;
   background: none !important;
 }
 
 .user-management-screen .page-subtitle {
-  color: #94a3b8 !important;
+  color: #64748b !important;
   font-size: 14.5px !important;
 }
 
@@ -4445,8 +4532,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-management-screen .stat-card {
-  background: #0c1018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 14px !important;
   padding: 20px 22px !important;
   box-shadow: none !important;
@@ -4455,7 +4542,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .stat-number,
 .user-management-screen .stat-value {
   font-family: "JetBrains Mono", ui-monospace, monospace !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
   font-weight: 700 !important;
 }
 
@@ -4463,8 +4550,8 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .search-filter-section,
 .user-management-screen .controls-section,
 .user-management-screen .filters-bar {
-  background: #0c1018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 14px !important;
   padding: 16px 18px !important;
   margin-bottom: 22px !important;
@@ -4472,24 +4559,24 @@ const handleClickOutside = (event, modalRef) => {
 
 .user-management-screen .search-input,
 .user-management-screen .filter-select {
-  background: #080b12 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 10px !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
   min-height: 40px !important;
 }
 
 .user-management-screen .search-input:focus,
 .user-management-screen .filter-select:focus {
-  border-color: #00e599 !important;
+  border-color: #059669 !important;
   box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14) !important;
 }
 
 /* Users Table Container */
 .user-management-screen .users-table-section,
 .user-management-screen .table-container {
-  background: #0c1018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 16px !important;
   overflow: hidden !important;
   box-shadow: none !important;
@@ -4498,7 +4585,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .section-header,
 .user-management-screen .table-header-bar {
   padding: 18px 22px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
@@ -4507,8 +4594,8 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-management-screen .table-header {
-  background: #080b12 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   color: #64748b !important;
   font-size: 11.5px !important;
   font-weight: 700 !important;
@@ -4519,14 +4606,14 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .table-row {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 0 !important;
   margin: 0 !important;
   transition: background 0.18s ease !important;
 }
 
 .user-management-screen .table-row:hover {
-  background: rgba(255, 255, 255, 0.025) !important;
+  background: #ffffff !important;
   transform: none !important;
 }
 
@@ -4554,7 +4641,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .btn-deactivate {
   background: rgba(245, 158, 11, 0.14) !important;
   border: 1px solid rgba(245, 158, 11, 0.35) !important;
-  color: #fbbf24 !important;
+  color: #b45309 !important;
 }
 
 .user-management-screen .btn-deactivate:hover {
@@ -4565,7 +4652,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .btn-activate {
   background: rgba(0, 229, 153, 0.14) !important;
   border: 1px solid rgba(0, 229, 153, 0.35) !important;
-  color: #00e599 !important;
+  color: #059669 !important;
 }
 
 .user-management-screen .btn-activate:hover {
@@ -4587,7 +4674,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .export-btn {
   background: rgba(56, 189, 248, 0.12) !important;
   border: 1px solid rgba(56, 189, 248, 0.3) !important;
-  color: #38bdf8 !important;
+  color: #0284c7 !important;
   border-radius: 9px !important;
   padding: 8px 14px !important;
   font-size: 13px !important;
@@ -4603,12 +4690,12 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .btn-export-pdf {
   background: rgba(244, 63, 94, 0.12) !important;
   border-color: rgba(244, 63, 94, 0.32) !important;
-  color: #fb7185 !important;
+  color: #e11d48 !important;
 }
 
 .user-management-screen .btn-export-pdf:hover {
   background: #f43f5e !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
 }
 
 @media (max-width: 768px) {
@@ -4619,8 +4706,8 @@ const handleClickOutside = (event, modalRef) => {
 
 /* ===== Users List header: single clean row, buttons inline ===== */
 .user-management-screen .users-container {
-  background: #0c1018 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 16px !important;
   overflow: hidden !important;
   padding: 0 !important;
@@ -4635,19 +4722,19 @@ const handleClickOutside = (event, modalRef) => {
   gap: 12px !important;
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   padding: 18px 22px !important;
   margin: 0 !important;
   text-transform: none !important;
   letter-spacing: normal !important;
   font-size: inherit !important;
-  color: #f8fafc !important;
+  color: #1d2438 !important;
 }
 
 .user-management-screen .users-container .table-header h3 {
   font-size: 16.5px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
   text-transform: none !important;
   letter-spacing: -0.01em !important;
   margin: 0 !important;
@@ -4679,7 +4766,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .table-actions .btn-refresh {
   background: rgba(0, 229, 153, 0.12) !important;
   border: 1px solid rgba(0, 229, 153, 0.3) !important;
-  color: #00e599 !important;
+  color: #059669 !important;
 }
 
 .user-management-screen .table-actions .btn-refresh:hover:not(:disabled) {
@@ -4690,7 +4777,7 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .table-actions .btn-export {
   background: rgba(56, 189, 248, 0.12) !important;
   border: 1px solid rgba(56, 189, 248, 0.3) !important;
-  color: #38bdf8 !important;
+  color: #0284c7 !important;
 }
 
 .user-management-screen .table-actions .btn-export:hover {
@@ -4701,12 +4788,12 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .table-actions .btn-export-pdf {
   background: rgba(244, 63, 94, 0.12) !important;
   border: 1px solid rgba(244, 63, 94, 0.32) !important;
-  color: #fb7185 !important;
+  color: #e11d48 !important;
 }
 
 .user-management-screen .table-actions .btn-export-pdf:hover {
   background: #f43f5e !important;
-  color: #ffffff !important;
+  color: #1d2438 !important;
 }
 
 @media (max-width: 640px) {

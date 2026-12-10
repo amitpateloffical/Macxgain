@@ -2,8 +2,8 @@
   <b-container fluid class="main-content">
     <b-card class="profile-card shadow-lg border-0">
       <b-row>
-        <!-- Profile Picture + Info -->
-        <b-col md="4" class="text-center border-end border-gray-700 pe-4">
+        <!-- Profile Picture + Info (only for full/all view) -->
+        <b-col v-if="section === 'all'" md="4" class="text-center border-end border-gray-700 pe-4">
           <!-- Profile Image Display -->
           <div class="profile-image-container mb-3">
             <img
@@ -73,10 +73,49 @@
         </b-col>
 
         <!-- Profile Form -->
-        <b-col md="8" class="ps-4">
-          <h4 class="fw-bold mb-3 text-primary">Edit Profile</h4>
+        <b-col :md="section === 'all' ? 8 : 12" :class="section === 'all' ? 'ps-4' : ''">
+          <!-- Dedicated KYC Header Banner -->
+          <div v-if="section === 'kyc'" class="gt-kyc-banner">
+            <div class="gt-kyc-banner-left">
+              <span class="gt-kyc-icon"><i class="fas fa-id-card"></i></span>
+              <div>
+                <div class="gt-kyc-title">KYC Verification</div>
+                <span class="gt-kyc-pill" :class="'is-' + (options.kyc_status || 'pending')">
+                  {{ (options.kyc_status || 'pending').toUpperCase() }}
+                </span>
+              </div>
+            </div>
+            <button
+              v-if="!isEditMode"
+              type="button"
+              class="gt-kyc-edit-btn"
+              @click="toggleEditMode"
+            >
+              <i class="fas fa-pen"></i> Edit KYC
+            </button>
+          </div>
+
+          <!-- Dedicated Profile & Bank Header Banner -->
+          <div v-else-if="section === 'details'" class="gt-kyc-banner">
+            <div class="gt-kyc-banner-left">
+              <span class="gt-kyc-icon"><i class="fas fa-user"></i></span>
+              <div style="min-width:0;">
+                <div class="gt-kyc-title">{{ options.name || 'Profile & Bank' }}</div>
+                <div style="font-size:11.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ options.email }}</div>
+              </div>
+            </div>
+            <button
+              v-if="!isEditMode"
+              type="button"
+              class="gt-kyc-edit-btn"
+              @click="toggleEditMode"
+            >
+              <i class="fas fa-pen"></i> Edit
+            </button>
+          </div>
+          <h4 v-else class="fw-bold mb-3 text-primary">Profile &amp; Bank Details</h4>
           <b-form @submit.prevent="saveGeneralInfo">
-            <b-row>
+            <b-row v-if="section !== 'kyc'">
               <b-col md="6" class="mb-3">
                 <b-form-group label="Full Name" label-class="fw-semibold">
                   <b-form-input
@@ -169,6 +208,7 @@
             </b-row>
 
             <!-- Additional Fields Row -->
+            <template v-if="section !== 'details'">
             <b-row>
               <b-col md="6" class="mb-3">
                 <b-form-group label="Aadhar Number" label-class="fw-semibold">
@@ -387,6 +427,7 @@
                 </b-form-group>
               </b-col>
             </b-row>
+            </template>
 
             <div class="mt-4">
               <!-- Edit Mode Buttons -->
@@ -422,6 +463,7 @@ import Swal from "sweetalert2";
 export default {
   props: {
     userId: { type: String, required: true },
+    section: { type: String, default: "all" },
   },
   data() {
     return {
@@ -1187,9 +1229,19 @@ async handleKYCImageUpload(field, event) {
 
     // Get profile image URL
     getProfileImageUrl(imagePath) {
-      if (!imagePath) return '/storage/default-avatar.png';
-      if (imagePath.startsWith('http')) return imagePath;
+      const defaultAvatar = "data:image/svg+xml;utf8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><circle cx="60" cy="46" r="20" fill="#ffffff"/><path d="M26 102c4-20 18-30 34-30s30 10 34 30" fill="#ffffff"/></svg>'
+      );
+      if (!imagePath) return defaultAvatar;
+      if (imagePath.startsWith('http') || imagePath.startsWith('data:')) return imagePath;
       return `${window.location.origin}/storage/${imagePath}`;
+    },
+
+    setDefaultImage(event) {
+      if (event && event.target) {
+        event.target.onerror = null;
+        event.target.src = this.getProfileImageUrl(null);
+      }
     },
 
     // Fetch user profile data to refresh
@@ -1274,32 +1326,35 @@ async handleKYCImageUpload(field, event) {
 }
 
 .form-control, input {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  color: white !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  border-radius: 8px !important;
-  padding: 12px 16px !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 11px 14px !important;
   font-size: 14px !important;
-  transition: all 0.3s ease !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
 }
 
 .form-control:focus, input:focus {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-color: #00ff80 !important;
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.1) !important;
-  color: white !important;
+  background-color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+  color: #0f172a !important;
 }
 
 .form-control[readonly] {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  opacity: 0.7;
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  opacity: 1 !important;
 }
 
 /* Modern Buttons */
 .btn-primary {
-  background: linear-gradient(135deg, #00ff80, #00cc66) !important;
+  background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
   border: none !important;
-  color: #0d0d1a !important;
+  color: #ffffff !important;
   font-weight: 600 !important;
   padding: 12px 24px !important;
   border-radius: 12px !important;
@@ -1670,17 +1725,18 @@ async handleKYCImageUpload(field, event) {
   to { transform: rotate(360deg); }
 }
 
-/* Edit Mode Styles */
+/* Edit Mode Styles (Light Royal Blue Theme) */
 .form-control[readonly] {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #9ca3af !important;
-  cursor: not-allowed;
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  cursor: default;
 }
 
 .form-control[readonly]:focus {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
   box-shadow: none !important;
 }
 
@@ -1695,37 +1751,40 @@ async handleKYCImageUpload(field, event) {
 
 /* Save Button Animation */
 .btn-success {
-  background: linear-gradient(135deg, #00ff80, #00cc66) !important;
+  background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
+  color: #ffffff !important;
   border: none !important;
-  transition: all 0.3s ease;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25) !important;
+  transition: all 0.2s ease;
 }
 
 .btn-success:hover {
-  background: linear-gradient(135deg, #00cc66, #00aa55) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32) !important;
 }
 
 /* Form Field Focus in Edit Mode */
 .form-control:not([readonly]):focus {
-  border-color: #00ff80 !important;
-  box-shadow: 0 0 0 0.2rem rgba(0, 255, 128, 0.25) !important;
-  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+  background: #ffffff !important;
 }
 
 /* Textarea Styles */
 .form-control[readonly].form-control {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #9ca3af !important;
-  cursor: not-allowed;
+  background: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  cursor: default;
   resize: none;
 }
 
 textarea.form-control:not([readonly]):focus {
-  border-color: #00ff80 !important;
-  box-shadow: 0 0 0 0.2rem rgba(0, 255, 128, 0.25) !important;
-  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+  background: #ffffff !important;
   resize: vertical;
 }
 

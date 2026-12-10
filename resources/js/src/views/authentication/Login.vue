@@ -1,180 +1,120 @@
 <template>
-  <div class="mg-auth-page">
-    <!-- Ambient Background (Matches Home Page) -->
-    <div class="mg-bg" aria-hidden="true">
-      <div class="mg-grid"></div>
-      <div class="mg-glow mg-glow-1"></div>
-      <div class="mg-glow mg-glow-2"></div>
-    </div>
-
-    <div class="mg-auth-shell">
-      <!-- Left Institutional Brand Panel -->
-      <aside class="mg-auth-aside">
-        <a href="/" class="mg-back-link">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          Back to Home
-        </a>
-
-        <div class="mg-aside-body">
-          <a href="/" class="mg-brand">
-            <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
-            <span class="mg-brand-text">Macx<span>gain</span></span>
+  <div class="ao-login-page">
+    <div class="ao-login-card">
+      <!-- Left: Angel One Royal Indigo Brand Panel -->
+      <aside class="ao-login-left">
+        <div class="ao-login-left-top">
+          <a href="/" class="ao-login-brand">
+            <img src="../assest/img/logo.png" alt="Good Trade" class="ao-login-logo" />
+            <span>Good <strong>Trade</strong></span>
           </a>
 
-          <div class="mg-pill">
-            <span class="mg-pulse-dot"></span>
-            <span>AI Execution Engine v3.2</span>
-          </div>
-
-          <h1 class="mg-aside-title">
-            Welcome back to your
-            <span class="mg-gradient-text">Trading Terminal</span>
+          <h1 class="ao-login-heading">
+            Invest &amp; Trade Smarter with AI Precision
           </h1>
-          <p class="mg-aside-sub">
-            Access live NSE &amp; F&amp;O feeds, real-time AI breakout signals, and automated risk controls from one unified workspace.
+          <p class="ao-login-sub">
+            One fast workspace for live Indian markets, real-time breakout signals, and instant UPI settlements.
           </p>
 
-          <div class="mg-aside-features">
-            <div class="mg-af-item">
-              <span class="mg-af-icon">✦</span>
-              <div>
-                <strong>95.8% AI Signal Accuracy</strong>
-                <span>Multi-timeframe breakout &amp; OI alerts</span>
-              </div>
+          <div class="ao-login-points">
+            <div class="ao-login-point">
+              <i class="fas fa-bolt"></i>
+              <span>&lt;12ms order execution &amp; live WebSocket prices</span>
             </div>
-            <div class="mg-af-item">
-              <span class="mg-af-icon">⚡</span>
-              <div>
-                <strong>&lt;12ms Order Execution</strong>
-                <span>Built for high-velocity intraday &amp; F&amp;O</span>
-              </div>
+            <div class="ao-login-point">
+              <i class="fas fa-chart-line"></i>
+              <span>AI entry, target &amp; stop-loss levels</span>
             </div>
-            <div class="mg-af-item">
-              <span class="mg-af-icon">🛡</span>
-              <div>
-                <strong>256-Bit Encrypted Sessions</strong>
-                <span>Protected wallet &amp; instant bank settlements</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Compact Market Snapshot -->
-          <div class="mg-mini-market">
-            <div class="mg-mm-row">
-              <span>NIFTY 50</span>
-              <strong class="mg-mono">24,685.40</strong>
-              <span class="mg-mono is-up">+0.84%</span>
-            </div>
-            <div class="mg-mm-row">
-              <span>BANKNIFTY</span>
-              <strong class="mg-mono">52,410.15</strong>
-              <span class="mg-mono is-up">+1.12%</span>
+            <div class="ao-login-point">
+              <i class="fas fa-shield-alt"></i>
+              <span>256-bit bank-grade encrypted sessions</span>
             </div>
           </div>
         </div>
 
-        <div class="mg-aside-foot">
-          © {{ new Date().getFullYear() }} Macxgain • Institutional Trading Workspace
+        <div class="ao-login-left-foot">
+          © {{ new Date().getFullYear() }} Good Trade • Built for Indian Markets
         </div>
       </aside>
 
-      <!-- Right Auth Form Card -->
-      <main class="mg-auth-main">
-        <div class="mg-auth-card">
-          <div class="mg-mobile-brand">
-            <a href="/" class="mg-brand">
-              <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
-              <span class="mg-brand-text">Macx<span>gain</span></span>
-            </a>
-            <a href="/" class="mg-back-link">← Home</a>
+      <!-- Right: Crisp White Sign-In Form -->
+      <main class="ao-login-right">
+        <a href="/" class="ao-mobile-brand">
+          <img src="../assest/img/logo.png" alt="Good Trade" class="ao-mobile-logo" />
+        </a>
+        <div class="ao-login-head">
+          <h2>Welcome back</h2>
+          <p>Sign in to continue to your Good Trade account</p>
+        </div>
+
+        <form @submit.prevent="login" class="ao-login-form">
+          <!-- Email -->
+          <div class="ao-field">
+            <label for="email">Email Address</label>
+            <div class="ao-input-box">
+              <i class="far fa-envelope ao-ico"></i>
+              <input
+                id="email"
+                type="email"
+                v-model="formData.email"
+                required
+                autocomplete="email"
+                placeholder="name@example.com"
+                :class="{ 'is-error': formData.errorMessage && !formData.email }"
+              />
+            </div>
           </div>
 
-          <div class="mg-card-head">
-            <h2>Sign in to Macxgain</h2>
-            <p>Enter your credentials to access your dashboard</p>
+          <!-- Password -->
+          <div class="ao-field">
+            <div class="ao-label-row">
+              <label for="password">Password</label>
+              <router-link to="/forgot-password" class="ao-forgot">Forgot password?</router-link>
+            </div>
+            <div class="ao-input-box">
+              <i class="fas fa-lock ao-ico"></i>
+              <input
+                id="password"
+                :type="formData.showPassword ? 'text' : 'password'"
+                v-model="formData.password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                :class="{ 'is-error': formData.errorMessage && !formData.password }"
+              />
+              <button
+                type="button"
+                @click="formData.showPassword = !formData.showPassword"
+                class="ao-eye"
+                :aria-label="formData.showPassword ? 'Hide password' : 'Show password'"
+              >
+                <i :class="formData.showPassword ? 'far fa-eye-slash' : 'far fa-eye'"></i>
+              </button>
+            </div>
           </div>
 
-          <form @submit.prevent="login" class="mg-form">
-            <!-- Email -->
-            <div class="mg-field">
-              <label for="email" class="mg-label">Email Address</label>
-              <div class="mg-input-wrap">
-                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                <input
-                  id="email"
-                  type="email"
-                  v-model="formData.email"
-                  required
-                  autocomplete="email"
-                  placeholder="name@example.com"
-                  class="mg-input"
-                  :class="{ 'is-error': formData.errorMessage && !formData.email }"
-                />
-              </div>
-            </div>
+          <!-- Remember me -->
+          <label class="ao-remember">
+            <input type="checkbox" v-model="formData.status" />
+            <span>Remember my credentials</span>
+          </label>
 
-            <!-- Password -->
-            <div class="mg-field">
-              <div class="mg-label-row">
-                <label for="password" class="mg-label">Password</label>
-                <router-link to="/forgot-password" class="mg-link-sm">Forgot password?</router-link>
-              </div>
-              <div class="mg-input-wrap">
-                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <input
-                  id="password"
-                  :type="formData.showPassword ? 'text' : 'password'"
-                  v-model="formData.password"
-                  required
-                  autocomplete="current-password"
-                  placeholder="Enter your password"
-                  class="mg-input mg-input-has-right"
-                  :class="{ 'is-error': formData.errorMessage && !formData.password }"
-                />
-                <button
-                  type="button"
-                  @click="formData.showPassword = !formData.showPassword"
-                  class="mg-eye-btn"
-                  :aria-label="formData.showPassword ? 'Hide password' : 'Show password'"
-                >
-                  <svg v-if="!formData.showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Remember me -->
-            <div class="mg-options">
-              <label class="mg-check">
-                <input type="checkbox" v-model="formData.status" />
-                <span class="mg-check-box"></span>
-                <span>Remember my credentials</span>
-              </label>
-            </div>
-
-            <!-- Error Banner -->
-            <div v-if="formData.errorMessage" class="mg-error-box">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-              <span>{{ formData.errorMessage }}</span>
-            </div>
-
-            <!-- Submit -->
-            <button type="submit" class="mg-submit-btn" :disabled="formData.loader">
-              <span v-if="!formData.loader" class="mg-btn-content">
-                Sign In to Terminal
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </span>
-              <span v-else class="mg-btn-content">
-                <span class="mg-spinner"></span>
-                Signing In...
-              </span>
-            </button>
-          </form>
-
-          <div class="mg-card-footer">
-            <span>New to Macxgain?</span>
-            <router-link to="/register" class="mg-accent-link">Create an account →</router-link>
+          <!-- Error Banner -->
+          <div v-if="formData.errorMessage" class="ao-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>{{ formData.errorMessage }}</span>
           </div>
+
+          <!-- Submit -->
+          <button type="submit" class="ao-submit" :disabled="formData.loader">
+            <span v-if="!formData.loader">Sign In →</span>
+            <span v-else><span class="mg-spinner"></span> Signing In...</span>
+          </button>
+        </form>
+
+        <div class="ao-login-foot">
+          New to Good Trade?
+          <router-link to="/register">Open Free Account</router-link>
         </div>
       </main>
     </div>

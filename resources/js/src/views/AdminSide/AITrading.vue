@@ -594,7 +594,7 @@ export default {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
@@ -610,9 +610,9 @@ export default {
   gap: 7px;
   padding: 10px 16px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #e2e8f0;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -694,7 +694,7 @@ export default {
   font-family: "JetBrains Mono", monospace;
   font-size: 26px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   line-height: 1.2;
   margin-bottom: 4px;
 }
@@ -738,7 +738,7 @@ export default {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 11px;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 13.5px;
   outline: none;
   transition: border-color 0.2s ease;
@@ -845,7 +845,7 @@ export default {
 .mg-uc-name {
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 3px;
 }
 
@@ -866,7 +866,7 @@ export default {
   padding: 3px 9px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.14);
-  color: #cbd5e1;
+  color: #1d2438;
 }
 
 .mg-status-dot {
@@ -900,7 +900,7 @@ export default {
 .mg-bal-val {
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-bal-chip {
@@ -908,7 +908,7 @@ export default {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
+  background: #ffffff;
   color: var(--text-secondary);
 }
 
@@ -929,7 +929,7 @@ export default {
 }
 
 .mg-act-btn.is-slate { background: rgba(255, 255, 255, 0.05); border-color: var(--border-subtle); color: #cbd5e1; }
-.mg-act-btn.is-slate:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.mg-act-btn.is-slate:hover { background: #e2e8f0; color: #1d2438; }
 
 .mg-act-btn.is-cyan { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.28); color: var(--cyan); }
 .mg-act-btn.is-cyan:hover { background: var(--cyan); color: #031524; }
@@ -954,7 +954,7 @@ export default {
 .mg-state-box h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -962,7 +962,7 @@ export default {
   width: 54px;
   height: 54px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   display: inline-flex;
   align-items: center;
@@ -973,7 +973,7 @@ export default {
 .mg-spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(255, 255, 255, 0.1);
+  border: 3px solid rgba(15, 23, 42, 0.08);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: mgSpin 0.75s linear infinite;
@@ -1032,7 +1032,7 @@ export default {
   width: 100%;
   max-width: 540px;
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
   overflow: hidden;
@@ -1058,7 +1058,7 @@ export default {
 .mg-modal-head h3 {
   font-size: 18px;
   font-weight: 800;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -1066,8 +1066,8 @@ export default {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   color: var(--text-secondary);
   font-size: 20px;
   cursor: pointer;
@@ -1100,7 +1100,7 @@ export default {
 
 .mg-detail-box strong {
   font-size: 13.5px;
-  color: #ffffff;
+  color: #1d2438;
   word-break: break-word;
 }
 
@@ -1110,7 +1110,7 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.24);
+  background: #ffffff;
 }
 
 @media (max-width: 768px) {
@@ -1128,8 +1128,8 @@ export default {
 <style scoped>
 /* AI Trading Page Styles */
 .ai-trading-screen {
-  background-color: #0d0d1a;
-  color: white;
+  background-color: #ffffff;
+  color: #1d2438;
   min-height: 100vh;
   padding: 20px;
   padding-bottom: 120px;
@@ -1142,26 +1142,26 @@ export default {
   align-items: center;
   margin-bottom: 24px;
   padding: 20px;
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 16px;
 }
 
 .page-title {
   font-size: 28px;
   font-weight: bold;
-  color: #00ff88;
+  color: #059669;
   margin: 0 0 8px 0;
 }
 
 .page-subtitle {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   margin: 0;
   font-size: 16px;
 }
 
 .refresh-btn {
-  background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   color: #0d0d1a;
   border: none;
   padding: 12px 20px;
@@ -1176,7 +1176,7 @@ export default {
 
 .refresh-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 .refresh-btn:disabled {
@@ -1193,8 +1193,8 @@ export default {
 }
 
 .stat-card {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -1204,7 +1204,7 @@ export default {
 }
 
 .stat-card:hover {
-  border-color: #00ff88;
+  border-color: #059669;
   transform: translateY(-2px);
 }
 
@@ -1212,7 +1212,7 @@ export default {
   font-size: 32px;
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1227,12 +1227,12 @@ export default {
 .stat-number {
   font-size: 24px;
   font-weight: bold;
-  color: white;
+  color: #1d2438;
   margin-bottom: 4px;
 }
 
 .stat-label {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   font-size: 14px;
 }
 
@@ -1254,27 +1254,27 @@ export default {
   left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.5);
+  color: #5c6478;
 }
 
 .search-input {
   width: 100%;
   padding: 16px 16px 16px 48px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
-  color: white;
+  color: #1d2438;
   font-size: 16px;
 }
 
 .search-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: #5c6478;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: #00ff88;
-  background: rgba(255, 255, 255, 0.08);
+  border-color: #059669;
+  background: #ffffff;
 }
 
 .filter-buttons {
@@ -1284,9 +1284,9 @@ export default {
 }
 
 .filter-btn {
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 8px 16px;
   border-radius: 6px;
   cursor: pointer;
@@ -1295,18 +1295,18 @@ export default {
 }
 
 .filter-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
 }
 
 .filter-btn.active {
-  background: #00ff88;
+  background: #3f5bd9;
   color: #0d0d1a;
-  border-color: #00ff88;
+  border-color: #059669;
 }
 
 /* Users Grid */
 .users-grid-container {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 24px;
@@ -1324,7 +1324,7 @@ export default {
 .loading-spinner {
   width: 40px;
   height: 40px;
-  border: 3px solid rgba(0, 255, 136, 0.2);
+  border: 3px solid rgba(63, 91, 217, 0.2);
   border-top: 3px solid #00ff88;
   border-radius: 50%;
   animation: spin 1s linear infinite;
@@ -1346,12 +1346,12 @@ export default {
 }
 
 .no-data h3 {
-  color: white;
+  color: #1d2438;
   margin: 0 0 8px 0;
 }
 
 .no-data p {
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   margin: 0;
 }
 
@@ -1363,8 +1363,8 @@ export default {
 }
 
 .user-card {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 136, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -1382,15 +1382,15 @@ export default {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #00ff88, #00d4aa, #00ff88);
+  background: linear-gradient(90deg, #3f5bd9, #00d4aa, #3f5bd9);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
 .user-card:hover {
-  border-color: #00ff88;
+  border-color: #059669;
   transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 255, 136, 0.15);
+  box-shadow: 0 8px 30px rgba(63, 91, 217, 0.15);
 }
 
 .user-card:hover::before {
@@ -1406,12 +1406,12 @@ export default {
 .user-avatar {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 4px 15px rgba(63, 91, 217, 0.3);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1444,14 +1444,14 @@ export default {
 }
 
 .status-badge.active {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .status-badge.inactive {
   background: rgba(255, 107, 107, 0.2);
-  color: #ff6b6b;
+  color: #e11d48;
   border: 1px solid rgba(255, 107, 107, 0.3);
 }
 
@@ -1462,13 +1462,13 @@ export default {
 .user-name {
   font-size: 20px;
   font-weight: 700;
-  color: white;
+  color: #1d2438;
   margin: 0 0 8px 0;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .user-mobile {
-  color: rgba(255, 255, 255, 0.8);
+  color: #5c6478;
   font-size: 14px;
   margin: 0 0 6px 0;
   word-break: break-word;
@@ -1479,15 +1479,15 @@ export default {
 }
 
 .user-mobile i {
-  color: #00ff88;
+  color: #059669;
   font-size: 12px;
 }
 
 .user-id {
-  color: rgba(255, 255, 255, 0.6);
+  color: #5c6478;
   font-size: 12px;
   font-family: 'Courier New', monospace;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   padding: 4px 8px;
   border-radius: 6px;
   display: inline-block;
@@ -1498,14 +1498,14 @@ export default {
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  background: rgba(0, 255, 136, 0.05);
+  background: rgba(63, 91, 217, 0.05);
   border-radius: 12px;
-  border: 1px solid rgba(0, 255, 136, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.1);
 }
 
 .balance-label {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-weight: 500;
@@ -1514,7 +1514,7 @@ export default {
 .balance-amount {
   font-size: 24px;
   font-weight: 700;
-  color: #00ff88;
+  color: #059669;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -1526,7 +1526,7 @@ export default {
 }
 
 .balance-status.high {
-  color: #00ff88;
+  color: #059669;
 }
 
 .balance-status.medium {
@@ -1534,7 +1534,7 @@ export default {
 }
 
 .balance-status.low {
-  color: #ff6b6b;
+  color: #e11d48;
 }
 
 .card-actions {
@@ -1561,19 +1561,19 @@ export default {
 }
 
 .view-btn {
-  background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   color: #0d0d1a;
   width: 100%;
 }
 
 .view-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 255, 136, 0.4);
+  box-shadow: 0 6px 20px rgba(63, 91, 217, 0.4);
 }
 
 .trade-btn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  color: #1d2438;
   position: relative;
   overflow: hidden;
 }
@@ -1585,7 +1585,7 @@ export default {
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(90deg, transparent, #ffffff, transparent);
   transition: left 0.5s ease;
 }
 
@@ -1601,7 +1601,7 @@ export default {
 
 .orders-btn {
   background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
-  color: white;
+  color: #1d2438;
   position: relative;
   overflow: hidden;
 }
@@ -1613,7 +1613,7 @@ export default {
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(90deg, transparent, #ffffff, transparent);
   transition: left 0.5s ease;
 }
 
@@ -1643,13 +1643,13 @@ export default {
   align-items: center;
   gap: 8px;
   padding: 20px;
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
 }
 
 .page-btn {
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -1658,13 +1658,13 @@ export default {
 }
 
 .page-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
 }
 
 .page-btn.active {
-  background: #00ff88;
+  background: #3f5bd9;
   color: #0d0d1a;
-  border-color: #00ff88;
+  border-color: #059669;
 }
 
 .page-btn:disabled {
@@ -1683,9 +1683,9 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(13, 13, 26, 0.95);
+  background: #ffffff;
   backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(0, 255, 136, 0.2);
+  border-top: 1px solid rgba(63, 91, 217, 0.2);
   padding: 12px 0;
   display: none;
   z-index: 1000;
@@ -1705,13 +1705,13 @@ export default {
 }
 
 .mobile-bottom-nav .nav-item:active {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   transform: scale(0.95);
 }
 
 .mobile-bottom-nav .nav-item.active {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .mobile-bottom-nav .nav-icon {
@@ -1722,7 +1722,7 @@ export default {
 .mobile-bottom-nav .nav-label {
   font-size: 10px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
+  color: #5c6478;
   text-align: center;
   line-height: 1.2;
 }
@@ -1916,8 +1916,8 @@ export default {
   }
 
   .modal-content {
-    background: linear-gradient(145deg, #101022, #0d0d1a);
-    border: 1px solid rgba(0, 255, 136, 0.3);
+    background: linear-gradient(145deg, #ffffff, #ffffff);
+    border: 1px solid rgba(63, 91, 217, 0.3);
     border-radius: 20px;
     width: 100%;
     max-width: 600px;
@@ -1932,20 +1932,20 @@ export default {
     justify-content: space-between;
     align-items: center;
     padding: 24px 24px 16px 24px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   }
 
   .modal-title {
     font-size: 24px;
     font-weight: 700;
-    color: #00ff88;
+    color: #059669;
     margin: 0;
   }
 
   .modal-close {
-    background: rgba(255, 255, 255, 0.1);
+    background: #ffffff;
     border: none;
-    color: rgba(255, 255, 255, 0.7);
+    color: #5c6478;
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -1958,7 +1958,7 @@ export default {
 
   .modal-close:hover {
     background: rgba(255, 107, 107, 0.2);
-    color: #ff6b6b;
+    color: #e11d48;
   }
 
   .modal-body {
@@ -1971,20 +1971,20 @@ export default {
     gap: 20px;
     margin-bottom: 32px;
     padding: 20px;
-    background: rgba(0, 255, 136, 0.05);
+    background: rgba(63, 91, 217, 0.05);
     border-radius: 16px;
-    border: 1px solid rgba(0, 255, 136, 0.1);
+    border: 1px solid rgba(63, 91, 217, 0.1);
   }
 
   .profile-avatar {
     width: 80px;
     height: 80px;
-    background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+    background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 25px rgba(0, 255, 136, 0.3);
+    box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
   }
 
   .avatar-text-large {
@@ -2000,7 +2000,7 @@ export default {
   .profile-name {
     font-size: 28px;
     font-weight: 700;
-    color: white;
+    color: #1d2438;
     margin: 0 0 12px 0;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   }
@@ -2017,23 +2017,23 @@ export default {
   }
 
   .detail-item {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 12px;
     padding: 20px;
     transition: all 0.3s ease;
   }
 
   .detail-item:hover {
-    border-color: rgba(0, 255, 136, 0.2);
-    background: rgba(0, 255, 136, 0.02);
+    border-color: rgba(63, 91, 217, 0.2);
+    background: rgba(63, 91, 217, 0.02);
   }
 
   .detail-label {
     display: flex;
     align-items: center;
     gap: 10px;
-    color: rgba(255, 255, 255, 0.7);
+    color: #5c6478;
     font-size: 14px;
     font-weight: 500;
     margin-bottom: 8px;
@@ -2042,19 +2042,19 @@ export default {
   }
 
   .detail-label i {
-    color: #00ff88;
+    color: #059669;
     font-size: 16px;
   }
 
   .detail-value {
-    color: white;
+    color: #1d2438;
     font-size: 16px;
     font-weight: 600;
     word-break: break-word;
   }
 
   .balance-highlight {
-    color: #00ff88;
+    color: #059669;
     font-size: 20px;
     font-weight: 700;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -2070,9 +2070,9 @@ export default {
   }
 
   .balance-status-badge.high {
-    background: rgba(0, 255, 136, 0.2);
-    color: #00ff88;
-    border: 1px solid rgba(0, 255, 136, 0.3);
+    background: rgba(63, 91, 217, 0.2);
+    color: #059669;
+    border: 1px solid rgba(63, 91, 217, 0.3);
   }
 
   .balance-status-badge.medium {
@@ -2083,7 +2083,7 @@ export default {
 
   .balance-status-badge.low {
     background: rgba(255, 107, 107, 0.2);
-    color: #ff6b6b;
+    color: #e11d48;
     border: 1px solid rgba(255, 107, 107, 0.3);
   }
 
@@ -2095,7 +2095,7 @@ export default {
 
   .trade-btn-large {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
+    color: #1d2438;
     padding: 16px 32px;
     font-size: 16px;
     font-weight: 600;
@@ -2113,8 +2113,8 @@ export default {
   }
 
   .close-btn {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.8);
+    background: #ffffff;
+    color: #5c6478;
     padding: 16px 32px;
     font-size: 16px;
     font-weight: 600;
@@ -2125,8 +2125,8 @@ export default {
   }
 
   .close-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
+    background: #ffffff;
+    color: #1d2438;
   }
 
   /* Modal Mobile Responsive */
@@ -2190,7 +2190,7 @@ export default {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #00ff80, #00cc66);
+    background: linear-gradient(135deg, #3f5bd9, #00cc66);
     color: #000;
     display: flex;
     align-items: center;
@@ -2198,6 +2198,6 @@ export default {
     font-weight: bold;
     font-size: 16px;
     border: 3px solid #00ff80;
-    box-shadow: 0 2px 8px rgba(0, 255, 128, 0.3);
+    box-shadow: 0 2px 8px rgba(63, 91, 217, 0.3);
   }
 </style>

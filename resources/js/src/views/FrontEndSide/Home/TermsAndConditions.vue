@@ -7,18 +7,25 @@
       <div class="mg-glow mg-glow-2"></div>
     </div>
 
-    <!-- Sticky Header -->
-    <header class="mg-header">
+    <!-- Sticky Header (Matches Home Page) -->
+    <header class="mg-header ao-shared-header">
       <div class="mg-container mg-header-inner">
         <a href="/" class="mg-brand">
-          <img src="../logo.png" alt="Macxgain" class="mg-logo" />
-          <span class="mg-brand-text">Macx<span>gain</span></span>
+          <img src="../logo.png" alt="Good Trade" class="mg-logo" />
+          <span class="mg-brand-text">Good <span>Trade</span></span>
         </a>
 
+        <nav class="ao-shared-nav">
+          <a href="/#products" class="ao-shared-link">Trade &amp; Invest</a>
+          <a href="/markets" class="ao-shared-link">Markets</a>
+          <a href="/#market-pulse" class="ao-shared-link">Live Pulse</a>
+          <a href="/#pricing" class="ao-shared-link">Pricing</a>
+          <a href="/#faq" class="ao-shared-link">Support</a>
+        </nav>
+
         <div class="mg-header-actions">
-          <router-link to="/" class="mg-btn mg-btn-ghost">Home</router-link>
           <router-link to="/login" class="mg-btn mg-btn-ghost">Login</router-link>
-          <router-link to="/register" class="mg-btn mg-btn-primary">Create Account</router-link>
+          <router-link to="/register" class="mg-btn mg-btn-primary">Open Free Account</router-link>
         </div>
       </div>
     </header>
@@ -32,7 +39,7 @@
         </div>
         <h1 class="mg-h1">Terms &amp; Conditions</h1>
         <p class="mg-lead">
-          Please read these Terms &amp; Conditions, AI Trading Disclaimer, and Market Risk Disclosure carefully before using the Macxgain platform. By creating an account or placing trades, you acknowledge and accept all terms below.
+          Please read these Terms &amp; Conditions, AI Trading Disclaimer, and Market Risk Disclosure carefully before using the Good Trade platform. By creating an account or placing trades, you acknowledge and accept all terms below.
         </p>
         <div class="mg-meta-row">
           <span>Effective Date: December 2026</span>
@@ -51,7 +58,7 @@
         <div>
           <h3>Important Market Risk &amp; No-Liability Notice</h3>
           <p>
-            Trading in Equities, Futures, Options (F&amp;O), Commodities, and Derivatives involves substantial risk of financial loss and may not be suitable for all investors. <strong>Macxgain, its owners, affiliates, and AI systems are NOT responsible or liable for any trading losses, capital drawdown, or missed profits</strong> incurred by users. All trading decisions are made solely at your own risk and discretion.
+            Trading in Equities, Futures, Options (F&amp;O), Commodities, and Derivatives involves substantial risk of financial loss and may not be suitable for all investors. <strong>Good Trade, its owners, affiliates, and AI systems are NOT responsible or liable for any trading losses, capital drawdown, or missed profits</strong> incurred by users. All trading decisions are made solely at your own risk and discretion.
           </p>
         </div>
       </div>
@@ -84,9 +91,9 @@
               Financial markets—especially leveraged segments such as Index Futures, Stock Options, Intraday Equities, and Commodities—are inherently volatile. Prices can move rapidly against your open positions due to macroeconomic events, liquidity gaps, news shocks, or sudden volatility spikes.
             </p>
             <ul>
-              <li>You expressly acknowledge that you may lose part or all of your invested capital while trading on Macxgain.</li>
-              <li><strong>Macxgain does not guarantee profits</strong>, fixed returns, or capital protection under any plan (Starter, Pro Trader, or VIP Desk).</li>
-              <li>Under no circumstances shall Macxgain, its directors, employees, or technology partners be held legally or financially liable for any direct, indirect, or consequential trading losses.</li>
+              <li>You expressly acknowledge that you may lose part or all of your invested capital while trading on Good Trade.</li>
+              <li><strong>Good Trade does not guarantee profits</strong>, fixed returns, or capital protection under any plan (Starter, Pro Trader, or VIP Desk).</li>
+              <li>Under no circumstances shall Good Trade, its directors, employees, or technology partners be held legally or financially liable for any direct, indirect, or consequential trading losses.</li>
             </ul>
           </article>
 
@@ -96,7 +103,7 @@
               <h2>AI Signals &amp; Algorithmic Engine Disclaimer</h2>
             </div>
             <p>
-              Macxgain provides Artificial Intelligence (AI) powered market analytics, automated signal alerts, confidence scores, and suggested Entry, Target, and Stop-Loss levels.
+              Good Trade provides Artificial Intelligence (AI) powered market analytics, automated signal alerts, confidence scores, and suggested Entry, Target, and Stop-Loss levels.
             </p>
             <ul>
               <li>All AI outputs are generated using statistical models, historical price patterns, volume clusters, and live market feeds for <strong>informational and analytical purposes only</strong>.</li>
@@ -111,7 +118,7 @@
               <h2>Not Financial or Investment Advice</h2>
             </div>
             <p>
-              Nothing displayed on Macxgain—including charts, AI sentiment tags ("Strong Buy", "Bullish", "Breakout"), option chain analytics, or educational content—constitutes personalized financial, legal, tax, or investment advice. You should consult a qualified, registered financial advisor before making investment decisions if you are unsure about market risks.
+              Nothing displayed on Good Trade—including charts, AI sentiment tags ("Strong Buy", "Bullish", "Breakout"), option chain analytics, or educational content—constitutes personalized financial, legal, tax, or investment advice. You should consult a qualified, registered financial advisor before making investment decisions if you are unsure about market risks.
             </p>
           </article>
 
@@ -121,7 +128,7 @@
               <h2>Account Registration, Eligibility &amp; KYC</h2>
             </div>
             <ul>
-              <li>You must be at least 18 years of age and legally competent to enter into a binding agreement to open a Macxgain account.</li>
+              <li>You must be at least 18 years of age and legally competent to enter into a binding agreement to open a Good Trade account.</li>
               <li>You agree to provide accurate personal, banking, and KYC documentation. Accounts found with forged, mismatched, or third-party credentials may be suspended or terminated without prior notice.</li>
               <li>You are solely responsible for maintaining the confidentiality of your login password and session credentials. Any order placed from your authenticated account is deemed authorized by you.</li>
             </ul>
@@ -133,9 +140,9 @@
               <h2>Deposits, Withdrawals &amp; Wallet Rules</h2>
             </div>
             <ul>
-              <li>Funds deposited into your Macxgain wallet must originate from a bank account or UPI ID legally owned by you. Third-party deposits are strictly prohibited.</li>
+              <li>Funds deposited into your Good Trade wallet must originate from a bank account or UPI ID legally owned by you. Third-party deposits are strictly prohibited.</li>
               <li>Withdrawal requests are processed to your verified bank account subject to standard compliance, settlement checks, and available withdrawable balance (excluding margin blocked in open positions).</li>
-              <li>Macxgain is not responsible for delays caused by banking networks, payment gateways, or incorrect bank details submitted by the user.</li>
+              <li>Good Trade is not responsible for delays caused by banking networks, payment gateways, or incorrect bank details submitted by the user.</li>
             </ul>
           </article>
 
@@ -145,10 +152,10 @@
               <h2>Technical, Latency &amp; Data Feed Risks</h2>
             </div>
             <p>
-              While Macxgain strives for 99.98% uptime and sub-second execution, electronic trading systems are subject to internet outages, third-party data feed interruptions, exchange halts, slippage, and hardware/software failures.
+              While Good Trade strives for 99.98% uptime and sub-second execution, electronic trading systems are subject to internet outages, third-party data feed interruptions, exchange halts, slippage, and hardware/software failures.
             </p>
             <p>
-              Macxgain shall not be liable for losses arising from order execution delays, price slippage, stop-loss gaps, or temporary platform unavailability.
+              Good Trade shall not be liable for losses arising from order execution delays, price slippage, stop-loss gaps, or temporary platform unavailability.
             </p>
           </article>
 
@@ -158,7 +165,7 @@
               <h2>Limitation of Liability &amp; Indemnification</h2>
             </div>
             <p>
-              To the maximum extent permitted by applicable law, you agree to indemnify, defend, and hold harmless Macxgain and its affiliates from any claims, losses, liabilities, damages, or legal expenses arising out of your trading activities, violation of these Terms, or misuse of the platform.
+              To the maximum extent permitted by applicable law, you agree to indemnify, defend, and hold harmless Good Trade and its affiliates from any claims, losses, liabilities, damages, or legal expenses arising out of your trading activities, violation of these Terms, or misuse of the platform.
             </p>
           </article>
 
@@ -168,7 +175,7 @@
               <h2>Amendments &amp; Governing Law</h2>
             </div>
             <p>
-              Macxgain reserves the right to modify or update these Terms &amp; Conditions at any time. Continued use of the platform after updates constitutes your acceptance of the revised Terms. These Terms are governed by and construed in accordance with the applicable laws of India.
+              Good Trade reserves the right to modify or update these Terms &amp; Conditions at any time. Continued use of the platform after updates constitutes your acceptance of the revised Terms. These Terms are governed by and construed in accordance with the applicable laws of India.
             </p>
           </article>
 
@@ -190,7 +197,7 @@
     <!-- Footer -->
     <footer class="mg-footer">
       <div class="mg-container mg-footer-inner">
-        <span>© {{ new Date().getFullYear() }} Macxgain. All rights reserved.</span>
+        <span>© {{ new Date().getFullYear() }} Good Trade. All rights reserved.</span>
         <div class="mg-footer-links">
           <router-link to="/">Home</router-link>
           <router-link to="/login">Login</router-link>
@@ -317,10 +324,9 @@ const sections = [
 }
 
 .mg-logo {
-  width: 34px;
-  height: 34px;
+  height: 44px;
+  width: auto;
   object-fit: contain;
-  border-radius: 8px;
 }
 
 .mg-brand-text {

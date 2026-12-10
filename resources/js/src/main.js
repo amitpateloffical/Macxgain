@@ -9,6 +9,8 @@ import Swal from 'sweetalert2';
 import mitt from 'mitt'; 
 import axios from "@axios";
 import "../src/views/assest/scss/style.scss"
+import "../src/views/assest/scss/light-theme.css"
+import "../src/views/assest/scss/admin-light-overrides.css"
 import BottomAppBar from "./components/BottomAppBar.vue";
 
 

@@ -105,13 +105,13 @@ class MarketDataController extends Controller
             $currentMinute = (int) $currentTime->format('i');
             $currentDay = $currentTime->format('N'); // 1 (Monday) to 7 (Sunday)
             
-            // Market hours: Monday to Friday, 9:15 AM to 3:30 PM IST
+            // Market hours: Monday to Friday, 9:00 AM to 3:30 PM IST
             $isWeekday = $currentDay >= 1 && $currentDay <= 5; // Monday to Friday
             $isMarketHours = false;
             
             if ($isWeekday) {
                 $currentTimeMinutes = ($currentHour * 60) + $currentMinute;
-                $marketOpenMinutes = (9 * 60) + 15; // 9:15 AM
+                $marketOpenMinutes = (9 * 60) + 0; // 9:00 AM (pre-market counts as live)
                 $marketCloseMinutes = (15 * 60) + 30; // 3:30 PM
                 
                 $isMarketHours = $currentTimeMinutes >= $marketOpenMinutes && $currentTimeMinutes <= $marketCloseMinutes;
@@ -159,7 +159,7 @@ class MarketDataController extends Controller
             }
         }
         
-        $nextOpen->setTime(9, 15, 0); // Set to 9:15 AM
+        $nextOpen->setTime(9, 0, 0); // Set to 9:00 AM
         return $nextOpen->format('Y-m-d H:i:s');
     }
 
@@ -520,14 +520,15 @@ class MarketDataController extends Controller
             $newest = MarketData::getLatestDataTimestamp();
             $ageSeconds = $newest ? (int) $newest->diffInSeconds(now()) : null;
 
-            // During market hours data older than 60s is stale; when closed, refresh less often
-            $staleAfter = $isMarketLive ? 60 : 6 * 3600;
+            // During market hours data older than 15s is stale; when closed, refresh less often
+            $staleAfter = $isMarketLive ? 15 : 6 * 3600;
             $isStale = $ageSeconds === null || $ageSeconds > $staleAfter;
 
-            // Non-blocking background refresh (lock prevents many parallel refreshes)
-            if ($isStale && \Illuminate\Support\Facades\Cache::add('market_refresh_lock', 1, 60)) {
-                \Illuminate\Support\Facades\Process::quietly()->start([PHP_BINARY, base_path('artisan'), 'market:refresh']);
-                Log::info('Market data is stale - background refresh started');
+            // Non-blocking detached background refresh (lock prevents many parallel refreshes)
+            if ($isStale && \Illuminate\Support\Facades\Cache::add('market_refresh_lock', 1, 25)) {
+                $cmd = 'nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(base_path('artisan')) . ' market:refresh >/dev/null 2>&1 &';
+                exec($cmd);
+                Log::info('Market data is stale - detached background refresh started');
             }
 
             $dataSource = $this->marketStatusService->getDataSourceMessage();
@@ -673,24 +674,29 @@ class MarketDataController extends Controller
     public function getValidOptionSymbols(): JsonResponse
     {
         try {
-            Log::info("MarketDataController: Getting valid option symbols");
-            
-            $result = $this->optionsService->getValidOptionSymbols();
-            
-            if ($result['success']) {
-                return response()->json([
-                    'success' => true,
-                    'data' => $result['data'],
-                    'count' => count($result['data']),
-                    'message' => 'Valid option symbols fetched successfully'
-                ]);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'error' => $result['error'],
-                    'message' => $result['message']
-                ], 400);
-            }
+            $symbols = \Illuminate\Support\Facades\Cache::remember('valid_option_symbols_list', 300, function () {
+                $local = \App\Models\MarketData::query()
+                    ->whereNotNull('symbol')
+                    ->orderBy('symbol')
+                    ->pluck('symbol')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (!empty($local)) {
+                    return $local;
+                }
+
+                return ['NIFTY 50', 'NIFTY BANK', 'RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'SBIN', 'ITC', 'BHARTIARTL'];
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => $symbols,
+                'count' => count($symbols),
+                'source' => 'local_market_data',
+                'message' => 'Valid option symbols fetched successfully'
+            ]);
         } catch (\Exception $e) {
             Log::error('MarketDataController: Exception in getValidOptionSymbols - ' . $e->getMessage());
             return response()->json([

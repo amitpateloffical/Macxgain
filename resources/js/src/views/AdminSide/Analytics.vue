@@ -70,7 +70,7 @@
     <div class="metrics-section">
       <div class="metrics-grid">
         <div class="metric-card total-users">
-          <div class="metric-icon">👥</div>
+          <div class="metric-icon is-hero-ico"><i class="fa-solid fa-users"></i></div>
           <div class="metric-content">
             <h3 class="metric-title">Total Users</h3>
             <div class="metric-value">{{ formatNumber(totalUsers) }}</div>
@@ -82,7 +82,7 @@
         </div>
 
         <div class="metric-card active-users">
-          <div class="metric-icon">🟢</div>
+          <div class="metric-icon is-green-ico"><i class="fa-solid fa-user-check"></i></div>
           <div class="metric-content">
             <h3 class="metric-title">Active Users</h3>
             <div class="metric-value">{{ formatNumber(activeUsers) }}</div>
@@ -94,7 +94,7 @@
         </div>
 
         <div class="metric-card total-deposits">
-          <div class="metric-icon">💰</div>
+          <div class="metric-icon is-blue-ico"><i class="fa-solid fa-wallet"></i></div>
           <div class="metric-content">
             <h3 class="metric-title">Total Deposits</h3>
             <div class="metric-value">₹{{ formatNumber(totalDeposits) }}</div>
@@ -106,7 +106,7 @@
         </div>
 
         <div class="metric-card total-withdrawals">
-          <div class="metric-icon">💳</div>
+          <div class="metric-icon is-amber-ico"><i class="fa-solid fa-money-bill-transfer"></i></div>
           <div class="metric-content">
             <h3 class="metric-title">Total Withdrawals</h3>
             <div class="metric-value">₹{{ formatNumber(totalWithdrawals) }}</div>
@@ -120,7 +120,7 @@
 
 
         <div class="metric-card net-revenue">
-          <div class="metric-icon">💰</div>
+          <div class="metric-icon is-indigo-ico"><i class="fa-solid fa-indian-rupee-sign"></i></div>
           <div class="metric-content">
             <h3 class="metric-title">Net Revenue</h3>
             <div class="metric-value">₹{{ formatNumber(netRevenue) }}</div>
@@ -678,8 +678,8 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 <style scoped>
 /* Analytics Screen Styles */
 .analytics-screen {
-  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
-  color: white;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 50%, #ffffff 100%);
+  color: #1d2438;
   min-height: 100vh;
   padding: 24px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -688,11 +688,11 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 /* Header Section */
 .analytics-header {
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.1) 0%, rgba(0, 204, 102, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(63, 91, 217, 0.1) 0%, rgba(0, 204, 102, 0.05) 100%);
   border-radius: 24px;
   padding: 32px;
   margin-bottom: 24px;
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   backdrop-filter: blur(20px);
 }
 
@@ -705,7 +705,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 .header-left h1 {
   font-size: 2.5rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -720,7 +720,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 .live-indicator {
   background: linear-gradient(135deg, #ef4444, #dc2626);
-  color: white;
+  color: #1d2438;
   padding: 4px 8px;
   border-radius: 12px;
   font-size: 0.75rem;
@@ -745,9 +745,9 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .btn-refresh, .btn-export {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 12px 20px;
   border-radius: 8px;
   cursor: pointer;
@@ -757,24 +757,24 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .btn-refresh:hover, .btn-export:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: #00ff80;
+  background: #ffffff;
+  border-color: #059669;
 }
 
 .btn-export {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
 }
 
 .btn-export:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 .btn-export.csv {
   background: linear-gradient(135deg, #4f46e5, #6366f1);
-  color: white;
+  color: #1d2438;
   border: none;
 }
 
@@ -807,8 +807,8 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 /* Filter Section */
 .filter-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 24px;
@@ -835,18 +835,18 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .filter-select, .filter-input {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
   padding: 10px 16px;
-  color: white;
+  color: #1d2438;
   font-size: 0.875rem;
   min-width: 200px;
 }
 
 .filter-select:focus, .filter-input:focus {
   outline: none;
-  border-color: #00ff80;
+  border-color: #059669;
 }
 
 /* Metrics Section */
@@ -861,8 +861,8 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .metric-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
   padding: 18px;
   backdrop-filter: blur(10px);
@@ -878,7 +878,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, transparent 0%, rgba(255, 255, 255, 0.02) 100%);
+  background: linear-gradient(135deg, transparent 0%, #ffffff 100%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -889,7 +889,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 .metric-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(0, 255, 128, 0.2);
+  border-color: rgba(63, 91, 217, 0.2);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
 }
 
@@ -909,7 +909,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 .metric-value {
   font-size: 1.75rem;
   font-weight: 700;
-  color: white;
+  color: #1d2438;
   margin-bottom: 6px;
 }
 
@@ -937,8 +937,8 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 /* Data Section */
 .data-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
   overflow: hidden;
   backdrop-filter: blur(10px);
@@ -946,7 +946,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 .data-tabs {
   display: flex;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .tab-btn {
@@ -964,14 +964,14 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .tab-btn:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.05);
+  color: #1d2438;
+  background: #ffffff;
 }
 
 .tab-btn.active {
-  color: #00ff80;
+  color: #059669;
   border-bottom: 2px solid #00ff80;
-  background: rgba(0, 255, 128, 0.05);
+  background: rgba(63, 91, 217, 0.05);
 }
 
 .tab-content {
@@ -989,7 +989,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
   font-size: 1.25rem;
   font-weight: 600;
   margin: 0;
-  color: white;
+  color: #1d2438;
 }
 
 .table-actions {
@@ -998,18 +998,18 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .search-input {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
   padding: 8px 16px;
-  color: white;
+  color: #1d2438;
   font-size: 0.875rem;
   min-width: 200px;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: #00ff80;
+  border-color: #059669;
 }
 
 .table-container {
@@ -1026,13 +1026,13 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 .data-table td {
   padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .data-table th {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   font-weight: 600;
-  color: white;
+  color: #1d2438;
 }
 
 .data-table td {
@@ -1040,7 +1040,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 }
 
 .data-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
 }
 
 .status-badge {
@@ -1095,13 +1095,13 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
 
 .loading-content {
   text-align: center;
-  color: white;
+  color: #1d2438;
 }
 
 .loading-content i {
   font-size: 3rem;
   margin-bottom: 16px;
-  color: #00ff80;
+  color: #059669;
 }
 
 /* Responsive Design */
@@ -1174,7 +1174,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
   }
   
   .tab-btn {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 0;
   }
   
@@ -1391,7 +1391,7 @@ watch([selectedPeriod, customStartDate, customEndDate], () => {
   }
   
   .tab-btn:active {
-    background: rgba(0, 255, 128, 0.1);
+    background: rgba(63, 91, 217, 0.1);
   }
 }
 

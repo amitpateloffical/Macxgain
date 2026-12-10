@@ -659,7 +659,7 @@ onBeforeUnmount(() => {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
@@ -703,9 +703,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 9px 16px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #cbd5e1;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   font-family: inherit;
@@ -714,8 +714,8 @@ onBeforeUnmount(() => {
 }
 
 .mg-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 /* KPI cards */
@@ -762,19 +762,19 @@ onBeforeUnmount(() => {
 
 .mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
 .mg-kpi-icon.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
-.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #b45309; }
 
 .mg-kpi-val {
   font-family: "JetBrains Mono", monospace;
   font-size: 28px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   line-height: 1.15;
   margin-bottom: 4px;
 }
 
 .mg-kpi-val.is-emerald { color: var(--accent); }
-.mg-kpi-val.is-amber-txt { color: var(--amber); }
+.mg-kpi-val.is-amber-txt { color: #b45309; }
 
 .mg-kpi-hint {
   font-size: 12px;
@@ -822,7 +822,7 @@ onBeforeUnmount(() => {
   background: var(--bg-deep);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 14px;
   font-family: inherit;
   outline: none;
@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
   height: 26px;
   border-radius: 7px;
   border: none;
-  background: rgba(255, 255, 255, 0.06);
+  background: #ffffff;
   color: var(--text-secondary);
   font-size: 16px;
   line-height: 1;
@@ -855,8 +855,8 @@ onBeforeUnmount(() => {
 }
 
 .mg-clear-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  color: #1d2438;
+  background: #ffffff;
 }
 
 .mg-results-count {
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
 }
 
 .mg-results-count strong {
-  color: #ffffff;
+  color: #1d2438;
 }
 
 /* State boxes */
@@ -895,7 +895,7 @@ onBeforeUnmount(() => {
 .mg-spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border: 2.5px solid rgba(15, 23, 42, 0.08);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: mgSpin 0.8s linear infinite;
@@ -954,7 +954,7 @@ onBeforeUnmount(() => {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   padding: 3px 8px;
   border-radius: 6px;
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
 .mg-user-name {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -1028,7 +1028,7 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   gap: 10px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .mg-bal-label {
@@ -1072,7 +1072,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
   overflow: hidden;
@@ -1119,7 +1119,7 @@ onBeforeUnmount(() => {
 .mg-modal-head h3 {
   font-size: 16.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -1133,8 +1133,8 @@ onBeforeUnmount(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   color: var(--text-secondary);
   font-size: 20px;
   line-height: 1;
@@ -1142,8 +1142,8 @@ onBeforeUnmount(() => {
 }
 
 .mg-modal-close:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  color: #1d2438;
+  background: #ffffff;
 }
 
 .mg-modal-body {
@@ -1163,7 +1163,7 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.22);
+  background: #ffffff;
 }
 
 .mg-foot-count {
@@ -1187,7 +1187,7 @@ onBeforeUnmount(() => {
 .mg-target-meta h4 {
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -1214,13 +1214,13 @@ onBeforeUnmount(() => {
 .mg-label {
   font-size: 13px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: #1d2438;
 }
 
 .mg-locked {
   padding: 11px 14px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  background: #ffffff;
   border: 1px dashed var(--border-strong);
   color: var(--text-secondary);
   font-family: "JetBrains Mono", monospace;
@@ -1239,7 +1239,7 @@ onBeforeUnmount(() => {
   background: var(--bg-deep);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  color: #ffffff;
+  color: #1d2438;
   font-family: "JetBrains Mono", monospace;
   font-size: 15px;
   outline: none;
@@ -1281,7 +1281,7 @@ onBeforeUnmount(() => {
 .mg-preview-row strong {
   font-family: "JetBrains Mono", monospace;
   font-size: 15px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-preview.is-pos .mg-preview-row:first-child strong { color: var(--accent); }
@@ -1320,7 +1320,7 @@ onBeforeUnmount(() => {
 }
 
 .mg-pill:hover {
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-pill.is-active {
@@ -1343,7 +1343,7 @@ onBeforeUnmount(() => {
 }
 
 .mg-adj-item:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .mg-adj-top {
@@ -1364,7 +1364,7 @@ onBeforeUnmount(() => {
 .mg-adj-name {
   font-size: 14.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 4px;
 }
 
@@ -1410,14 +1410,14 @@ onBeforeUnmount(() => {
   font-family: "JetBrains Mono", monospace;
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-adj-value.is-emerald { color: var(--accent); }
 
 .mg-adj-note {
   font-size: 13.5px;
-  color: #cbd5e1;
+  color: #1d2438;
   word-break: break-word;
 }
 

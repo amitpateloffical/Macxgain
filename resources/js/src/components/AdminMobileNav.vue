@@ -117,9 +117,9 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(13, 13, 26, 0.95);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(0, 255, 136, 0.2);
+  border-top: 1px solid rgba(63, 91, 217, 0.2);
   padding: 12px 0;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -149,7 +149,7 @@ export default {
 }
 
 .mobile-bottom-nav .nav-item:active {
-  background: rgba(0, 255, 136, 0.1);
+  background: rgba(63, 91, 217, 0.1);
   transform: scale(0.95);
 }
 
@@ -163,7 +163,7 @@ export default {
 .mobile-bottom-nav .nav-label {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: #1d2438;
   text-align: center;
   line-height: 1.2;
   white-space: nowrap;
@@ -237,7 +237,7 @@ export default {
   }
   
   .mobile-bottom-nav .nav-item:active {
-    background: rgba(0, 255, 136, 0.15);
+    background: rgba(63, 91, 217, 0.15);
     transform: scale(0.9);
   }
 }
@@ -248,9 +248,9 @@ export default {
   bottom: 80px;
   left: 16px;
   right: 16px;
-  background: rgba(13, 13, 26, 0.98);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  border: 1px solid rgba(63, 91, 217, 0.3);
   border-radius: 16px;
   z-index: 1002;
   max-height: 400px;
@@ -263,7 +263,7 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .profile-info {
@@ -275,17 +275,17 @@ export default {
 .profile-avatar {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #5b73e6 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 24px;
-  color: white;
+  color: #1d2438;
 }
 
 .profile-details {
-  color: white;
+  color: #1d2438;
 }
 
 .profile-name {
@@ -296,13 +296,13 @@ export default {
 
 .profile-role {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
 }
 
 .close-profile-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   font-size: 24px;
   cursor: pointer;
   padding: 8px;
@@ -311,8 +311,8 @@ export default {
 }
 
 .close-profile-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: rgba(15, 23, 42, 0.08);
+  color: #1d2438;
 }
 
 .profile-menu-actions {
@@ -329,7 +329,7 @@ export default {
   cursor: pointer;
   border-radius: 12px;
   transition: all 0.2s ease;
-  color: white;
+  color: #1d2438;
   background: rgba(255, 107, 107, 0.1);
   border: 1px solid rgba(255, 107, 107, 0.3);
 }

@@ -1,0 +1,2141 @@
+/* ==========================================================================
+   MACXGAIN — Global Light Institutional Theme
+   Covers: Admin Panel, Home/Landing Page, Login & Register, Header, Modals
+   ========================================================================== */
+
+:root {
+  --mg-bg: #f8fafc;
+  --mg-surface: #ffffff;
+  --mg-surface-2: #f1f5f9;
+  --mg-border: #e2e8f0;
+  --mg-border-strong: #cbd5e1;
+  --mg-text: #0f172a;
+  --mg-text-muted: #64748b;
+  --mg-accent: #059669;
+  --mg-accent-soft: rgba(5, 150, 105, 0.1);
+  --mg-danger: #dc2626;
+  --mg-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --mg-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+html,
+body,
+#app,
+.app,
+.main_content_screen {
+  background: var(--mg-bg) !important;
+  color: var(--mg-text) !important;
+}
+
+/* ==========================================================================
+   1. GLOBAL HEADER & NAVIGATION
+   ========================================================================== */
+.mg-app-header,
+.mg-header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+  box-shadow: var(--mg-shadow-sm) !important;
+}
+
+.mg-brand-text,
+.mg-app-header .mg-brand-text,
+.mg-header .mg-brand-text {
+  color: #0f172a !important;
+}
+
+.mg-brand-text span {
+  color: var(--mg-accent) !important;
+}
+
+.mg-app-header .mg-nav-item,
+.mg-header .mg-nav-link,
+.mg-header nav a {
+  color: #475569 !important;
+}
+
+.mg-app-header .mg-nav-item:hover,
+.mg-app-header .mg-nav-item.is-active,
+.mg-header .mg-nav-link:hover,
+.mg-header nav a:hover {
+  color: var(--mg-accent) !important;
+  background: var(--mg-accent-soft) !important;
+}
+
+.mg-app-header .mg-user-chip,
+.mg-app-header .mg-profile-btn,
+.mg-app-header .mg-balance-pill,
+.mg-app-header .mg-wallet-pill {
+  background: var(--mg-surface-2) !important;
+  border: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-app-header .mg-dropdown,
+.mg-app-header .dropdown-menu {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border) !important;
+  box-shadow: var(--mg-shadow-md) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-app-header .mg-dropdown a,
+.mg-app-header .mg-dropdown button {
+  color: #334155 !important;
+}
+
+.mg-app-header .mg-dropdown a:hover,
+.mg-app-header .mg-dropdown button:hover {
+  background: var(--mg-surface-2) !important;
+  color: var(--mg-accent) !important;
+}
+
+/* Mobile Nav / Bottom App Bar */
+.admin-mobile-nav,
+.mobile-nav-bar,
+.bottom-app-bar {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-top: 1px solid var(--mg-border) !important;
+  border-bottom: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+}
+
+/* ==========================================================================
+   2. HOME / LANDING PAGE & MARKETS
+   ========================================================================== */
+.mg-page,
+.mg-page .mg-bg,
+.markets-page,
+.terms-page {
+  background: var(--mg-bg) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-page .mg-grid,
+.mg-auth-page .mg-grid {
+  opacity: 0.35 !important;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px) !important;
+}
+
+.mg-page .mg-glow,
+.mg-auth-page .mg-glow {
+  opacity: 0.12 !important;
+}
+
+.mg-ticker-bar {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-ticker-sym {
+  color: #0f172a !important;
+}
+
+.mg-ticker-price {
+  color: #334155 !important;
+}
+
+.mg-page h1,
+.mg-page h2,
+.mg-page h3,
+.mg-page h4,
+.mg-page .mg-hero-title,
+.mg-page .mg-section-title,
+.mg-page .mg-card-title {
+  color: #0f172a !important;
+}
+
+.mg-page p,
+.mg-page .mg-hero-sub,
+.mg-page .mg-section-sub,
+.mg-page .mg-card-desc {
+  color: #475569 !important;
+}
+
+.mg-page .mg-card,
+.mg-page .mg-feature-card,
+.mg-page .mg-stat-card,
+.mg-page .mg-metric-card,
+.mg-page .mg-market-card,
+.mg-page .mg-terminal-card,
+.mg-page .mg-step-card,
+.mg-page .mg-faq-item,
+.mg-page .mg-cta-box,
+.mg-page .mg-footer,
+.mg-page footer {
+  background: #ffffff !important;
+  border-color: var(--mg-border) !important;
+  color: var(--mg-text) !important;
+  box-shadow: var(--mg-shadow-sm) !important;
+}
+
+.mg-page .mg-pill,
+.mg-page .mg-badge,
+.mg-auth-page .mg-pill {
+  background: rgba(5, 150, 105, 0.1) !important;
+  border-color: rgba(5, 150, 105, 0.25) !important;
+  color: #047857 !important;
+}
+
+.mg-page .mg-btn-ghost,
+.mg-page .mg-btn-outline,
+.mg-header .mg-btn-ghost {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border-strong) !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-btn-ghost:hover,
+.mg-page .mg-btn-outline:hover {
+  background: var(--mg-surface-2) !important;
+}
+
+/* ==========================================================================
+   3. LOGIN & REGISTER PAGES
+   ========================================================================== */
+.mg-auth-page {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #ecfdf5 100%) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-auth-aside {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-right: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-auth-aside h1,
+.mg-auth-aside h2,
+.mg-auth-aside h3,
+.mg-auth-card h1,
+.mg-auth-card h2,
+.mg-auth-card h3,
+.mg-auth-page .mg-aside-title,
+.mg-auth-page .mg-form-title {
+  color: #0f172a !important;
+}
+
+.mg-auth-aside p,
+.mg-auth-card p,
+.mg-auth-page .mg-aside-sub,
+.mg-auth-page .mg-form-sub,
+.mg-auth-page .mg-back-link {
+  color: #475569 !important;
+}
+
+.mg-auth-card,
+.mg-auth-form-panel,
+.mg-auth-box {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border) !important;
+  box-shadow: var(--mg-shadow-md) !important;
+  color: var(--mg-text) !important;
+}
+
+.mg-auth-page .mg-stat,
+.mg-auth-page .mg-trust-item,
+.mg-auth-page .mg-feature-item {
+  background: #f8fafc !important;
+  border: 1px solid var(--mg-border) !important;
+  color: #0f172a !important;
+}
+
+.mg-auth-page label {
+  color: #334155 !important;
+}
+
+.mg-auth-page input,
+.mg-auth-page select,
+.mg-auth-page textarea {
+  background: #f8fafc !important;
+  border: 1px solid var(--mg-border-strong) !important;
+  color: #0f172a !important;
+}
+
+.mg-auth-page input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.mg-auth-page input:focus,
+.mg-auth-page select:focus {
+  background: #ffffff !important;
+  border-color: var(--mg-accent) !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14) !important;
+}
+
+/* ==========================================================================
+   4. ADMIN PANEL — ALL PAGES
+   ========================================================================== */
+.mg-bk-page,
+.mg-ai-page,
+.mg-sm-page,
+.user-management-screen,
+.payment-collector-container,
+.fund-adjust-container,
+.register-request-container,
+.withdrawal-request-container,
+.analytics-container,
+.dashboard-container,
+.admin-dashboard,
+.ai-trading-session-container,
+.money-request-container,
+.mg-admin-page {
+  background: var(--mg-bg) !important;
+  color: var(--mg-text) !important;
+}
+
+/* Page Titles & Subtitles */
+.mg-bk-page h1,
+.mg-bk-page h2,
+.mg-bk-page h3,
+.mg-ai-page h1,
+.mg-ai-page h2,
+.mg-ai-page h3,
+.mg-sm-page h1,
+.mg-sm-page h2,
+.mg-sm-page h3,
+.user-management-screen h1,
+.user-management-screen h2,
+.user-management-screen h3,
+.payment-collector-container h1,
+.payment-collector-container h2,
+.payment-collector-container h3,
+.fund-adjust-container h1,
+.fund-adjust-container h2,
+.fund-adjust-container h3,
+.register-request-container h1,
+.register-request-container h2,
+.register-request-container h3,
+.withdrawal-request-container h1,
+.withdrawal-request-container h2,
+.withdrawal-request-container h3,
+.admin-dashboard h1,
+.admin-dashboard h2,
+.admin-dashboard h3,
+.mg-page-title,
+.mg-section-title {
+  color: #0f172a !important;
+}
+
+.mg-page-sub,
+.mg-kpi-label,
+.mg-stat-label,
+.stat-label,
+.user-management-screen .page-subtitle,
+.user-management-screen .user-email,
+.user-management-screen .user-phone {
+  color: var(--mg-text-muted) !important;
+}
+
+/* Cards, Containers, Panels */
+.mg-kpi-card,
+.mg-card,
+.mg-panel,
+.mg-backup-row,
+.mg-user-card,
+.mg-stock-card,
+.mg-index-card,
+.mg-chain-panel,
+.mg-toolbar,
+.mg-filter-bar,
+.mg-status-banner,
+.user-management-screen .stat-card,
+.user-management-screen .users-container,
+.user-management-screen .filters-section,
+.user-management-screen .search-filter-bar,
+.payment-collector-container .mg-card,
+.fund-adjust-container .card,
+.fund-adjust-container .panel,
+.register-request-container .card,
+.withdrawal-request-container .card,
+.admin-dashboard .card,
+.admin-dashboard .stat-card,
+.admin-dashboard .dashboard-card {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border) !important;
+  color: var(--mg-text) !important;
+  box-shadow: var(--mg-shadow-sm) !important;
+}
+
+.mg-kpi-value,
+.mg-stat-value,
+.stat-value,
+.mg-stock-symbol,
+.mg-stock-price,
+.mg-index-symbol,
+.mg-index-price,
+.mg-user-name,
+.user-management-screen .user-name,
+.user-management-screen .stat-number,
+.user-management-screen .users-container .table-header h3 {
+  color: #0f172a !important;
+}
+
+/* Tables & Rows */
+.user-management-screen .users-container .table-header,
+.mg-table-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--mg-border) !important;
+  color: #0f172a !important;
+}
+
+.user-management-screen .table-head,
+.user-management-screen thead,
+.user-management-screen th,
+.mg-sm-page th,
+.mg-ai-page th,
+.mg-bk-page th,
+table thead th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  border-color: var(--mg-border) !important;
+}
+
+.user-management-screen .table-row,
+.user-management-screen tbody tr,
+.mg-chain-row,
+table tbody tr {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: var(--mg-border) !important;
+}
+
+.user-management-screen .table-row:hover,
+.user-management-screen tbody tr:hover,
+.mg-chain-row:hover,
+table tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+.user-management-screen td,
+table td {
+  color: #1e293b !important;
+  border-color: var(--mg-border) !important;
+}
+
+/* Inputs, Search, Selects everywhere in Admin */
+.mg-bk-page input,
+.mg-bk-page select,
+.mg-bk-page textarea,
+.mg-ai-page input,
+.mg-ai-page select,
+.mg-ai-page textarea,
+.mg-sm-page input,
+.mg-sm-page select,
+.mg-sm-page textarea,
+.user-management-screen input,
+.user-management-screen select,
+.user-management-screen textarea,
+.payment-collector-container input,
+.payment-collector-container select,
+.payment-collector-container textarea,
+.fund-adjust-container input,
+.fund-adjust-container select,
+.fund-adjust-container textarea {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border-strong) !important;
+  color: #0f172a !important;
+}
+
+.mg-bk-page input::placeholder,
+.mg-ai-page input::placeholder,
+.mg-sm-page input::placeholder,
+.user-management-screen input::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Ghost / Secondary Buttons */
+.mg-btn-ghost,
+.mg-btn-secondary,
+.mg-tab-btn,
+.mg-filter-btn,
+.mg-act-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid var(--mg-border) !important;
+  color: #334155 !important;
+}
+
+.mg-btn-ghost:hover,
+.mg-btn-secondary:hover,
+.mg-tab-btn:hover,
+.mg-filter-btn:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-tab-btn.is-active,
+.mg-filter-btn.is-active,
+.mg-tab-btn.active {
+  background: var(--mg-accent) !important;
+  border-color: var(--mg-accent) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   5. MODALS & POPUPS
+   ========================================================================== */
+.mg-modal-overlay,
+.modal-overlay {
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+.mg-modal-card,
+.modal-overlay .modal-content,
+.modal-content {
+  background: #ffffff !important;
+  border: 1px solid var(--mg-border) !important;
+  color: #0f172a !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+}
+
+.mg-modal-head,
+.modal-overlay .modal-header,
+.modal-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid var(--mg-border) !important;
+  color: #0f172a !important;
+}
+
+.mg-modal-head h2,
+.mg-modal-head h3,
+.modal-overlay .modal-header h3,
+.modal-header h3,
+.modal-title {
+  color: #0f172a !important;
+}
+
+.mg-modal-foot,
+.modal-overlay .modal-footer,
+.modal-footer {
+  background: #f8fafc !important;
+  border-top: 1px solid var(--mg-border) !important;
+}
+
+.mg-modal-card label,
+.modal-overlay label,
+.modal-body label {
+  color: #334155 !important;
+}
+
+.mg-modal-card input,
+.mg-modal-card select,
+.mg-modal-card textarea,
+.modal-overlay input,
+.modal-overlay select,
+.modal-overlay textarea {
+  background: #f8fafc !important;
+  border: 1px solid var(--mg-border-strong) !important;
+  color: #0f172a !important;
+}
+
+.mg-modal-close,
+.modal-overlay .close-btn {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+.mg-modal-close:hover,
+.modal-overlay .close-btn:hover {
+  background: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Dropzone & Check Cards in Payment Collector */
+.mg-dropzone,
+.mg-check-card {
+  background: #f8fafc !important;
+  border-color: var(--mg-border-strong) !important;
+  color: #334155 !important;
+}
+
+/* ==========================================================================
+   6. LANDING PAGE — TERMINAL WIDGET, METRICS, PLANS, FAQ, FOOTER (NO DARK)
+   ========================================================================== */
+.mg-page .mg-pill,
+.mg-page .mg-pill span,
+.mg-page .mg-pill-muted {
+  color: #047857 !important;
+}
+
+.mg-page .mg-metric-val,
+.mg-page .mg-stat-num,
+.mg-page .mg-plan-price,
+.mg-page .mg-plan-price strong,
+.mg-page .mg-plan-price span {
+  color: #0f172a !important;
+}
+
+.mg-page .mg-metric-lbl,
+.mg-page .mg-stat-lbl,
+.mg-page .mg-plan-desc,
+.mg-page .mg-plan-list li {
+  color: #475569 !important;
+}
+
+/* Trading Terminal Preview Card -> Clean Light Card */
+.mg-terminal {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+
+.mg-terminal-bar {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.mg-terminal-tabs button {
+  background: transparent !important;
+  color: #64748b !important;
+}
+
+.mg-terminal-tabs button.is-active,
+.mg-terminal-tabs button:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-terminal-body {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.mg-terminal-body .mg-asset-price,
+.mg-terminal-body .mg-term-price,
+.mg-terminal-body h2,
+.mg-terminal-body h3,
+.mg-terminal-body strong {
+  color: #0f172a !important;
+}
+
+.mg-terminal-body .mg-asset-meta,
+.mg-terminal-body .mg-chart-times,
+.mg-terminal-body small {
+  color: #64748b !important;
+}
+
+.mg-chart-box {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.mg-terminal .mg-signal-card,
+.mg-terminal .mg-ai-signal,
+.mg-terminal .mg-ai-card,
+.mg-terminal [class*="signal"],
+.mg-terminal [class*="level"] {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-terminal .mg-order-btn.is-sell {
+  background: rgba(220, 38, 38, 0.1) !important;
+  border: 1px solid rgba(220, 38, 38, 0.3) !important;
+  color: #dc2626 !important;
+}
+
+/* Pricing / Plans & FAQ */
+.mg-plan-card,
+.mg-plan-card.is-featured {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
+.mg-plan-card.is-featured {
+  border-color: #059669 !important;
+}
+
+.mg-faq-q,
+.mg-faq-item button {
+  color: #0f172a !important;
+}
+
+.mg-faq-a {
+  color: #475569 !important;
+}
+
+.mg-footer a,
+footer a {
+  color: #475569 !important;
+}
+
+.mg-footer a:hover,
+footer a:hover {
+  color: #059669 !important;
+}
+
+/* ==========================================================================
+   7. LANDING PAGE — PREMIUM FINTECH POLISH (Stripe / Groww Light Aesthetic)
+   ========================================================================== */
+.mg-page {
+  background:
+    radial-gradient(900px 500px at 15% 0%, rgba(16, 185, 129, 0.08), transparent 60%),
+    radial-gradient(800px 500px at 88% 8%, rgba(59, 130, 246, 0.07), transparent 60%),
+    #f8fafc !important;
+}
+
+/* Crisp Sticky Header */
+.mg-page .mg-header {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Primary Emerald CTA Buttons */
+.mg-page .mg-btn-primary,
+.mg-page .mg-order-btn.is-buy,
+.mg-header .mg-btn-primary {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.26) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.mg-page .mg-btn-primary:hover,
+.mg-page .mg-order-btn.is-buy:hover,
+.mg-header .mg-btn-primary:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 28px rgba(5, 150, 105, 0.34) !important;
+}
+
+/* Hero Terminal Card — Elevated Glass Light */
+.mg-page .mg-terminal {
+  border-radius: 20px !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.1),
+    0 0 0 1px rgba(16, 185, 129, 0.08) !important;
+  overflow: hidden !important;
+}
+
+.mg-page .mg-terminal-dots span {
+  opacity: 0.85 !important;
+}
+
+/* Hero Metrics Strip */
+.mg-page .mg-hero-metrics,
+.mg-page .mg-metrics {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 16px 22px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Feature / Step / Plan Cards — Hover Lift */
+.mg-page .mg-feature-card,
+.mg-page .mg-step-card,
+.mg-page .mg-plan-card,
+.mg-page .mg-market-card {
+  border-radius: 18px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.mg-page .mg-feature-card:hover,
+.mg-page .mg-step-card:hover,
+.mg-page .mg-plan-card:hover,
+.mg-page .mg-market-card:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(5, 150, 105, 0.35) !important;
+}
+
+/* Featured Plan Highlight */
+.mg-page .mg-plan-card.is-featured {
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 32%) !important;
+  border: 2px solid #10b981 !important;
+  box-shadow: 0 18px 40px rgba(5, 150, 105, 0.14) !important;
+}
+
+.mg-page .mg-plan-badge {
+  background: #059669 !important;
+  color: #ffffff !important;
+}
+
+/* CTA Banner */
+.mg-page .mg-cta-box {
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 55%, #eff6ff 100%) !important;
+  border: 1px solid #a7f3d0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* FAQ Items */
+.mg-page .mg-faq-item {
+  border-radius: 14px !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.mg-page .mg-faq-item:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* ==========================================================================
+   8. LANDING PAGE — BENTO, TABLE, REVIEWS, TERMINAL SUB-ELEMENTS (ZERO DARK)
+   ========================================================================== */
+.mg-page .mg-section-alt {
+  background: #f1f5f9 !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+/* Bento Feature Cards */
+.mg-page .mg-bento-card,
+.mg-page .mg-review-card,
+.mg-page .mg-table-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-bento-card:hover,
+.mg-page .mg-review-card:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.09) !important;
+  border-color: rgba(5, 150, 105, 0.35) !important;
+}
+
+.mg-page .mg-bento-card h3,
+.mg-page .mg-bento-card h4,
+.mg-page .mg-author-name,
+.mg-page .mg-inst-sym,
+.mg-page .mg-price-num,
+.mg-page .mg-stat-value {
+  color: #0f172a !important;
+}
+
+.mg-page .mg-bento-card p,
+.mg-page .mg-review-text,
+.mg-page .mg-author-role,
+.mg-page .mg-inst-name,
+.mg-page .mg-price-unit,
+.mg-page .mg-stat-label {
+  color: #475569 !important;
+}
+
+/* Mini Greeks & Timeframe Pills inside Bento */
+.mg-page .mg-mini-greeks > div,
+.mg-page .mg-tf-pill {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-mini-greeks > div span,
+.mg-page .mg-mini-greeks > div small {
+  color: #64748b !important;
+}
+
+.mg-page .mg-mini-greeks > div strong {
+  color: #0f172a !important;
+}
+
+.mg-page .mg-tf-pill.is-bull,
+.mg-page .mg-tf-pill.is-up {
+  background: rgba(5, 150, 105, 0.1) !important;
+  border-color: rgba(5, 150, 105, 0.28) !important;
+  color: #047857 !important;
+}
+
+/* Market Table on Landing Page */
+.mg-page .mg-table-footer {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+.mg-page .mg-inst-avatar,
+.mg-page .mg-avatar {
+  background: rgba(5, 150, 105, 0.12) !important;
+  border: 1px solid rgba(5, 150, 105, 0.25) !important;
+  color: #047857 !important;
+}
+
+.mg-page .mg-table-action {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-table-action:hover {
+  background: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+
+/* Terminal Inner Sub-elements */
+.mg-page .mg-term-tab {
+  color: #64748b !important;
+}
+
+.mg-page .mg-term-tab.is-active {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-ai-signal-box,
+.mg-page .mg-level {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-conf-bar {
+  background: #e2e8f0 !important;
+}
+
+/* ==========================================================================
+   9. HOME PAGE — SMOOTH MOTION & MICRO-INTERACTIONS
+   ========================================================================== */
+@keyframes mgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mgZoomIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mgFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes mgShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes mgPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+/* Staggered Hero Entrance */
+.mg-page .mg-pill {
+  animation: mgFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mg-page .mg-h1 {
+  animation: mgFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.mg-page .mg-lead {
+  animation: mgFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.mg-page .mg-hero-cta {
+  animation: mgFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.mg-page .mg-hero-metrics {
+  animation: mgFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+/* Animated Gradient Headline */
+.mg-page .mg-gradient-text {
+  background: linear-gradient(120deg, #059669, #10b981, #0ea5e9, #059669) !important;
+  background-size: 220% 220% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: mgShimmer 5s ease infinite;
+}
+
+/* Hero Terminal Entrance + Gentle Float */
+.mg-page .mg-terminal-wrap {
+  animation: mgZoomIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.mg-page .mg-terminal {
+  animation: mgFloat 6s ease-in-out 1s infinite;
+}
+
+.mg-page .mg-terminal:hover {
+  animation-play-state: paused;
+}
+
+/* Live Pulse Dot */
+.mg-page .mg-pulse-dot {
+  animation: mgPulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+}
+
+/* Card Icon Micro-Interaction */
+.mg-page .mg-bento-icon,
+.mg-page .mg-step-num {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.mg-page .mg-bento-card:hover .mg-bento-icon,
+.mg-page .mg-step-card:hover .mg-step-num {
+  transform: scale(1.1) rotate(-4deg) !important;
+}
+
+/* Smooth Stat Cards & Review Cards */
+.mg-page .mg-stat-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+}
+
+.mg-page .mg-stat-card:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(5, 150, 105, 0.3) !important;
+}
+
+/* Primary Button Shine Sweep */
+.mg-page .mg-btn-primary {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.mg-page .mg-btn-primary::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: -120% !important;
+  width: 60% !important;
+  height: 100% !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent) !important;
+  transform: skewX(-20deg) !important;
+  transition: left 0.55s ease !important;
+}
+
+.mg-page .mg-btn-primary:hover::after {
+  left: 140% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-page * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   10. MODERN LIGHT FOOTER V2
+   ========================================================================== */
+.mg-footer-v2 {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+  border-top: 1px solid #e2e8f0 !important;
+  padding: 48px 0 32px !important;
+  color: #0f172a !important;
+}
+
+.mg-ft-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  margin-bottom: 40px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.mg-ft-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.mg-ft-status-text {
+  font-weight: 700;
+  color: #047857;
+}
+
+.mg-ft-sep {
+  color: #cbd5e1;
+}
+
+.mg-ft-status-sub {
+  color: #64748b;
+}
+
+.mg-ft-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-ft-btn {
+  padding: 9px 16px !important;
+  font-size: 13px !important;
+  border-radius: 10px !important;
+}
+
+.mg-ft-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 36px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mg-ft-desc {
+  margin: 14px 0 18px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #475569 !important;
+  max-width: 340px;
+}
+
+.mg-ft-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mg-ft-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.mg-ft-col h4 {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #0f172a !important;
+  margin: 0 0 14px;
+}
+
+.mg-ft-col a {
+  display: block;
+  font-size: 14px;
+  color: #475569 !important;
+  text-decoration: none;
+  padding: 5px 0;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.mg-ft-col a:hover {
+  color: #059669 !important;
+  transform: translateX(4px);
+}
+
+.mg-ft-risk {
+  margin-top: 24px;
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+.mg-ft-risk strong {
+  color: #334155;
+}
+
+.mg-ft-bottom {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.mg-ft-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-ft-meta a {
+  color: #475569 !important;
+  text-decoration: none;
+}
+
+.mg-ft-meta a:hover {
+  color: #059669 !important;
+}
+
+@media (max-width: 900px) {
+  .mg-ft-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .mg-ft-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .mg-ft-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ==========================================================================
+   11. LANDING PAGE — ROOT TOKEN OVERRIDE (kills every remaining dark surface)
+   Component uses CSS vars (--bg-surface, --text-secondary, ...) so we flip
+   them to light values at the root. !important beats the scoped declarations.
+   ========================================================================== */
+.mg-page {
+  --bg-base: #f8fafc !important;
+  --bg-surface: #ffffff !important;
+  --bg-elevated: #f1f5f9 !important;
+  --border-subtle: #e2e8f0 !important;
+  --border-strong: #cbd5e1 !important;
+  --text-primary: #0f172a !important;
+  --text-secondary: #475569 !important;
+  --text-muted: #64748b !important;
+  --accent: #059669 !important;
+  --accent-dim: rgba(5, 150, 105, 0.1) !important;
+  --cyan: #0284c7 !important;
+  --danger: #dc2626 !important;
+  --amber: #d97706 !important;
+}
+
+/* Market Pulse filter tabs: light container, emerald active pill */
+.mg-page .mg-filter-tabs {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  padding: 5px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.mg-page .mg-filter-btn {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 9px !important;
+  font-weight: 600 !important;
+}
+
+.mg-page .mg-filter-btn:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.mg-page .mg-filter-btn.is-active {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28) !important;
+}
+
+/* ==========================================================================
+   12. SYSTEM-WIDE ANGEL ONE LIGHT THEME (Terms, Auth, ALL Admin Pages)
+   Palette: #ffffff white, #f4f6fb soft tint, #3f5bd9 royal indigo, #1d2438 ink
+   ========================================================================== */
+:root,
+.mg-terms-page,
+.mg-auth-page,
+.mg-admin-page,
+.mg-fa-page,
+.mg-bk-page,
+.mg-ai-page,
+.mg-sm-page,
+.mg-obsidian-screen,
+.money-request-screen,
+.user-management-screen,
+.mg-app-header {
+  --bg-base: #f4f6fb !important;
+  --bg-surface: #ffffff !important;
+  --bg-elevated: #f8fafd !important;
+  --border-subtle: #e5e9f2 !important;
+  --border-strong: #cbd5e1 !important;
+  --text-primary: #1d2438 !important;
+  --text-secondary: #5c6478 !important;
+  --text-muted: #64748b !important;
+  --accent: #3f5bd9 !important;
+  --accent-dim: rgba(63, 91, 217, 0.1) !important;
+  --mg-bg: #f4f6fb !important;
+  --mg-accent: #3f5bd9 !important;
+  --mg-accent-soft: rgba(63, 91, 217, 0.1) !important;
+  --mg-text: #1d2438 !important;
+  --mg-text-muted: #5c6478 !important;
+  --mg-border: #e5e9f2 !important;
+}
+
+/* Terms & Conditions + All Obsidian Admin Screens */
+.mg-terms-page,
+.mg-obsidian-screen,
+.money-request-screen,
+.mg-fa-page,
+.mg-admin-page {
+  background: #f4f6fb !important;
+  color: #1d2438 !important;
+}
+
+.mg-terms-page .mg-bg,
+.mg-terms-page .mg-grid,
+.mg-terms-page .mg-glow {
+  display: none !important;
+}
+
+.mg-terms-page h1,
+.mg-terms-page h2,
+.mg-terms-page h3,
+.mg-terms-page h4,
+.mg-terms-page strong,
+.mg-obsidian-screen h1,
+.mg-obsidian-screen h2,
+.mg-obsidian-screen h3,
+.mg-fa-page h1,
+.mg-fa-page h2,
+.mg-fa-page h3,
+.mg-admin-page h1,
+.mg-admin-page h2,
+.mg-admin-page h3,
+.mg-title {
+  color: #1d2438 !important;
+}
+
+.mg-terms-page p,
+.mg-terms-page li,
+.mg-obsidian-screen .mg-subtitle,
+.mg-fa-page .mg-subtitle,
+.mg-admin-page .mg-subtitle {
+  color: #5c6478 !important;
+}
+
+.mg-terms-page .mg-terms-card,
+.mg-terms-page .mg-toc-card,
+.mg-terms-page .mg-section-card,
+.mg-terms-page .mg-callout,
+.mg-terms-page article,
+.mg-terms-page aside,
+.mg-obsidian-screen .mg-card,
+.mg-obsidian-screen .mg-table-card,
+.mg-obsidian-screen .mg-kpi-card,
+.mg-fa-page .mg-card,
+.mg-fa-page .mg-table-card,
+.mg-fa-page .mg-kpi-card,
+.mg-admin-page .mg-card,
+.mg-admin-page .mg-table-card,
+.mg-admin-page .mg-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid #e5e9f2 !important;
+  color: #1d2438 !important;
+  box-shadow: 0 4px 16px rgba(29, 36, 56, 0.04) !important;
+}
+
+.mg-terms-page .mg-eyebrow,
+.mg-obsidian-screen .mg-eyebrow,
+.mg-fa-page .mg-eyebrow,
+.mg-admin-page .mg-eyebrow {
+  color: #3f5bd9 !important;
+}
+
+.mg-terms-page a:not(.mg-btn) {
+  color: #3f5bd9 !important;
+}
+
+/* Primary Buttons Across Auth + Terms + Admin -> Angel One Royal Indigo */
+.mg-terms-page .mg-btn-primary,
+.mg-auth-page .mg-btn-primary,
+.mg-auth-page button[type="submit"],
+.mg-obsidian-screen .mg-btn-primary,
+.mg-fa-page .mg-btn-primary,
+.mg-admin-page .mg-btn-primary,
+.mg-bk-page .mg-btn-primary,
+.mg-ai-page .mg-btn-primary,
+.mg-sm-page .mg-btn-primary {
+  background: #3f5bd9 !important;
+  border-color: #3f5bd9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(63, 91, 217, 0.22) !important;
+}
+
+.mg-terms-page .mg-btn-primary:hover,
+.mg-auth-page .mg-btn-primary:hover,
+.mg-auth-page button[type="submit"]:hover,
+.mg-obsidian-screen .mg-btn-primary:hover,
+.mg-fa-page .mg-btn-primary:hover,
+.mg-admin-page .mg-btn-primary:hover,
+.mg-bk-page .mg-btn-primary:hover,
+.mg-ai-page .mg-btn-primary:hover,
+.mg-sm-page .mg-btn-primary:hover {
+  background: #2f47b8 !important;
+}
+
+/* Shared Home-style Header on Terms & Conditions */
+.ao-shared-header .mg-header-inner {
+  height: 70px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+}
+
+.ao-shared-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.ao-shared-link {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #5c6478 !important;
+  text-decoration: none !important;
+  transition: color 0.18s ease;
+}
+
+.ao-shared-link:hover {
+  color: #3f5bd9 !important;
+}
+
+@media (max-width: 820px) {
+  .ao-shared-nav {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   13. LOGIN & REGISTER — ANGEL ONE LIGHT POLISH
+   ========================================================================== */
+.mg-auth-page {
+  background: #f4f6fb !important;
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-bg,
+.mg-auth-page .mg-grid,
+.mg-auth-page .mg-glow {
+  display: none !important;
+}
+
+.mg-auth-page .mg-auth-aside {
+  background: linear-gradient(165deg, #ffffff 0%, #eef2ff 100%) !important;
+  border-right: 1px solid #e5e9f2 !important;
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-back-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  border: 1px solid #e5e9f2 !important;
+  color: #1d2438 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(29, 36, 56, 0.04) !important;
+}
+
+.mg-auth-page .mg-back-link:hover {
+  border-color: #3f5bd9 !important;
+  color: #3f5bd9 !important;
+}
+
+.mg-auth-page .mg-brand-text {
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-brand-text span {
+  color: #3f5bd9 !important;
+}
+
+.mg-auth-page .mg-pill {
+  background: #ffffff !important;
+  border: 1px solid #dbe4ff !important;
+  color: #3f5bd9 !important;
+  box-shadow: 0 2px 8px rgba(63, 91, 217, 0.06) !important;
+}
+
+.mg-auth-page .mg-aside-title {
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-gradient-text {
+  background: none !important;
+  -webkit-text-fill-color: #3f5bd9 !important;
+  color: #3f5bd9 !important;
+}
+
+.mg-auth-page .mg-aside-sub,
+.mg-auth-page .mg-aside-foot {
+  color: #5c6478 !important;
+}
+
+.mg-auth-page .mg-af-item {
+  background: #ffffff !important;
+  border: 1px solid #e5e9f2 !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 2px 10px rgba(29, 36, 56, 0.03) !important;
+}
+
+.mg-auth-page .mg-af-item strong {
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-af-item span,
+.mg-auth-page .mg-af-item p {
+  color: #5c6478 !important;
+}
+
+.mg-auth-page .mg-af-icon {
+  background: #eef2ff !important;
+  border-color: #dbe4ff !important;
+  color: #3f5bd9 !important;
+}
+
+.mg-auth-page .mg-mini-market {
+  background: #ffffff !important;
+  border: 1px solid #e5e9f2 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(29, 36, 56, 0.05) !important;
+}
+
+.mg-auth-page .mg-mm-row {
+  border-color: #eef2f7 !important;
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-auth-main {
+  background: #f4f6fb !important;
+}
+
+.mg-auth-page .mg-auth-card {
+  background: #ffffff !important;
+  border: 1px solid #e5e9f2 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 20px 50px rgba(29, 36, 56, 0.08) !important;
+}
+
+.mg-auth-page .mg-card-head h1,
+.mg-auth-page .mg-card-head h2 {
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-card-head p {
+  color: #5c6478 !important;
+}
+
+.mg-auth-page .mg-label {
+  color: #1d2438 !important;
+  font-weight: 600 !important;
+}
+
+.mg-auth-page .mg-input {
+  background: #f8fafd !important;
+  border: 1.5px solid #d0d7e6 !important;
+  border-radius: 10px !important;
+  color: #1d2438 !important;
+}
+
+.mg-auth-page .mg-input:focus {
+  background: #ffffff !important;
+  border-color: #3f5bd9 !important;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.14) !important;
+}
+
+.mg-auth-page .mg-input-icon,
+.mg-auth-page .mg-eye-btn {
+  color: #64748b !important;
+}
+
+.mg-auth-page .mg-eye-btn:hover {
+  color: #3f5bd9 !important;
+}
+
+.mg-auth-page .mg-check {
+  color: #5c6478 !important;
+}
+
+.mg-auth-page .mg-check-box {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+.mg-auth-page .mg-submit-btn {
+  background: #3f5bd9 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 20px rgba(63, 91, 217, 0.25) !important;
+  transition: transform 0.18s ease, background 0.18s ease !important;
+}
+
+.mg-auth-page .mg-submit-btn:hover:not(:disabled) {
+  background: #2f47b8 !important;
+  transform: translateY(-1px) !important;
+}
+
+.mg-auth-page .mg-link-sm,
+.mg-auth-page .mg-accent-link {
+  color: #3f5bd9 !important;
+  font-weight: 600 !important;
+}
+
+.mg-auth-page .mg-card-footer {
+  border-top: 1px solid #e5e9f2 !important;
+  color: #5c6478 !important;
+}
+
+/* ==========================================================================
+   14. AUTH PAGES — FIXED 100vh NO-SCROLL ON DESKTOP + RESPONSIVE EVERYWHERE
+   ========================================================================== */
+@media (min-width: 961px) {
+  .mg-auth-page {
+    height: 100vh !important;
+    min-height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  .mg-auth-page .mg-auth-shell {
+    height: 100vh !important;
+    min-height: 100vh !important;
+  }
+
+  .mg-auth-page .mg-auth-aside {
+    height: 100vh !important;
+    padding: 24px 36px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+  }
+
+  .mg-auth-page .mg-aside-title {
+    font-size: 30px !important;
+    margin: 10px 0 8px !important;
+  }
+
+  .mg-auth-page .mg-aside-sub {
+    font-size: 14px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .mg-auth-page .mg-aside-features {
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .mg-auth-page .mg-af-item {
+    padding: 9px 12px !important;
+  }
+
+  .mg-auth-page .mg-mini-market {
+    padding: 10px 14px !important;
+  }
+
+  .mg-auth-page .mg-auth-main {
+    height: 100vh !important;
+    padding: 20px 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+  }
+
+  .mg-auth-page .mg-auth-card {
+    padding: 28px 32px !important;
+    max-width: 440px !important;
+    width: 100% !important;
+  }
+
+  .mg-auth-page .mg-card-head {
+    margin-bottom: 18px !important;
+  }
+
+  .mg-auth-page .mg-form {
+    gap: 12px !important;
+  }
+}
+
+/* Global Responsive Safety Across All Pages (Tablet & Mobile) */
+@media (max-width: 960px) {
+  .mg-auth-page {
+    min-height: 100vh !important;
+    height: auto !important;
+    overflow-y: auto !important;
+  }
+
+  .mg-auth-page .mg-auth-shell {
+    grid-template-columns: 1fr !important;
+  }
+
+  .mg-auth-page .mg-auth-aside {
+    display: none !important;
+  }
+
+  .mg-auth-page .mg-auth-main {
+    min-height: 100vh !important;
+    padding: 24px 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .mg-auth-page .mg-auth-card {
+    width: 100% !important;
+    max-width: 460px !important;
+    padding: 24px 20px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  html,
+  body,
+  #app {
+    overflow-x: hidden !important;
+  }
+
+  .mg-kpi-grid,
+  .mg-users-grid,
+  .mg-sm-page .mg-indices-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .mg-page-head,
+  .mg-fa-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+
+  .mg-table-wrap,
+  .table-responsive,
+  .users-table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+/* ==========================================================================
+   15. ANGEL ONE STYLE CENTERED FLOATING LOGIN CARD (100vh Fixed, Zero Scroll)
+   ========================================================================== */
+.ao-login-page {
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(800px 420px at 15% 15%, rgba(63, 91, 217, 0.12), transparent 60%),
+    radial-gradient(700px 420px at 88% 85%, rgba(5, 150, 105, 0.08), transparent 60%),
+    #f4f6fb;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.ao-login-card {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid #e5e9f2;
+  box-shadow: 0 24px 64px rgba(29, 36, 56, 0.12);
+}
+
+.ao-login-left {
+  background: linear-gradient(155deg, #3f5bd9 0%, #243999 100%);
+  color: #ffffff;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.ao-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #ffffff !important;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.ao-login-brand strong {
+  color: #a5f3fc;
+}
+
+.ao-login-logo {
+  height: 56px;
+  width: auto;
+  object-fit: contain;
+}
+
+.ao-login-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 18px;
+}
+
+.ao-login-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.ao-login-heading {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0 0 12px;
+  color: #ffffff !important;
+}
+
+.ao-login-sub {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82) !important;
+  margin: 0 0 24px;
+}
+
+.ao-login-points {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ao-login-point {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ao-login-point i {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #a5f3fc;
+  flex-shrink: 0;
+}
+
+.ao-login-left-foot {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ao-login-right {
+  padding: 44px 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.ao-login-head {
+  margin-bottom: 26px;
+}
+
+.ao-login-head h2 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1d2438 !important;
+  margin: 0 0 6px;
+}
+
+.ao-login-head p {
+  font-size: 14px;
+  color: #5c6478 !important;
+  margin: 0;
+}
+
+.ao-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ao-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d2438;
+  margin-bottom: 7px;
+}
+
+.ao-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+}
+
+.ao-label-row label {
+  margin: 0;
+}
+
+.ao-forgot {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3f5bd9;
+  text-decoration: none;
+}
+
+.ao-forgot:hover {
+  text-decoration: underline;
+}
+
+.ao-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ao-input-box .ao-ico {
+  position: absolute;
+  left: 14px;
+  color: #8a94a6;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.ao-input-box input {
+  width: 100%;
+  height: 46px;
+  padding: 0 42px 0 40px;
+  border-radius: 10px;
+  border: 1.5px solid #d0d7e6;
+  background: #f8fafd;
+  font-size: 14.5px;
+  color: #1d2438;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.ao-input-box input:focus {
+  background: #ffffff;
+  border-color: #3f5bd9;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.14);
+}
+
+.ao-eye {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.ao-eye:hover {
+  color: #3f5bd9;
+}
+
+.ao-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #5c6478;
+  cursor: pointer;
+}
+
+.ao-remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: #3f5bd9;
+}
+
+.ao-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ao-submit {
+  height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: #3f5bd9;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(63, 91, 217, 0.28);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.ao-submit:hover:not(:disabled) {
+  background: #2f47b8;
+  transform: translateY(-1px);
+}
+
+.ao-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.ao-login-foot {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e9f2;
+  text-align: center;
+  font-size: 13.5px;
+  color: #5c6478;
+}
+
+.ao-login-foot a {
+  color: #3f5bd9;
+  font-weight: 700;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.ao-login-foot a:hover {
+  text-decoration: underline;
+}
+
+.ao-mobile-brand {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-bottom: 18px;
+}
+
+.ao-mobile-logo {
+  height: 58px;
+  width: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 820px) {
+  .ao-login-page {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .ao-login-card {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+  }
+  .ao-login-left {
+    display: none;
+  }
+  .ao-mobile-brand {
+    display: flex;
+  }
+  .ao-login-right {
+    padding: 28px 24px 32px;
+  }
+}
+
+/* Register 2-column compact row inside centered card */
+.ao-reg-card {
+  max-width: 980px;
+}
+
+.ao-reg-right {
+  padding: 34px 38px;
+}
+
+.ao-reg-form {
+  gap: 14px;
+}
+
+.ao-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .ao-field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+

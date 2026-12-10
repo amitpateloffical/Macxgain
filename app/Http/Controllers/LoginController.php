@@ -43,13 +43,25 @@ class LoginController extends Controller
         if (!$user) {
             return response()->json(['error' => 'Invalid credentials'], 401);
         }
-        
-        if ($request->password != $user->password) {
+
+        // Support both hashed passwords (new) and legacy plain-text rows
+        $storedPassword = (string) $user->password;
+        $isHashed = str_starts_with($storedPassword, '$2y$');
+        $passwordOk = $isHashed
+            ? Hash::check((string) $request->password, $storedPassword)
+            : hash_equals($storedPassword, (string) $request->password);
+
+        if (!$passwordOk) {
             return response()->json(['error' => 'Invalid credentials'], 401);
         }
-        
+
         if ($user->status === 'I') {
             return response()->json(['error' => 'User is inactive'], 403); // 403 Forbidden or another code you prefer
+        }
+
+        // Upgrade a legacy plain-text password to a bcrypt hash on successful login
+        if (!$isHashed) {
+            $user->password = Hash::make((string) $request->password);
         }
         
         $token = $user->createToken('auth_token')->plainTextToken;

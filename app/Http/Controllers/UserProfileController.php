@@ -40,6 +40,8 @@ class UserProfileController extends Controller
                     'aadhar_front_image'=>$user->aadhar_front_image,
                     'aadhar_back_image'=>$user->aadhar_back_image,
                     'pan_card_image'=>$user->pan_card_image,
+                    'kyc_status'=>$user->kyc_status ?? 'not_submitted',
+                    'kyc_reject_reason'=>$user->kyc_reject_reason,
                 ]
             ]);
         }
@@ -121,21 +123,122 @@ class UserProfileController extends Controller
         $user->pan_card_image = $path;
     }
 
+    // If any KYC document was uploaded, mark KYC as pending admin approval
+    if (
+        $request->hasFile('aadhar_front_image') ||
+        $request->hasFile('aadhar_back_image') ||
+        $request->hasFile('pan_card_image')
+    ) {
+        $user->kyc_status = 'pending';
+        $user->kyc_reject_reason = null;
+        $user->kyc_verified_at = null;
+        $user->kyc_verified_by = null;
+    }
+
     $user->save();
 
     return response()->json(['message' => 'Profile updated successfully', 'data' => $user]);
 }
 
 
+    public function sendRegisterOtp(Request $request)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'email' => 'required|email',
+                'phone' => 'required|string|max:20',
+                'password' => 'required|string|min:6',
+            ]);
+
+            $email = strtolower(trim($request->email));
+
+            if (User::where('email', $email)->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email already registered. Please use a different email.',
+                    'error_type' => 'email_exists',
+                ], 422);
+            }
+
+            if (User::where('phone', $request->phone)->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Mobile number already registered. Please use a different mobile number.',
+                    'error_type' => 'phone_exists',
+                ], 422);
+            }
+
+            // Per-email 2-minute rate limit for registration OTP
+            $cooldownSeconds = 120;
+            $cooldownKey = 'register_otp_cooldown:' . sha1($email);
+            $cooldownUntil = \Illuminate\Support\Facades\Cache::get($cooldownKey);
+            if ($cooldownUntil && $cooldownUntil > time()) {
+                $retryAfter = (int) ($cooldownUntil - time());
+                return response()->json([
+                    'success' => false,
+                    'message' => "Please wait {$retryAfter} seconds before requesting a new OTP.",
+                    'error_type' => 'cooldown',
+                    'retry_after' => $retryAfter,
+                ], 429);
+            }
+            \Illuminate\Support\Facades\Cache::put(
+                $cooldownKey,
+                time() + $cooldownSeconds,
+                now()->addSeconds($cooldownSeconds)
+            );
+
+            $otp = (string) random_int(100000, 999999);
+            $cacheKey = 'register_otp:' . sha1($email);
+
+            \Illuminate\Support\Facades\Cache::put($cacheKey, [
+                'otp' => $otp,
+                'attempts' => 0,
+            ], now()->addMinutes(10));
+
+            $name = $request->name;
+            \Illuminate\Support\Facades\Mail::send(
+                ['html' => 'emails.register-otp', 'text' => 'emails.register-otp-text'],
+                ['name' => $name, 'otp' => $otp],
+                function ($message) use ($email, $name) {
+                    $message->from(config('mail.from.address'), 'Good Trade')
+                        ->to($email, $name)
+                        ->subject('Good Trade - Verify your email address');
+                }
+            );
+
+            \Log::info('Registration OTP sent', ['email' => $email]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'OTP sent to your email address. Please check your inbox.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please fill all required fields properly.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Send OTP error', ['message' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to send OTP email. Please try again.',
+            ], 500);
+        }
+    }
+
     public function register(Request $request)
     {
         try {
             \Log::info('Registration attempt', ['email' => $request->email, 'phone' => $request->phone]);
-            
+
+            $email = strtolower(trim((string) $request->email));
+
             // Check for existing email first
-            $existingEmail = User::where('email', $request->email)->first();
+            $existingEmail = User::where('email', $email)->first();
             if ($existingEmail) {
-                \Log::info('Email already exists', ['email' => $request->email]);
+                \Log::info('Email already exists', ['email' => $email]);
                 return response()->json([
                     'success' => false,
                     'message' => 'Email already registered. Please use a different email.',
@@ -154,30 +257,43 @@ class UserProfileController extends Controller
                 ], 422);
             }
 
-            // Validate the request
+            // Validate the request (including 6-digit email OTP)
             $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email',
                 'phone' => 'required|string|max:20',
-                'password' => 'required|string|min:6'
+                'password' => 'required|string|min:6',
+                'otp' => 'required|digits:6',
             ]);
 
-            \Log::info('Creating new user');
+            $cacheKey = 'register_otp:' . sha1($email);
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+            if (!$cached || !hash_equals((string) $cached['otp'], (string) $request->otp)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid or expired OTP. Please check your email or resend OTP.',
+                    'error_type' => 'invalid_otp',
+                ], 422);
+            }
+
+            \Illuminate\Support\Facades\Cache::forget($cacheKey);
+
+            \Log::info('Creating new user after OTP verification');
             $user = new User();
             $user->name = $request->name;
-            $user->email = $request->email;
+            $user->email = $email;
             $user->mobile_code = '91';
             $user->status = 'I';
             $user->phone = $request->phone;
-            $user->password = $request->password;
-            $user->is_admin = false;
+            $user->password = Hash::make((string) $request->password);
             $user->save();
             
-            \Log::info('User created successfully', ['user_id' => $user->id]);
+            \Log::info('User registration request submitted successfully', ['user_id' => $user->id]);
             
             return response()->json([
                 'success' => true,
-                'message' => 'Account created successfully',
+                'message' => 'Email verified! Your registration request has been sent for admin approval.',
                 'data' => $user
             ], 201);
             

@@ -1,5 +1,5 @@
 <template>
-  <div class="money-request-screen mg-obsidian-screen">
+  <div class="money-request-screen mg-obsidian-screen" :class="{ 'gt-user-mobile-page': !isAdmin }">
     <!-- Header Section -->
     <div class="mg-page-head">
       <div>
@@ -117,7 +117,7 @@
         <p>New wallet deposit requests will appear here automatically.</p>
       </div>
 
-      <div v-else class="mg-table-wrap">
+      <div v-else-if="isAdmin" class="mg-table-wrap">
         <b-table
           :items="fetchRequests"
           :fields="tableFields"
@@ -177,6 +177,47 @@
         </b-table>
       </div>
 
+      <!-- User Mobile App Ledger: card list instead of desktop table -->
+      <div v-else class="gt-m-list">
+        <div
+          v-for="item in fetchRequests"
+          :key="item.id"
+          class="gt-m-card"
+          :class="'is-' + item.status"
+        >
+          <div class="gt-m-card-top">
+            <div class="gt-m-main">
+              <span class="gt-m-amount">₹{{ Number(item.amount).toLocaleString('en-IN') }}</span>
+              <span class="gt-m-date">
+                <i class="fas fa-clock"></i> {{ formatDateLabel(item.created_at) }}
+              </span>
+            </div>
+            <span class="mg-status-pill" :class="'is-' + item.status">
+              <span class="mg-status-dot"></span>
+              {{ item.status }}
+            </span>
+          </div>
+
+          <div v-if="item.status === 'rejected' && item.reject_reason" class="gt-m-reason">
+            <i class="fas fa-circle-exclamation"></i> {{ item.reject_reason }}
+          </div>
+
+          <div class="gt-m-actions">
+            <button type="button" class="gt-m-btn is-ghost" @click="showImage(item.image_path)">
+              <i class="fas fa-receipt"></i> Receipt
+            </button>
+            <template v-if="item.status === 'pending' && item.request_by === currentUserId">
+              <button type="button" class="gt-m-btn is-blue" @click="openRequestModal(item.id)">
+                <i class="fas fa-pen"></i> Edit
+              </button>
+              <button type="button" class="gt-m-btn is-red" @click="deleteRequest(item.id)">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+
         <div
           v-if="modalLoading"
           class="d-flex justify-content-center align-items-center"
@@ -185,7 +226,7 @@
           <i class="fas fa-spinner fa-spin fa-3x"></i>
         </div>
 
-        <div class="mx-2 mb-2">
+        <div v-if="isAdmin" class="mx-2 mb-2">
           <b-row class="align-items-center">
             <b-col cols="12" md="4">
               <div class="d-flex align-items-center" v-if="!modalLoading">
@@ -232,6 +273,30 @@
             </b-col>
           </b-row>
         </div>
+
+        <!-- User Mobile App Pagination (10 per page, Prev / Next) -->
+        <div v-else-if="!modalLoading && totalrows > 0" class="gt-m-pager">
+          <button
+            type="button"
+            class="gt-m-page-btn"
+            :disabled="currentPage <= 1"
+            @click="currentPage > 1 && (currentPage = currentPage - 1)"
+          >
+            <i class="fas fa-chevron-left"></i> Prev
+          </button>
+          <div class="gt-m-page-info">
+            <span class="gt-m-page-num">Page {{ currentPage }} / {{ Math.max(1, Math.ceil(totalrows / perPage)) }}</span>
+            <span class="gt-m-page-sub">{{ rangeStart }}–{{ rangeEnd }} of {{ totalrows }}</span>
+          </div>
+          <button
+            type="button"
+            class="gt-m-page-btn is-next"
+            :disabled="currentPage >= Math.ceil(totalrows / perPage)"
+            @click="currentPage < Math.ceil(totalrows / perPage) && (currentPage = currentPage + 1)"
+          >
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
       </div>
       <!-- Professional Money Request Modal -->
       <b-modal
@@ -244,7 +309,7 @@
         header-class="modern-modal-header"
         body-class="modern-modal-body"
       >
-        <template #modal-header="{ close }">
+        <template #header>
           <div class="modal-header-content">
             <div class="modal-icon">
               <i class="fas fa-credit-card"></i>
@@ -253,7 +318,7 @@
               <h4 class="modal-title">{{ isEdit ? 'Edit Money Request' : 'Create Money Request' }}</h4>
               <p class="modal-subtitle">{{ isEdit ? 'Update your money request details' : 'Add funds to your account' }}</p>
             </div>
-            <button type="button" class="modal-close-btn" @click="close()">
+            <button type="button" class="modal-close-btn" @click="showRequestModal = false">
               <i class="fas fa-times"></i>
             </button>
           </div>
@@ -410,6 +475,18 @@
               </div>
               <div class="input-help">
                 Enter the exact amount you paid
+              </div>
+              <div class="gt-quick-amounts">
+                <button
+                  v-for="preset in [1000, 5000, 10000, 25000]"
+                  :key="preset"
+                  type="button"
+                  class="gt-amt-chip"
+                  :class="{ active: Number(requestData.amount) === preset }"
+                  @click="requestData.amount = preset; removeError('amount')"
+                >
+                  ₹{{ preset.toLocaleString('en-IN') }}
+                </button>
               </div>
               <div v-if="hasErrors('amount')" class="error-text">
                 <i class="fas fa-exclamation-circle"></i>
@@ -1038,6 +1115,10 @@ export default {
           });
       }
     },
+    formatDateLabel(value) {
+      return formatHumanDate(value);
+    },
+
     showImage(imagePath) {
       this.imagePreviewUrl = `/storage/${imagePath}`;
       this.showImageModal = true;
@@ -1128,8 +1209,8 @@ export default {
 /* ===== Obsidian Institutional Overrides ===== */
 .mg-obsidian-screen {
   min-height: 100vh;
-  background: #06080d !important;
-  color: #f8fafc;
+  background: #f4f6fb !important;
+  color: #1d2438;
   font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   padding: 28px 32px 64px !important;
 }
@@ -1147,7 +1228,7 @@ export default {
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #00e599;
+  color: #059669;
   margin-bottom: 6px;
 }
 
@@ -1156,12 +1237,12 @@ export default {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
   font-size: 14.5px;
-  color: #94a3b8;
+  color: #64748b;
   margin: 0;
 }
 
@@ -1198,9 +1279,9 @@ export default {
   gap: 7px;
   padding: 10px 16px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1208,8 +1289,8 @@ export default {
 }
 
 .mg-btn-refresh:hover:not(:disabled) {
-  border-color: #00e599;
-  color: #00e599;
+  border-color: #059669;
+  color: #059669;
   background: rgba(0, 229, 153, 0.08);
 }
 
@@ -1221,7 +1302,7 @@ export default {
   border-radius: 12px;
   background: rgba(0, 229, 153, 0.1);
   border: 1px solid rgba(0, 229, 153, 0.3);
-  color: #00e599;
+  color: #059669;
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 20px;
@@ -1235,15 +1316,15 @@ export default {
 }
 
 .mg-kpi-card {
-  background: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 14px;
   padding: 20px 22px;
 }
 
 .mg-kpi-card.is-accent {
   border-color: rgba(0, 229, 153, 0.32);
-  background: linear-gradient(180deg, rgba(0, 229, 153, 0.07) 0%, #0c1018 100%);
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.07) 0%, #ffffff 100%);
 }
 
 .mg-kpi-top {
@@ -1256,7 +1337,7 @@ export default {
 .mg-kpi-label {
   font-size: 13px;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .mg-kpi-icon {
@@ -1268,15 +1349,15 @@ export default {
   justify-content: center;
 }
 
-.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
-.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
-.mg-kpi-icon.is-emerald-bg { background: rgba(0, 229, 153, 0.14); color: #00e599; }
-.mg-kpi-icon.is-rose-bg { background: rgba(244, 63, 94, 0.14); color: #fb7185; }
+.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: #0284c7; }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+.mg-kpi-icon.is-emerald-bg { background: rgba(0, 229, 153, 0.14); color: #059669; }
+.mg-kpi-icon.is-rose-bg { background: rgba(244, 63, 94, 0.14); color: #e11d48; }
 
 .mg-mini-refresh {
   background: transparent;
   border: none;
-  color: #00e599;
+  color: #059669;
   cursor: pointer;
   padding: 4px;
 }
@@ -1285,14 +1366,14 @@ export default {
   font-family: "JetBrains Mono", monospace;
   font-size: 28px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   line-height: 1.15;
   margin-bottom: 4px;
 }
 
-.mg-kpi-val.is-emerald { color: #00e599; }
-.mg-kpi-val.is-amber-txt { color: #fbbf24; }
-.mg-kpi-val.is-rose { color: #fb7185; }
+.mg-kpi-val.is-emerald { color: #059669; }
+.mg-kpi-val.is-amber-txt { color: #b45309; }
+.mg-kpi-val.is-rose { color: #e11d48; }
 
 .mg-kpi-hint {
   font-size: 12px;
@@ -1300,8 +1381,8 @@ export default {
 }
 
 .mg-table-shell {
-  background: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
   overflow: hidden;
   padding-bottom: 12px;
@@ -1309,7 +1390,7 @@ export default {
 
 .mg-table-head {
   padding: 18px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1318,7 +1399,7 @@ export default {
 .mg-table-head h3 {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
@@ -1330,7 +1411,7 @@ export default {
 .mg-state-box {
   padding: 56px 24px;
   text-align: center;
-  color: #94a3b8;
+  color: #64748b;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1338,7 +1419,7 @@ export default {
 }
 
 .mg-state-box h4 {
-  color: #ffffff;
+  color: #1d2438;
   margin: 4px 0 0;
   font-size: 17px;
 }
@@ -1352,8 +1433,8 @@ export default {
 .mg-spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid rgba(255, 255, 255, 0.12);
-  border-top-color: #00e599;
+  border: 2.5px solid rgba(15, 23, 42, 0.08);
+  border-top-color: #059669;
   border-radius: 50%;
   animation: mgSpin 0.8s linear infinite;
 }
@@ -1369,39 +1450,39 @@ export default {
 .mg-table-wrap :deep(table) {
   width: 100%;
   margin: 0;
-  color: #e2e8f0;
+  color: #1d2438;
   background: transparent;
 }
 
 .mg-table-wrap :deep(thead th) {
-  background: rgba(0, 0, 0, 0.3) !important;
+  background: #ffffff !important;
   color: #64748b !important;
   font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 14px 20px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-top: none !important;
 }
 
 .mg-table-wrap :deep(tbody td) {
   background: transparent !important;
-  color: #e2e8f0 !important;
+  color: #1d2438 !important;
   padding: 15px 20px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   vertical-align: middle;
   font-size: 14px;
 }
 
 .mg-table-wrap :deep(tbody tr:hover td) {
-  background: rgba(255, 255, 255, 0.025) !important;
+  background: #ffffff !important;
 }
 
 .mg-amount-cell {
   font-family: "JetBrains Mono", monospace;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-status-pill {
@@ -1422,9 +1503,9 @@ export default {
   background: currentColor;
 }
 
-.mg-status-pill.is-pending { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
-.mg-status-pill.is-approved { background: rgba(0, 229, 153, 0.14); color: #00e599; }
-.mg-status-pill.is-rejected { background: rgba(244, 63, 94, 0.14); color: #fb7185; }
+.mg-status-pill.is-pending { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+.mg-status-pill.is-approved { background: rgba(0, 229, 153, 0.14); color: #059669; }
+.mg-status-pill.is-rejected { background: rgba(244, 63, 94, 0.14); color: #e11d48; }
 
 .mg-reject-reason {
   font-size: 12px;
@@ -1435,7 +1516,7 @@ export default {
 .mg-receipt-btn {
   background: rgba(56, 189, 248, 0.1);
   border: 1px solid rgba(56, 189, 248, 0.28);
-  color: #38bdf8;
+  color: #0284c7;
   font-size: 12.5px;
   font-weight: 600;
   padding: 5px 12px;
@@ -1466,19 +1547,19 @@ export default {
   transition: all 0.2s ease;
 }
 
-.mg-act-approve { background: #00e599; color: #03150e; }
+.mg-act-approve { background: #059669; color: #03150e; }
 .mg-act-approve:hover { background: #1ff0a8; }
 
 .mg-act-reject {
   background: rgba(244, 63, 94, 0.12);
-  color: #fb7185;
+  color: #e11d48;
   border-color: rgba(244, 63, 94, 0.3);
 }
 .mg-act-reject:hover { background: #f43f5e; color: #ffffff; }
 
 .mg-act-edit {
   background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  color: #0284c7;
   border-color: rgba(56, 189, 248, 0.3);
 }
 
@@ -1488,34 +1569,34 @@ export default {
 
 /* Obsidian Pagination & v-select polish */
 .mg-table-shell :deep(.showing_pagination_result) {
-  color: #94a3b8 !important;
+  color: #64748b !important;
   font-size: 13px;
 }
 
 .mg-table-shell :deep(.vs__dropdown-toggle) {
-  background: #080b12 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 8px !important;
   min-width: 72px;
 }
 
 .mg-table-shell :deep(.vs__selected),
 .mg-table-shell :deep(.vs__open-indicator) {
-  color: #ffffff !important;
+  color: #1d2438 !important;
   fill: #94a3b8 !important;
 }
 
 .mg-table-shell :deep(.page-link) {
-  background: #080b12 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #cbd5e1 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #1d2438 !important;
   border-radius: 8px !important;
   margin: 0 3px;
 }
 
 .mg-table-shell :deep(.page-item.active .page-link) {
   background: #00e599 !important;
-  border-color: #00e599 !important;
+  border-color: #059669 !important;
   color: #03150e !important;
   font-weight: 700;
 }
@@ -1536,8 +1617,8 @@ export default {
 .mg-modal-card {
   width: 100%;
   max-width: 540px;
-  background: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
   overflow: hidden;
@@ -1545,7 +1626,7 @@ export default {
 
 .mg-modal-head {
   padding: 18px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1564,7 +1645,7 @@ export default {
   border-radius: 10px;
   background: rgba(0, 229, 153, 0.12);
   border: 1px solid rgba(0, 229, 153, 0.28);
-  color: #00e599;
+  color: #059669;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1574,26 +1655,26 @@ export default {
 .mg-modal-badge.is-rose {
   background: rgba(244, 63, 94, 0.12);
   border-color: rgba(244, 63, 94, 0.3);
-  color: #fb7185;
+  color: #e11d48;
 }
 
 .mg-modal-head h3 {
   font-size: 16.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0 0 2px;
 }
 
 .mg-modal-head p {
   font-size: 12.5px;
-  color: #94a3b8;
+  color: #64748b;
   margin: 0;
 }
 
 .mg-modal-close {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #64748b;
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -1603,15 +1684,15 @@ export default {
 }
 
 .mg-modal-close:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  color: #1d2438;
+  background: #ffffff;
 }
 
 .mg-receipt-stage {
   position: relative;
   min-height: 280px;
   max-height: 62vh;
-  background: #06080d;
+  background: #f4f6fb;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1625,7 +1706,7 @@ export default {
   max-width: 100%;
   max-height: 56vh;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
   object-fit: contain;
 }
@@ -1651,7 +1732,7 @@ export default {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: #1d2438;
   margin-bottom: 8px;
 }
 
@@ -1659,9 +1740,9 @@ export default {
   width: 100%;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #06080d;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: #f4f6fb;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #1d2438;
   font-size: 14px;
   font-family: inherit;
   outline: none;
@@ -1675,27 +1756,27 @@ export default {
 
 .mg-modal-foot {
   padding: 15px 22px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.22);
+  background: #ffffff;
 }
 
 .mg-btn-ghost-modal {
   padding: 9px 16px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .mg-btn-ghost-modal:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 .mg-btn-danger-modal {
@@ -1703,7 +1784,7 @@ export default {
   border-radius: 9px;
   background: #f43f5e;
   border: none;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
@@ -1722,8 +1803,8 @@ export default {
 
 /* Main Container */
 .money-request-screen {
-  background-color: #0d0d1a;
-  color: white;
+  background-color: #ffffff;
+  color: #1d2438;
   min-height: 100vh;
   padding: 20px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1736,16 +1817,16 @@ export default {
   align-items: center;
   margin-bottom: 30px;
   padding: 20px;
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(0, 255, 128, 0.05);
+  box-shadow: 0 4px 10px rgba(63, 91, 217, 0.05);
 }
 
 .header-content h1.page-title {
   font-size: 28px;
   font-weight: bold;
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 8px 0;
 }
 
@@ -1773,12 +1854,12 @@ export default {
 }
 
 .btn-primary {
-  background: linear-gradient(145deg, #00ff80, #00cc66);
+  background: linear-gradient(145deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
 }
 
 .btn-primary:hover {
-  background: linear-gradient(145deg, #00cc66, #00ff80);
+  background: linear-gradient(145deg, #00cc66, #3f5bd9);
   transform: translateY(-2px);
 }
 
@@ -1789,21 +1870,21 @@ export default {
 }
 
 .btn-secondary {
-  background: rgba(0, 255, 128, 0.1);
-  color: #00ff80;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: rgba(63, 91, 217, 0.1);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .btn-secondary:hover {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  border-color: #059669;
 }
 
 /* Success Message */
 .success-alert {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.3);
+  color: #059669;
   padding: 16px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -1822,19 +1903,19 @@ export default {
 }
 
 .stat-card {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
   padding: 24px;
   text-align: center;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 10px rgba(0, 255, 128, 0.05);
+  box-shadow: 0 4px 10px rgba(63, 91, 217, 0.05);
 }
 
 .stat-card:hover {
-  border-color: #00ff80;
+  border-color: #059669;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 255, 128, 0.1);
+  box-shadow: 0 6px 16px rgba(63, 91, 217, 0.1);
 }
 
 .stat-icon {
@@ -1845,7 +1926,7 @@ export default {
 .stat-number {
   font-size: 32px;
   font-weight: bold;
-  color: #00ff80;
+  color: #059669;
   margin-bottom: 8px;
 }
 
@@ -1858,36 +1939,36 @@ export default {
 
 /* Filter Section */
 .filterBox {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 30px;
-  box-shadow: 0 4px 10px rgba(0, 255, 128, 0.05);
+  box-shadow: 0 4px 10px rgba(63, 91, 217, 0.05);
 }
 
 .filterBox .form-group label {
-  color: #00ff80;
+  color: #059669;
   font-weight: 600;
   margin-bottom: 8px;
 }
 
 .filterBox .form-control {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 8px;
-  color: white;
+  color: #1d2438;
   padding: 12px;
 }
 
 .filterBox .form-control:focus {
-  border-color: #00ff80;
-  box-shadow: 0 0 0 0.2rem rgba(0, 255, 128, 0.25);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 0.2rem rgba(63, 91, 217, 0.25);
+  background: #ffffff;
 }
 
 .filterBox .btn {
-  background: linear-gradient(145deg, #00ff80, #00cc66);
+  background: linear-gradient(145deg, #3f5bd9, #00cc66);
   border: none;
   color: #0d0d1a;
   font-weight: 600;
@@ -1897,17 +1978,17 @@ export default {
 }
 
 .filterBox .btn:hover {
-  background: linear-gradient(145deg, #00cc66, #00ff80);
+  background: linear-gradient(145deg, #00cc66, #3f5bd9);
   transform: translateY(-2px);
 }
 
 /* Requests Container */
 .requests-container {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 4px 10px rgba(0, 255, 128, 0.05);
+  box-shadow: 0 4px 10px rgba(63, 91, 217, 0.05);
 }
 
 .table-header {
@@ -1916,20 +1997,20 @@ export default {
   align-items: center;
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
+  border-bottom: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .table-header h3 {
-  color: #00ff80;
+  color: #059669;
   margin: 0;
   font-size: 20px;
   font-weight: 600;
 }
 
 .btn-refresh {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.3);
+  color: #059669;
   padding: 8px 16px;
   border-radius: 6px;
   cursor: pointer;
@@ -1940,8 +2021,8 @@ export default {
 }
 
 .btn-refresh:hover {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  border-color: #059669;
 }
 
 .btn-refresh:disabled {
@@ -1957,7 +2038,7 @@ export default {
 }
 
 .loading-spinner {
-  border: 3px solid rgba(0, 255, 128, 0.2);
+  border: 3px solid rgba(63, 91, 217, 0.2);
   border-top: 3px solid #00ff80;
   border-radius: 50%;
   width: 40px;
@@ -1984,7 +2065,7 @@ export default {
 }
 
 .no-data h3 {
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 8px 0;
   font-size: 20px;
 }
@@ -1997,28 +2078,28 @@ export default {
 /* Table Styling */
 .requests-table {
   background: transparent;
-  color: white;
+  color: #1d2438;
 }
 
 .requests-table .table {
   background: transparent !important;
-  color: white !important;
+  color: #1d2438 !important;
 }
 
 .requests-table .table th {
-  background: rgba(0, 255, 128, 0.1) !important;
-  border-color: rgba(0, 255, 128, 0.2) !important;
-  color: #00ff80 !important;
+  background: rgba(63, 91, 217, 0.1) !important;
+  border-color: rgba(63, 91, 217, 0.2) !important;
+  color: #059669 !important;
   font-weight: 600;
   padding: 16px 12px;
 }
 
 .requests-table .table td {
   background: transparent !important;
-  border-color: rgba(0, 255, 128, 0.1) !important;
+  border-color: rgba(63, 91, 217, 0.1) !important;
   padding: 16px 12px;
   vertical-align: middle;
-  color: white !important;
+  color: #1d2438 !important;
 }
 
 .requests-table .table tbody tr {
@@ -2026,12 +2107,12 @@ export default {
 }
 
 .requests-table .table tbody tr:hover {
-  background: rgba(0, 255, 128, 0.05) !important;
+  background: rgba(63, 91, 217, 0.05) !important;
 }
 
 /* Override Bootstrap striped table styling */
 .dark-table .table-striped tbody tr:nth-of-type(odd) {
-  background: rgba(0, 255, 128, 0.02) !important;
+  background: rgba(63, 91, 217, 0.02) !important;
 }
 
 .dark-table .table-striped tbody tr:nth-of-type(even) {
@@ -2042,7 +2123,7 @@ export default {
 .dark-table .table tbody tr td,
 .dark-table .table thead tr th {
   background-color: transparent !important;
-  color: white !important;
+  color: #1d2438 !important;
 }
 
 /* Badge Styling */
@@ -2054,9 +2135,9 @@ export default {
 }
 
 .badge-success {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .badge-danger {
@@ -2083,18 +2164,18 @@ export default {
 }
 
 .btn-success {
-  background: linear-gradient(145deg, #00ff80, #00cc66);
+  background: linear-gradient(145deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
 }
 
 .btn-success:hover {
-  background: linear-gradient(145deg, #00cc66, #00ff80);
+  background: linear-gradient(145deg, #00cc66, #3f5bd9);
   transform: translateY(-1px);
 }
 
 .btn-danger {
   background: linear-gradient(145deg, #ff3b30, #cc2e25);
-  color: white;
+  color: #1d2438;
 }
 
 .btn-danger:hover {
@@ -2104,7 +2185,7 @@ export default {
 
 .btn-primary {
   background: linear-gradient(145deg, #007aff, #0056cc);
-  color: white;
+  color: #1d2438;
 }
 
 .btn-primary:hover {
@@ -2119,56 +2200,56 @@ export default {
 }
 
 .page-link {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.2);
+  color: #059669;
   margin: 0 2px;
 }
 
 .page-link:hover {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: #00ff80;
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  border-color: #059669;
+  color: #059669;
 }
 
 .page-item.active .page-link {
-  background: #00ff80;
-  border-color: #00ff80;
+  background: #3f5bd9;
+  border-color: #059669;
   color: #0d0d1a;
 }
 
 /* Modal Styling */
 .modal-content {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  color: white;
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+  border: 1px solid rgba(63, 91, 217, 0.2);
+  color: #1d2438;
 }
 
 .modal-header {
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
+  border-bottom: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .modal-title {
-  color: #00ff80;
+  color: #059669;
 }
 
 .modal-footer {
-  border-top: 1px solid rgba(0, 255, 128, 0.2);
+  border-top: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 /* Form Controls */
 .form-control {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: #ffffff;
+  border: 1px solid rgba(63, 91, 217, 0.2);
   border-radius: 8px;
-  color: white;
+  color: #1d2438;
   padding: 12px;
 }
 
 .form-control:focus {
-  border-color: #00ff80;
-  box-shadow: 0 0 0 0.2rem rgba(0, 255, 128, 0.25);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 0.2rem rgba(63, 91, 217, 0.25);
+  background: #ffffff;
 }
 
 .form-control::placeholder {
@@ -2177,8 +2258,8 @@ export default {
 
 /* Balance Stat Card Styles */
 .balance-stat-card {
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.1), rgba(0, 204, 102, 0.05)) !important;
-  border: 1px solid rgba(0, 255, 128, 0.3) !important;
+  background: linear-gradient(135deg, rgba(63, 91, 217, 0.1), rgba(0, 204, 102, 0.05)) !important;
+  border: 1px solid rgba(63, 91, 217, 0.3) !important;
   position: relative;
   overflow: hidden;
 }
@@ -2190,25 +2271,25 @@ export default {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #00ff80, #00cc66);
+  background: linear-gradient(90deg, #3f5bd9, #00cc66);
 }
 
 .balance-stat-card:hover {
-  border-color: rgba(0, 255, 128, 0.5) !important;
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.2) !important;
+  border-color: rgba(63, 91, 217, 0.5) !important;
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.2) !important;
   transform: translateY(-3px) !important;
 }
 
 .balance-amount {
-  color: #00ff80 !important;
+  color: #059669 !important;
   text-shadow: 0 0 10px rgba(0, 255, 128, 0.3);
   font-weight: 700 !important;
 }
 
 .refresh-btn-mini {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.3);
+  color: #059669;
   padding: 2px 4px;
   border-radius: 4px;
   font-size: 10px;
@@ -2220,8 +2301,8 @@ export default {
 }
 
 .refresh-btn-mini:hover:not(:disabled) {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: rgba(0, 255, 128, 0.5);
+  background: rgba(63, 91, 217, 0.2);
+  border-color: rgba(63, 91, 217, 0.5);
   transform: scale(1.1);
 }
 
@@ -2287,7 +2368,7 @@ export default {
 }
 
 .text-primary {
-  color: #00ff80 !important;
+  color: #059669 !important;
 }
 
 .text-danger {
@@ -2347,7 +2428,7 @@ export default {
 /* Admin Payment Details Section */
 .admin-payment-section {
   background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(0, 255, 128, 0.4);
+  border: 1px solid rgba(63, 91, 217, 0.4);
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 24px;
@@ -2365,7 +2446,7 @@ export default {
 .section-icon {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #00ff80 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -2376,7 +2457,7 @@ export default {
 
 .section-title h4 {
   margin: 0;
-  color: white;
+  color: #1d2438;
   font-size: 1.25rem;
   font-weight: 600;
 }
@@ -2394,7 +2475,7 @@ export default {
 
 .detail-item {
   background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  border: 1px solid rgba(63, 91, 217, 0.3);
   border-radius: 12px;
   padding: 16px;
   position: relative;
@@ -2403,7 +2484,7 @@ export default {
 }
 
 .detail-item:hover {
-  border-color: rgba(0, 255, 128, 0.4);
+  border-color: rgba(63, 91, 217, 0.4);
   background: rgba(0, 0, 0, 0.4);
 }
 
@@ -2418,7 +2499,7 @@ export default {
 }
 
 .detail-value {
-  color: white;
+  color: #1d2438;
   font-size: 1rem;
   font-weight: 600;
   font-family: 'Courier New', monospace;
@@ -2434,15 +2515,15 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  background: rgba(63, 91, 217, 0.1);
+  border: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .clickable-value:hover {
-  background: rgba(0, 255, 128, 0.2);
-  border-color: rgba(0, 255, 128, 0.4);
+  background: rgba(63, 91, 217, 0.2);
+  border-color: rgba(63, 91, 217, 0.4);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.2);
+  box-shadow: 0 4px 12px rgba(63, 91, 217, 0.2);
 }
 
 .copy-icon {
@@ -2455,7 +2536,7 @@ export default {
 
 .clickable-value:hover .copy-icon {
   opacity: 1;
-  color: #00ff80;
+  color: #059669;
   transform: scale(1.1);
 }
 
@@ -2480,12 +2561,12 @@ export default {
   height: 40px;
   object-fit: cover;
   border-radius: 6px;
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(63, 91, 217, 0.3);
+  background: #ffffff;
 }
 
 .view-barcode-btn {
-  background: linear-gradient(135deg, #00ff80 0%, #00d4aa 100%);
+  background: linear-gradient(135deg, #3f5bd9 0%, #00d4aa 100%);
   color: #0f0f23;
   border: none;
   border-radius: 6px;
@@ -2503,7 +2584,7 @@ export default {
 
 .view-barcode-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 4px 12px rgba(63, 91, 217, 0.3);
 }
 
 .view-barcode-btn:active {
@@ -2515,29 +2596,29 @@ export default {
   max-width: 100%;
   height: auto;
   border-radius: 12px;
-  border: 2px solid rgba(0, 255, 128, 0.3);
+  border: 2px solid rgba(63, 91, 217, 0.3);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 /* Ensure barcode modal is visible */
 .barcode-modal .modal-content {
-  background: #1a1a2e !important;
-  border: 1px solid rgba(0, 255, 128, 0.3) !important;
-  color: white !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(63, 91, 217, 0.3) !important;
+  color: #1d2438 !important;
 }
 
 .barcode-modal .modal-header {
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.1) 0%, rgba(0, 212, 170, 0.1) 100%);
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(135deg, rgba(63, 91, 217, 0.1) 0%, rgba(0, 212, 170, 0.1) 100%);
+  border-bottom: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .barcode-modal .modal-title {
-  color: #00ff80;
+  color: #059669;
   font-weight: 600;
 }
 
 .barcode-modal .modal-body {
-  background: #1a1a2e !important;
+  background: #ffffff !important;
   padding: 24px;
 }
 
@@ -2871,16 +2952,16 @@ export default {
 }
 
 .modern-modal .modal-content {
-  background: #1a1a2e !important;
-  border: 1px solid rgba(0, 255, 128, 0.3) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(63, 91, 217, 0.3) !important;
   border-radius: 20px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8) !important;
   overflow: hidden;
 }
 
 .modern-modal .modal-body {
-  background: #1a1a2e !important;
-  color: white !important;
+  background: #ffffff !important;
+  color: #1d2438 !important;
 }
 
 .modal-header-content {
@@ -2888,21 +2969,21 @@ export default {
   align-items: center;
   gap: 16px;
   padding: 24px;
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.1) 0%, rgba(0, 212, 170, 0.1) 100%);
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
+  background: linear-gradient(135deg, rgba(63, 91, 217, 0.1) 0%, rgba(0, 212, 170, 0.1) 100%);
+  border-bottom: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .modal-icon {
   width: 50px;
   height: 50px;
-  background: linear-gradient(135deg, #00ff80, #00d4aa);
+  background: linear-gradient(135deg, #3f5bd9, #00d4aa);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   color: #1a1a2e;
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 .modal-title-section {
@@ -2911,7 +2992,7 @@ export default {
 
 .modal-title {
   margin: 0 0 4px 0;
-  color: #00ff80;
+  color: #059669;
   font-size: 1.5rem;
   font-weight: 700;
 }
@@ -2925,7 +3006,7 @@ export default {
 .modal-close-btn {
   width: 40px;
   height: 40px;
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   border: none;
   border-radius: 50%;
   color: #a1a1a1;
@@ -2950,7 +3031,7 @@ export default {
 
 .loading-spinner {
   font-size: 3rem;
-  color: #00ff80;
+  color: #059669;
   margin-bottom: 20px;
 }
 
@@ -2963,7 +3044,7 @@ export default {
 /* Form Container */
 .money-form-container {
   padding: 30px;
-  background: #1a1a2e !important;
+  background: #ffffff !important;
 }
 
 /* Form Styles */
@@ -2995,7 +3076,7 @@ export default {
 }
 
 .form-label-modern i {
-  color: #00ff80;
+  color: #059669;
   font-size: 0.9rem;
 }
 
@@ -3007,10 +3088,10 @@ export default {
 .form-textarea-modern {
   width: 100%;
   padding: 16px 50px 16px 16px;
-  background: rgba(0, 0, 0, 0.3) !important;
-  border: 1px solid rgba(0, 255, 128, 0.3) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(63, 91, 217, 0.3) !important;
   border-radius: 12px;
-  color: white !important;
+  color: #1d2438 !important;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
@@ -3018,16 +3099,16 @@ export default {
 .form-input-modern:focus,
 .form-textarea-modern:focus {
   outline: none !important;
-  border-color: #00ff80 !important;
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.2) !important;
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.2) !important;
   background: rgba(0, 0, 0, 0.4) !important;
 }
 
 .form-input-modern.error,
 .form-textarea-modern.error {
-  border-color: #ff6b6b !important;
+  border-color: #e11d48 !important;
   box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2) !important;
-  background: rgba(0, 0, 0, 0.3) !important;
+  background: #ffffff !important;
 }
 
 .form-textarea-modern {
@@ -3047,7 +3128,7 @@ export default {
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: #00ff80;
+  color: #059669;
   font-size: 0.9rem;
 }
 
@@ -3061,7 +3142,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #ff6b6b;
+  color: #e11d48;
   font-size: 0.85rem;
 }
 
@@ -3080,8 +3161,8 @@ export default {
 .file-upload-area {
   display: block;
   padding: 30px 20px;
-  background: rgba(0, 0, 0, 0.2) !important;
-  border: 2px dashed rgba(0, 255, 128, 0.4) !important;
+  background: #ffffff !important;
+  border: 2px dashed rgba(63, 91, 217, 0.4) !important;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -3089,8 +3170,8 @@ export default {
 }
 
 .file-upload-area:hover {
-  border-color: #00ff80 !important;
-  background: rgba(0, 255, 128, 0.1) !important;
+  border-color: #059669 !important;
+  background: rgba(63, 91, 217, 0.1) !important;
 }
 
 .file-upload-content {
@@ -3102,7 +3183,7 @@ export default {
 
 .file-upload-icon {
   font-size: 2.5rem;
-  color: #00ff80;
+  color: #059669;
 }
 
 .file-upload-text {
@@ -3127,7 +3208,7 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #00ff80;
+  color: #059669;
   font-weight: 600;
   margin-top: 12px;
 }
@@ -3162,16 +3243,16 @@ export default {
   gap: 16px;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .btn-cancel {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   color: #a1a1a1;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 12px 24px;
   border-radius: 10px;
   font-weight: 600;
@@ -3180,8 +3261,8 @@ export default {
 }
 
 .btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   transform: translateY(-2px);
 }
 
@@ -3189,7 +3270,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #00ff80, #00d4aa);
+  background: linear-gradient(135deg, #3f5bd9, #00d4aa);
   color: #1a1a2e;
   border: none;
   padding: 12px 24px;
@@ -3197,12 +3278,12 @@ export default {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 .btn-submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 35px rgba(0, 255, 128, 0.4);
+  box-shadow: 0 12px 35px rgba(63, 91, 217, 0.4);
 }
 
 .btn-submit:disabled {

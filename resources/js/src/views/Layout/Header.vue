@@ -6,8 +6,8 @@
         class="mg-brand"
         @click="storedUser.is_admin ? router.push('/admin/dashboard') : router.push('/user/dashboard')"
       >
-        <img src="../FrontEndSide/logo.png" alt="Macxgain Logo" class="mg-logo" />
-        <span class="mg-brand-text">Macx<span>gain</span></span>
+        <img src="../FrontEndSide/logo.png" alt="Good Trade Logo" class="mg-logo" />
+        <span class="mg-brand-text">Good <span>Trade</span></span>
         <span v-if="storedUser.is_admin" class="mg-role-badge">ADMIN</span>
       </div>
 
@@ -210,10 +210,10 @@ onBeforeUnmount(() => {
 }
 
 .mg-logo {
-  width: 32px;
-  height: 32px;
+  height: 40px;
+  width: auto;
+  max-width: 64px;
   object-fit: contain;
-  border-radius: 8px;
 }
 
 .mg-brand-text {
@@ -234,9 +234,9 @@ onBeforeUnmount(() => {
   letter-spacing: 0.08em;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(0, 229, 153, 0.12);
-  border: 1px solid rgba(0, 229, 153, 0.28);
-  color: #00e599;
+  background: rgba(5, 150, 105, 0.1);
+  border: 1px solid rgba(5, 150, 105, 0.28);
+  color: #059669;
 }
 
 /* Center Admin Nav */
@@ -322,6 +322,7 @@ onBeforeUnmount(() => {
 .mg-profile-name {
   font-size: 13px;
   font-weight: 600;
+  color: #1d2438;
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;

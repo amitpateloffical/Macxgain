@@ -483,8 +483,8 @@ watch(activeStatus, (newVal, oldVal) => {
   max-width: 1400px;
   margin: 0 auto;
   min-height: 100vh;
-  background: linear-gradient(135deg, #0d0d1a 0%, #101022 100%);
-  color: white;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+  color: #1d2438;
 }
 
 /* Page Header */
@@ -494,21 +494,21 @@ watch(activeStatus, (newVal, oldVal) => {
   align-items: center;
   margin-bottom: 32px;
   padding: 24px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 16px;
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  border: 1px solid rgba(63, 91, 217, 0.2);
 }
 
 .header-content h1 {
   font-size: 2.5rem;
   font-weight: bold;
-  color: #00ff80;
+  color: #059669;
   margin: 0 0 8px 0;
 }
 
 .header-content p {
   font-size: 1.1rem;
-  color: #a1a1a1;
+  color: #64748b;
   margin: 0;
 }
 
@@ -521,11 +521,11 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .stat-card {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   backdrop-filter: blur(10px);
   border-radius: 16px;
   padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   transition: all 0.3s ease;
   display: flex;
   align-items: center;
@@ -549,9 +549,9 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .stat-card.clickable.active {
-  background: rgba(0, 255, 136, 0.1);
-  border-color: #00ff88;
-  box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+  background: rgba(63, 91, 217, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 20px rgba(63, 91, 217, 0.3);
 }
 
 .stat-card.clickable.active::before {
@@ -561,7 +561,7 @@ watch(activeStatus, (newVal, oldVal) => {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  background: linear-gradient(135deg, #3f5bd9, #00d4ff);
 }
 
 .stat-card.total {
@@ -597,17 +597,17 @@ watch(activeStatus, (newVal, oldVal) => {
   font-size: 1.8rem;
   font-weight: 700;
   margin-bottom: 5px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .stat-label {
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: #5c6478;
   font-weight: 500;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #0d0d1a;
   border: none;
   padding: 12px 24px;
@@ -623,7 +623,7 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 8px 25px rgba(63, 91, 217, 0.3);
 }
 
 /* Modal Styles */
@@ -641,13 +641,13 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .modal-content {
-  background: #1a1a2e;
+  background: #ffffff;
   border-radius: 16px;
   width: 90%;
   max-width: 600px;
   max-height: 90vh;
   overflow-y: auto;
-  border: 1px solid rgba(0, 255, 128, 0.3);
+  border: 1px solid rgba(63, 91, 217, 0.3);
 }
 
 .modal-header {
@@ -655,19 +655,19 @@ watch(activeStatus, (newVal, oldVal) => {
   justify-content: space-between;
   align-items: center;
   padding: 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .modal-header h3 {
   margin: 0;
-  color: #00ff80;
+  color: #059669;
   font-size: 1.5rem;
 }
 
 .close-btn {
   background: none;
   border: none;
-  color: #a1a1a1;
+  color: #64748b;
   font-size: 24px;
   cursor: pointer;
   padding: 0;
@@ -681,8 +681,8 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .close-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 .modal-body {
@@ -704,24 +704,24 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .form-group label {
   font-weight: 600;
-  color: #e0e0e0;
+  color: #1d2438;
   font-size: 0.95rem;
 }
 
 .form-control {
   padding: 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
 
 .form-control:focus {
   outline: none;
-  border-color: #00ff80;
-  box-shadow: 0 0 0 3px rgba(0, 255, 128, 0.1);
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(63, 91, 217, 0.1);
 }
 
 .form-control::placeholder {
@@ -736,9 +736,9 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #ffffff;
+  color: #1d2438;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 12px 24px;
   border-radius: 8px;
   font-size: 1rem;
@@ -747,15 +747,15 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #ffffff;
 }
 
 
 
 .status-tab {
-  background: rgba(255, 255, 255, 0.05);
-  color: #a1a1a1;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #ffffff;
+  color: #64748b;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 12px 20px;
   border-radius: 8px;
   cursor: pointer;
@@ -767,18 +767,18 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .status-tab:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: #ffffff;
+  color: #1d2438;
 }
 
 .status-tab.active {
-  background: #00ff80;
+  background: #3f5bd9;
   color: #0d0d1a;
-  border-color: #00ff80;
+  border-color: #059669;
 }
 
 .status-count {
-  background: rgba(0, 0, 0, 0.2);
+  background: #ffffff;
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -793,7 +793,7 @@ watch(activeStatus, (newVal, oldVal) => {
 .no-requests {
   text-align: center;
   padding: 60px 20px;
-  color: #a1a1a1;
+  color: #64748b;
 }
 
 .no-requests-icon {
@@ -803,7 +803,7 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .no-requests h3 {
   margin: 0 0 8px 0;
-  color: #e0e0e0;
+  color: #1d2438;
 }
 
 .no-requests p {
@@ -820,17 +820,17 @@ watch(activeStatus, (newVal, oldVal) => {
 
 /* Request Card */
 .request-card {
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border-radius: 16px;
   padding: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   transition: all 0.3s ease;
 }
 
 .request-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  border-color: rgba(0, 255, 128, 0.3);
+  border-color: rgba(63, 91, 217, 0.3);
 }
 
 /* Status Classes */
@@ -874,13 +874,13 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .user-details h4 {
   margin: 0 0 4px 0;
-  color: #e0e0e0;
+  color: #1d2438;
   font-size: 1.1rem;
 }
 
 .user-email {
   margin: 0;
-  color: #a1a1a1;
+  color: #64748b;
   font-size: 0.9rem;
 }
 
@@ -903,8 +903,8 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .status-completed .status-badge {
-  background: rgba(0, 255, 128, 0.2);
-  color: #00ff80;
+  background: rgba(63, 91, 217, 0.2);
+  color: #059669;
 }
 
 .status-rejected .status-badge {
@@ -922,7 +922,7 @@ watch(activeStatus, (newVal, oldVal) => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .detail-row:last-child {
@@ -930,18 +930,18 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .detail-label {
-  color: #a1a1a1;
+  color: #64748b;
   font-size: 0.9rem;
 }
 
 .detail-value {
-  color: #e0e0e0;
+  color: #1d2438;
   font-weight: 500;
   text-align: right;
 }
 
 .amount {
-  color: #00ff80;
+  color: #059669;
   font-weight: 600;
   font-size: 1.1rem;
 }
@@ -981,7 +981,7 @@ watch(activeStatus, (newVal, oldVal) => {
 }
 
 .btn-approve {
-  background: #00ff80;
+  background: #3f5bd9;
   color: #0d0d1a;
 }
 
@@ -992,7 +992,7 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .btn-complete {
   background: #00bfff;
-  color: white;
+  color: #1d2438;
 }
 
 .btn-complete:hover:not(:disabled) {
@@ -1002,7 +1002,7 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .btn-reject {
   background: #ff4d4d;
-  color: white;
+  color: #1d2438;
 }
 
 .btn-reject:hover:not(:disabled) {
@@ -1012,7 +1012,7 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .btn-lock {
   background: #666;
-  color: #ccc;
+  color: #94a3b8;
 }
 
 /* Status Timeline */
@@ -1041,7 +1041,7 @@ watch(activeStatus, (newVal, oldVal) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
+  background: #ffffff;
   border-radius: 50%;
 }
 
@@ -1053,12 +1053,12 @@ watch(activeStatus, (newVal, oldVal) => {
 
 .timeline-status {
   font-weight: 600;
-  color: #e0e0e0;
+  color: #1d2438;
   font-size: 0.9rem;
 }
 
 .timeline-date {
-  color: #a1a1a1;
+  color: #64748b;
   font-size: 0.8rem;
 }
 
@@ -1676,7 +1676,7 @@ watch(activeStatus, (newVal, oldVal) => {
   width: 45px;
   height: 45px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
+  background: linear-gradient(135deg, #3f5bd9, #00cc66);
   color: #000;
   display: flex;
   align-items: center;
@@ -1684,7 +1684,7 @@ watch(activeStatus, (newVal, oldVal) => {
   font-weight: bold;
   font-size: 14px;
   border: 3px solid #00ff80;
-  box-shadow: 0 2px 8px rgba(0, 255, 128, 0.3);
+  box-shadow: 0 2px 8px rgba(63, 91, 217, 0.3);
 }
 
 /* Touch Device Optimizations */
@@ -1764,7 +1764,7 @@ watch(activeStatus, (newVal, oldVal) => {
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
   .withdrawal-request-screen {
-    background: linear-gradient(135deg, #0d0d1a 0%, #101022 100%);
+    background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
   }
 }
 </style>

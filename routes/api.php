@@ -24,6 +24,7 @@ use App\Http\Controllers\AITradingController;
 use App\Http\Controllers\FundAdjustController;
 use App\Http\Controllers\AlphaVantageController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\PasswordResetOtpController;
 
 
 
@@ -54,6 +55,9 @@ Route::post('/login', [LoginController::class, 'store']);
         Route::post('/logout', [LoginController::class, 'Logout']);
     });
 Route::post('/admin/forgot-password', [LoginController::class, 'forgotPassword']);
+Route::post('/password/send-otp', [PasswordResetOtpController::class, 'sendOtp']);
+Route::post('/password/verify-otp', [PasswordResetOtpController::class, 'verifyOtp']);
+Route::post('/password/reset', [PasswordResetOtpController::class, 'resetPassword']);
 Route::get('/getactivity', [ActivityLogController::class, 'index']);
 Route::get('/alluser', [ActivityLogController::class, 'getuser']);
 Route::get('/getlogname', [ActivityLogController::class, 'getlogname']);
@@ -62,6 +66,7 @@ Route::post('/resetPassword', [ResetPasswordController::class, 'reset'])->name('
 Route::get('/userprofile', [UserProfileController::class, 'getUserProfile']);
 Route::post('/update-profile/{id}', [UserProfileController::class, 'updateUserProfile']);
 Route::post('/change-password', [UserProfileController::class, 'changePassword']);
+Route::post('/register/send-otp', [UserProfileController::class, 'sendRegisterOtp']);
 Route::post('/register', [UserProfileController::class, 'register']);
 Route::get('/email-logs', [EmailLogsController::class, 'index']);
 Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
@@ -99,6 +104,7 @@ Route::middleware('auth:api')->group(function() {
     Route::put('/users/{id}', [UserController::class, 'update']);
     Route::delete('/users/{id}', [UserController::class, 'destroy']);
     Route::patch('/users/{id}/status', [UserController::class, 'updateStatus']);
+    Route::patch('/users/{id}/kyc-status', [UserController::class, 'updateKycStatus']);
 
     Route::post('/total_b', [UserController::class, 'total_b']);
     
@@ -250,6 +256,13 @@ Route::middleware('auth:api')->group(function() {
     Route::get('/ai-trading/users/{userId}/live-pnl', [AITradingController::class, 'getLivePnL']);
     Route::get('/ai-trading/market-status', [AITradingController::class, 'getMarketStatus']);
     Route::get('/ai-trading/stats', [AITradingController::class, 'getTradingStats']);
+
+    // Segment Activation Requests (User + Admin)
+    Route::get('/segment-requests/my', [\App\Http\Controllers\SegmentRequestController::class, 'mySegments']);
+    Route::post('/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'requestActivation']);
+    Route::get('/admin/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'adminIndex']);
+    Route::post('/admin/segment-requests/{id}/approve', [\App\Http\Controllers\SegmentRequestController::class, 'approve']);
+    Route::post('/admin/segment-requests/{id}/reject', [\App\Http\Controllers\SegmentRequestController::class, 'reject']);
 });
 
 

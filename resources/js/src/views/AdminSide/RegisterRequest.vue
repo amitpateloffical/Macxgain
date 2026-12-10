@@ -543,7 +543,7 @@ const exportToExcel = () => {
   const link = document.createElement('a')
   const dateStamp = new Date().toISOString().slice(0, 10)
   link.href = url
-  link.setAttribute('download', `macxgain-register-requests-${dateStamp}.csv`)
+  link.setAttribute('download', `goodtrade-register-requests-${dateStamp}.csv`)
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
@@ -588,7 +588,7 @@ const exportToPDF = () => {
   printWin.document.write(`<!DOCTYPE html>
   <html>
     <head>
-      <title>Macxgain - Registration Requests Report</title>
+      <title>Good Trade - Registration Requests Report</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; padding: 32px; }
         .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 20px; }
@@ -610,7 +610,7 @@ const exportToPDF = () => {
     <body>
       <div class="head">
         <div>
-          <div class="brand">Macx<span>gain</span> — Registration Requests</div>
+          <div class="brand">Good <span>Trade</span> — Registration Requests</div>
         </div>
         <div class="meta">
           Generated: ${new Date().toLocaleString('en-IN')}<br/>
@@ -701,7 +701,7 @@ onMounted(() => {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 0 0 4px;
-  color: #ffffff;
+  color: #1d2438;
 }
 
 .mg-subtitle {
@@ -760,9 +760,9 @@ onMounted(() => {
   gap: 8px;
   padding: 10px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #ffffff;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -772,7 +772,7 @@ onMounted(() => {
 .mg-btn-refresh:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(0, 229, 153, 0.08);
+  background: rgba(63, 91, 217, 0.06);
 }
 
 .mg-btn-refresh:disabled {
@@ -840,7 +840,7 @@ onMounted(() => {
   font-family: "JetBrains Mono", monospace;
   font-size: 30px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   line-height: 1.1;
   margin-bottom: 4px;
 }
@@ -891,10 +891,10 @@ onMounted(() => {
 .mg-search-input {
   width: 100%;
   padding: 10px 14px 10px 38px;
-  background: #080b12;
+  background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  color: #ffffff;
+  color: #1d2438;
   font-size: 14px;
   outline: none;
   transition: border-color 0.2s ease;
@@ -968,7 +968,7 @@ onMounted(() => {
 }
 
 .mg-results-count strong {
-  color: #ffffff;
+  color: #1d2438;
 }
 
 /* States */
@@ -1002,9 +1002,9 @@ onMounted(() => {
 .mg-btn-secondary {
   padding: 9px 18px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  color: #ffffff;
+  color: #1d2438;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1076,7 +1076,7 @@ onMounted(() => {
 .mg-user-name-row h4 {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1d2438;
   margin: 0;
 }
 
@@ -1132,7 +1132,7 @@ onMounted(() => {
 
 .mg-date {
   display: block;
-  color: #cbd5e1;
+  color: #475569;
   font-weight: 600;
 }
 
@@ -1218,7 +1218,7 @@ onMounted(() => {
   border-radius: 9px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  color: #ffffff;
+  color: #1d2438;
   font-size: 15px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1241,7 +1241,7 @@ onMounted(() => {
 }
 
 .mg-page-info strong {
-  color: #ffffff;
+  color: #1d2438;
 }
 
 @keyframes mgSpin {

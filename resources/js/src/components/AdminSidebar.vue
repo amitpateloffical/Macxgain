@@ -1,0 +1,282 @@
+<template>
+  <!-- Mobile backdrop -->
+  <div v-if="mobileOpen" class="gt-sidebar-backdrop" @click="$emit('close')"></div>
+
+  <aside class="gt-admin-sidebar" :class="{ 'is-open': mobileOpen }">
+    <!-- Brand -->
+    <div class="gt-sb-brand" @click="go('/admin/dashboard')">
+      <img src="../views/FrontEndSide/logo.png" alt="Good Trade" class="gt-sb-logo" />
+      <div class="gt-sb-brand-info">
+        <span class="gt-sb-name">Good <strong>Trade</strong></span>
+        <span class="gt-sb-tag">ADMIN PANEL</span>
+      </div>
+      <button class="gt-sb-close" type="button" @click.stop="$emit('close')" aria-label="Close sidebar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="gt-sb-nav">
+      <div class="gt-sb-group-label">MAIN MENU</div>
+      <router-link
+        v-for="item in mainNav"
+        :key="item.to"
+        :to="item.to"
+        class="gt-sb-link"
+        active-class="is-active"
+        @click="$emit('close')"
+      >
+        <i :class="item.icon" class="gt-sb-ico"></i>
+        <span>{{ item.label }}</span>
+      </router-link>
+
+      <div class="gt-sb-divider"></div>
+
+      <div class="gt-sb-group-label">OPERATIONS</div>
+      <router-link
+        v-for="item in opsNav"
+        :key="item.to"
+        :to="item.to"
+        class="gt-sb-link"
+        active-class="is-active"
+        @click="$emit('close')"
+      >
+        <i :class="item.icon" class="gt-sb-ico"></i>
+        <span>{{ item.label }}</span>
+      </router-link>
+    </nav>
+
+    <!-- Footer Logout -->
+    <div class="gt-sb-footer">
+      <button type="button" class="gt-sb-logout" @click="handleLogout">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+</template>
+
+<script setup>
+import { useRouter } from 'vue-router';
+
+defineProps({
+  mobileOpen: { type: Boolean, default: false }
+});
+
+const emit = defineEmits(['close']);
+const router = useRouter();
+
+const mainNav = [
+  { to: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-table-cells-large' },
+  { to: '/admin/register-request', label: 'Register Requests', icon: 'fa-solid fa-user-check' },
+  { to: '/admin/money-request', label: 'Wallet Deposits', icon: 'fa-solid fa-wallet' },
+  { to: '/admin/withdrawal-request', label: 'Withdrawals', icon: 'fa-solid fa-money-bill-transfer' },
+  { to: '/admin/user-management', label: 'User Management', icon: 'fa-solid fa-users' },
+  { to: '/admin/segment-requests', label: 'Segment Requests', icon: 'fa-solid fa-layer-group' },
+  { to: '/admin/analytics', label: 'Analytics & Reports', icon: 'fa-solid fa-chart-line' },
+  { to: '/admin/ai-trading', label: 'AI Trading', icon: 'fa-solid fa-robot' },
+  { to: '/admin/stock-market', label: 'Stock Market', icon: 'fa-solid fa-arrow-trend-up' },
+];
+
+const opsNav = [
+  { to: '/admin/payment-collector', label: 'Payment Collector', icon: 'fa-solid fa-building-columns' },
+  { to: '/admin/fund-adjust', label: 'Fund Adjust', icon: 'fa-solid fa-sliders' },
+  { to: '/admin/backup', label: 'System Backup', icon: 'fa-solid fa-database' },
+];
+
+const go = (path) => {
+  router.push(path);
+  emit('close');
+};
+
+const handleLogout = () => {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('userData');
+  localStorage.removeItem('user');
+  router.push('/login');
+};
+</script>
+
+<style scoped>
+.gt-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1090;
+  display: none;
+}
+
+.gt-admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 248px;
+  background: #ffffff;
+  border-right: 1px solid #e5e9f2;
+  display: flex;
+  flex-direction: column;
+  z-index: 1100;
+  transition: transform 0.25s ease;
+}
+
+.gt-sb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.gt-sb-logo {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+}
+
+.gt-sb-brand-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.gt-sb-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1d2438;
+  letter-spacing: -0.02em;
+}
+
+.gt-sb-name strong {
+  color: #3f5bd9;
+}
+
+.gt-sb-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #059669;
+  margin-top: 2px;
+}
+
+.gt-sb-close {
+  display: none;
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e5e9f2;
+  background: #f8fafd;
+  color: #475569;
+  cursor: pointer;
+}
+
+.gt-sb-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gt-sb-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  padding: 6px 12px 6px;
+}
+
+.gt-sb-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.gt-sb-ico {
+  width: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: #64748b;
+  transition: color 0.16s ease;
+}
+
+.gt-sb-link:hover {
+  background: #f4f6fb;
+  color: #1d2438;
+}
+
+.gt-sb-link:hover .gt-sb-ico {
+  color: #3f5bd9;
+}
+
+.gt-sb-link.is-active {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+
+.gt-sb-link.is-active .gt-sb-ico {
+  color: #ffffff !important;
+}
+
+.gt-sb-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 10px 8px;
+}
+
+.gt-sb-footer {
+  padding: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.gt-sb-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.gt-sb-logout:hover {
+  background: #ffe4e6;
+}
+
+@media (max-width: 960px) {
+  .gt-sidebar-backdrop {
+    display: block;
+  }
+  .gt-admin-sidebar {
+    transform: translateX(-100%);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  }
+  .gt-admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .gt-sb-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+</style>
