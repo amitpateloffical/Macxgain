@@ -61,7 +61,7 @@ class BackupController extends Controller
             }
 
             // Check if user is admin
-            if (!auth('sanctum')->user()->is_admin) {
+            if (!auth('sanctum')->user()?->is_admin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access. Admin privileges required.'
@@ -92,13 +92,19 @@ class BackupController extends Controller
     {
         try {
             // Check if user is admin
-            if (!auth('sanctum')->user()->is_admin) {
+            if (!auth('sanctum')->user()?->is_admin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access. Admin privileges required.'
                 ], 403);
             }
             $type = $request->input('type', 'database');
+            if (!in_array($type, ['database', 'files', 'full'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid backup type'
+                ], 400);
+            }
             $backupName = $this->generateBackupName($type);
             
             // Create backup based on type
@@ -154,7 +160,7 @@ class BackupController extends Controller
     {
         try {
             // Check if user is admin
-            if (!auth('sanctum')->user()->is_admin) {
+            if (!auth('sanctum')->user()?->is_admin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access. Admin privileges required.'
@@ -194,7 +200,7 @@ class BackupController extends Controller
     {
         try {
             // Check if user is admin
-            if (!auth('sanctum')->user()->is_admin) {
+            if (!auth('sanctum')->user()?->is_admin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access. Admin privileges required.'
@@ -246,7 +252,7 @@ class BackupController extends Controller
     {
         try {
             // Check if user is admin
-            if (!auth('sanctum')->user()->is_admin) {
+            if (!auth('sanctum')->user()?->is_admin) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Unauthorized access. Admin privileges required.'
@@ -297,15 +303,17 @@ class BackupController extends Controller
             $host = config('database.connections.mysql.host');
             $port = config('database.connections.mysql.port');
             
-            // Create mysqldump command
+            // Create mysqldump command (pass password via MYSQL_PWD so it does not leak in ps aux)
+            $safeFilename = basename($filename);
+            $outputFile = storage_path('app/' . $this->backupPath . $safeFilename);
             $command = sprintf(
-                'mysqldump --host=%s --port=%s --user=%s --password=%s %s > %s',
-                escapeshellarg($host),
-                escapeshellarg($port),
-                escapeshellarg($username),
-                escapeshellarg($password),
-                escapeshellarg($database),
-                escapeshellarg(storage_path('app/' . $filePath))
+                'MYSQL_PWD=%s mysqldump --host=%s --port=%s --user=%s %s > %s',
+                escapeshellarg((string) $password),
+                escapeshellarg((string) $host),
+                escapeshellarg((string) $port),
+                escapeshellarg((string) $username),
+                escapeshellarg((string) $database),
+                escapeshellarg($outputFile)
             );
             
             // Execute command
@@ -584,6 +592,12 @@ class BackupController extends Controller
      */
     private function restoreDatabase($sqlFile)
     {
+        $realSql = realpath($sqlFile);
+        $allowedRoot = realpath(storage_path('app'));
+        if ($realSql === false || $allowedRoot === false || !str_starts_with($realSql, $allowedRoot . DIRECTORY_SEPARATOR)) {
+            throw new \Exception('Invalid backup SQL file path');
+        }
+
         $database = config('database.connections.mysql.database');
         $username = config('database.connections.mysql.username');
         $password = config('database.connections.mysql.password');
@@ -591,13 +605,13 @@ class BackupController extends Controller
         $port = config('database.connections.mysql.port');
         
         $command = sprintf(
-            'mysql --host=%s --port=%s --user=%s --password=%s %s < %s',
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($username),
-            escapeshellarg($password),
-            escapeshellarg($database),
-            escapeshellarg($sqlFile)
+            'MYSQL_PWD=%s mysql --host=%s --port=%s --user=%s %s < %s',
+            escapeshellarg((string) $password),
+            escapeshellarg((string) $host),
+            escapeshellarg((string) $port),
+            escapeshellarg((string) $username),
+            escapeshellarg((string) $database),
+            escapeshellarg($realSql)
         );
         
         exec($command, $output, $returnCode);

@@ -50,25 +50,27 @@ use App\Http\Controllers\LeverageSettingController;
 Route::get('/auth/token', [AuthController::class, 'displayAccessToken']);
 
 
-Route::post('/login', [LoginController::class, 'store']);
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/login', [LoginController::class, 'store']);
+    Route::post('/admin/forgot-password', [LoginController::class, 'forgotPassword']);
+    Route::post('/password/send-otp', [PasswordResetOtpController::class, 'sendOtp']);
+    Route::post('/password/verify-otp', [PasswordResetOtpController::class, 'verifyOtp']);
+    Route::post('/password/reset', [PasswordResetOtpController::class, 'resetPassword']);
+    Route::post('/resetPassword', [ResetPasswordController::class, 'reset'])->name('resetPassword');
+    Route::post('/register/send-otp', [UserProfileController::class, 'sendRegisterOtp']);
+    Route::post('/register', [UserProfileController::class, 'register']);
+});
 
     Route::middleware('auth:sanctum')->group(function() {
         Route::post('/logout', [LoginController::class, 'Logout']);
     });
-Route::post('/admin/forgot-password', [LoginController::class, 'forgotPassword']);
-Route::post('/password/send-otp', [PasswordResetOtpController::class, 'sendOtp']);
-Route::post('/password/verify-otp', [PasswordResetOtpController::class, 'verifyOtp']);
-Route::post('/password/reset', [PasswordResetOtpController::class, 'resetPassword']);
 Route::get('/getactivity', [ActivityLogController::class, 'index']);
 Route::get('/alluser', [ActivityLogController::class, 'getuser']);
 Route::get('/getlogname', [ActivityLogController::class, 'getlogname']);
 
-Route::post('/resetPassword', [ResetPasswordController::class, 'reset'])->name('resetPassword');
 Route::get('/userprofile', [UserProfileController::class, 'getUserProfile']);
 Route::post('/update-profile/{id}', [UserProfileController::class, 'updateUserProfile']);
 Route::post('/change-password', [UserProfileController::class, 'changePassword']);
-Route::post('/register/send-otp', [UserProfileController::class, 'sendRegisterOtp']);
-Route::post('/register', [UserProfileController::class, 'register']);
 Route::get('/email-logs', [EmailLogsController::class, 'index']);
 Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
 
