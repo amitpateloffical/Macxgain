@@ -27,6 +27,12 @@ class SmartMarketScheduler extends Command
         try {
             $marketStatus = $this->marketStatusService->getMarketStatus();
             $refreshInterval = $this->marketStatusService->getDataRefreshInterval();
+
+            // Market closed: don't queue any external fetch jobs (no NSE/Yahoo calls)
+            if (!$this->marketStatusService->externalFetchAllowed()) {
+                $this->info("🔴 Market {$marketStatus['status']} - external fetch skipped");
+                return;
+            }
             
             Log::info("Smart Market Scheduler - Market Status: {$marketStatus['status']}, Refresh Interval: {$refreshInterval}s");
             

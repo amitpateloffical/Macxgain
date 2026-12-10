@@ -29,6 +29,11 @@ class UpdateMarketDataJob implements ShouldQueue
     public function handle(): void
     {
         try {
+            if (!app(\App\Services\MarketStatusService::class)->externalFetchAllowed()) {
+                Log::info('UpdateMarketDataJob: Market closed - skipped external fetch');
+                return;
+            }
+
             Log::info("UpdateMarketDataJob: Starting scheduled market data update");
             
             $freeMarketDataService = new FreeMarketDataService();

@@ -32,10 +32,15 @@ class FetchFreeMarketDataJob implements ShouldQueue
     public function handle(): void
     {
         try {
+            $marketStatusService = new MarketStatusService();
+            if (!$marketStatusService->externalFetchAllowed()) {
+                Log::info('FetchFreeMarketDataJob: Market closed - skipped external fetch');
+                return;
+            }
+
             Log::info('FetchFreeMarketDataJob: Starting free market data fetch...');
             
             // Get market status
-            $marketStatusService = new MarketStatusService();
             $isMarketLive = $marketStatusService->isMarketLive();
             $marketStatus = $isMarketLive ? 'OPEN' : 'CLOSED';
             

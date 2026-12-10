@@ -32,6 +32,11 @@ class UpdateOptionChainJob implements ShouldQueue
     public function handle(): void
     {
         try {
+            if (!app(\App\Services\MarketStatusService::class)->externalFetchAllowed()) {
+                Log::info('UpdateOptionChainJob: Market closed - skipped option chain fetch');
+                return;
+            }
+
             Log::info('UpdateOptionChainJob: Starting option chain update for symbols: ' . implode(', ', $this->symbols));
             
             $optionsService = new OptionsService();

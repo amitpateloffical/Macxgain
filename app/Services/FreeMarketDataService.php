@@ -16,10 +16,28 @@ class FreeMarketDataService
      * @param array $symbols
      * @return array
      */
-    public function getLiveMarketData(array $symbols = []): array
+    public function getLiveMarketData(array $symbols = [], bool $closingSync = false): array
     {
         $cacheKey = "free_market_data_" . md5(implode(',', $symbols));
-        
+
+        // Market closed: no NSE/Yahoo calls (except the one-time post-close sync)
+        if (!app(\App\Services\MarketStatusService::class)->externalFetchAllowed($closingSync)) {
+            Log::info('FreeMarketDataService: Market closed - external API fetch skipped, serving stored snapshot');
+            $stored = \App\Models\MarketData::getLatestSnapshot(); // DB/Redis only, no network
+            return [
+                'success' => !empty($stored),
+                'data' => $stored,
+                'source' => 'stored_snapshot',
+                'count' => count($stored),
+                'message' => 'Market closed - external fetch skipped',
+                'skipped' => true,
+            ];
+        }
+
+        if ($closingSync) {
+            Cache::forget($cacheKey); // make sure the closing sync gets fresh prices, not a 5s cached value
+        }
+
         return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($symbols) {
             try {
                 // Fetch NSE first (lazy - do not call AlphaVantage/Yahoo unnecessarily)
@@ -131,6 +149,16 @@ class FreeMarketDataService
                 }
             }
             
+            // Market closed: never call NSE for option chain; only serve stored data (handled above)
+            if (!app(\App\Services\MarketStatusService::class)->externalFetchAllowed()) {
+                return [
+                    'success' => false,
+                    'data' => [],
+                    'market_status' => 'CLOSED',
+                    'message' => 'Market is closed - no stored option chain available',
+                ];
+            }
+
             // Try NSE API one more time (sometimes it still works even when market is closed)
             try {
                 Log::info("FreeMarketDataService: Trying NSE API one more time for {$symbol} (market closed)");
@@ -1585,34 +1613,6 @@ class FreeMarketDataService
         Log::info("FreeMarketDataService: Filtered to " . count($filteredData) . " real symbols (no mock/fallback data)");
         
         return $filteredData;
-    }
-
-    /**
-     * Get NIFTY 50 fallback data when not available from APIs
-     * @return array
-     */
-    private function getNifty50FallbackData(): array
-    {
-        $basePrice = 25000;
-        $variation = rand(-200, 200); // ±200 points variation
-        $ltp = $basePrice + $variation;
-        $change = $variation;
-        $changePercent = ($change / $basePrice) * 100;
-        
-        return [
-            'symbol' => 'NIFTY 50',
-            'ltp' => $ltp,
-            'change' => $change,
-            'change_percent' => round($changePercent, 2),
-            'high' => $ltp + rand(50, 150),
-            'low' => $ltp - rand(50, 150),
-            'open' => $basePrice,
-            'prev_close' => $basePrice,
-            'volume' => rand(500000, 2000000),
-            'timestamp' => now()->toISOString(),
-            'data_source' => 'Fallback Calculation (Estimated)',
-            'is_live' => false
-        ];
     }
 
     /**

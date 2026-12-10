@@ -511,8 +511,8 @@ class MarketDataController extends Controller
 
             $liveData = MarketData::getLatestSnapshot();
 
-            // First ever run (nothing stored yet): fetch once, synchronously
-            if (empty($liveData)) {
+            // First ever run (nothing stored yet): fetch once, synchronously - only while market is open
+            if (empty($liveData) && $isMarketLive) {
                 \Illuminate\Support\Facades\Artisan::call('market:refresh');
                 $liveData = MarketData::refreshLatestCache();
             }
@@ -529,12 +529,16 @@ class MarketDataController extends Controller
                 && $nowIst->greaterThanOrEqualTo($closingSyncAt)
                 && ($newest === null || $newest->copy()->setTimezone('Asia/Kolkata')->lessThan($closingSyncAt));
 
-            $staleAfter = $isMarketLive ? 15 : 6 * 3600;
-            $isStale = $ageSeconds === null || $ageSeconds > $staleAfter || $needsClosingSync;
+            // Market open: refresh if data older than 15s. Market closed: NO external refresh,
+            // except the one-time post-close sync (needsClosingSync).
+            $isStale = $isMarketLive
+                ? ($ageSeconds === null || $ageSeconds > 15)
+                : $needsClosingSync;
 
             // Non-blocking detached background refresh (lock prevents many parallel refreshes)
             if ($isStale && \Illuminate\Support\Facades\Cache::add('market_refresh_lock', 1, 25)) {
-                $cmd = 'nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(base_path('artisan')) . ' market:refresh >/dev/null 2>&1 &';
+                $artisanArgs = $needsClosingSync && !$isMarketLive ? ' market:refresh --closing' : ' market:refresh';
+                $cmd = 'nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(base_path('artisan')) . $artisanArgs . ' >/dev/null 2>&1 &';
                 exec($cmd);
                 Log::info('Market data is stale - detached background refresh started');
             }
@@ -1075,106 +1079,9 @@ class MarketDataController extends Controller
             }
         }
         
-        // If any major index is missing, add fallback data
-        if (!isset($filteredData['NIFTY 50'])) {
-            $filteredData['NIFTY 50'] = $this->getNifty50FallbackData();
-        }
-        
-        if (!isset($filteredData['NIFTY BANK'])) {
-            $filteredData['NIFTY BANK'] = $this->getNiftyBankFallbackData();
-        }
-        
-        if (!isset($filteredData['SENSEX'])) {
-            $filteredData['SENSEX'] = $this->getSensexFallbackData();
-        }
-        
-        Log::info("MarketDataController: Filtered to " . count($filteredData) . " symbols (major indices + additional)");
+        Log::info("MarketDataController: Filtered to " . count($filteredData) . " real symbols (no synthetic fallback)");
         
         return $filteredData;
-    }
-
-    /**
-     * Get NIFTY 50 fallback data when not available from APIs
-     * @return array
-     */
-    private function getNifty50FallbackData(): array
-    {
-        $basePrice = 25000;
-        $variation = rand(-200, 200); // ±200 points variation
-        $ltp = $basePrice + $variation;
-        $change = $variation;
-        $changePercent = ($change / $basePrice) * 100;
-        
-        return [
-            'symbol' => 'NIFTY 50',
-            'ltp' => $ltp,
-            'change' => $change,
-            'change_percent' => round($changePercent, 2),
-            'high' => $ltp + rand(50, 150),
-            'low' => $ltp - rand(50, 150),
-            'open' => $basePrice,
-            'prev_close' => $basePrice,
-            'volume' => rand(500000, 2000000),
-            'timestamp' => now()->toISOString(),
-            'data_source' => 'Fallback Calculation (Estimated)',
-            'is_live' => false
-        ];
-    }
-
-    /**
-     * Get NIFTY BANK fallback data when not available from APIs
-     * @return array
-     */
-    private function getNiftyBankFallbackData(): array
-    {
-        $basePrice = 50000;
-        $variation = rand(-300, 300); // ±300 points variation
-        $ltp = $basePrice + $variation;
-        $change = $variation;
-        $changePercent = ($change / $basePrice) * 100;
-        
-        return [
-            'symbol' => 'NIFTY BANK',
-            'ltp' => $ltp,
-            'change' => $change,
-            'change_percent' => round($changePercent, 2),
-            'high' => $ltp + rand(100, 250),
-            'low' => $ltp - rand(100, 250),
-            'open' => $basePrice,
-            'prev_close' => $basePrice,
-            'volume' => rand(300000, 1500000),
-            'timestamp' => now()->toISOString(),
-            'data_source' => 'Fallback Calculation (Estimated)',
-            'is_live' => false
-        ];
-    }
-
-    /**
-     * Get SENSEX fallback data when not available from APIs
-     * @return array
-     */
-    private function getSensexFallbackData(): array
-    {
-        $basePrice = 65000;
-        $variation = rand(-500, 500); // ±500 points variation
-        $ltp = $basePrice + $variation;
-        $change = $variation;
-        $changePercent = ($change / $basePrice) * 100;
-        
-        return [
-            'symbol' => 'SENSEX',
-            'ltp' => $ltp,
-            'change' => $change,
-            'change_percent' => round($changePercent, 2),
-            'high' => $ltp + rand(100, 300),
-            'low' => $ltp - rand(100, 300),
-            'open' => $basePrice,
-            'prev_close' => $basePrice,
-            'volume' => rand(1000000, 5000000),
-            'timestamp' => now()->toISOString(),
-            'data_source' => 'Fallback Calculation (Estimated)',
-            'is_live' => false
-        ];
     }
 
     /**

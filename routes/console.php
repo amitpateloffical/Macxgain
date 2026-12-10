@@ -11,9 +11,9 @@ Artisan::command('inspire', function () {
 // Smart Market Data scheduler that adjusts based on market hours
 Schedule::command('market:smart-schedule')->everyFiveSeconds()->withoutOverlapping();
 
-// Final post-close sync at 3:40 PM IST (weekdays) so official NSE closing prices are stored in DB
-Schedule::command('market:refresh')
-    ->weekdays()
-    ->dailyAt('15:40')
+// Final post-close sync (weekdays, 3:40 to 3:45 PM IST, every minute until it succeeds)
+// so official NSE closing prices are stored in DB. market:refresh --closing exits early once synced.
+Schedule::command('market:refresh --closing')
+    ->cron('40-45 15 * * 1-5')
     ->timezone('Asia/Kolkata')
     ->withoutOverlapping();

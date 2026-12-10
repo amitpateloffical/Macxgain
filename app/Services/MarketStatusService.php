@@ -117,6 +117,16 @@ class MarketStatusService
         $status = $this->getMarketStatus();
         return $status['status'] === 'OPEN' && ($status['is_live'] ?? false);
     }
+
+    /**
+     * Single gate for ALL external market API calls (NSE, Yahoo, option chain).
+     * Allowed only while the market is open. The one exception is the explicit
+     * post-close sync ($closingSync = true) that stores the official closing price.
+     */
+    public function externalFetchAllowed(bool $closingSync = false): bool
+    {
+        return $this->isMarketLive() || $closingSync;
+    }
     
     /**
      * Get market status from TrueData API (if available)

@@ -19,11 +19,10 @@ class FetchMarketDataJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
-     * Create a new job instance.
+     * @param bool $closingSync  true only for the one-time post-close sync (3:40 PM IST)
      */
-    public function __construct()
+    public function __construct(private bool $closingSync = false)
     {
-        //
     }
 
     /**
@@ -32,10 +31,17 @@ class FetchMarketDataJob implements ShouldQueue
     public function handle(): void
     {
         try {
+            $marketStatusService = new MarketStatusService();
+
+            // Market closed: do not touch NSE / Yahoo / Python feeds (except the closing sync)
+            if (!$marketStatusService->externalFetchAllowed($this->closingSync)) {
+                Log::info('FetchMarketDataJob: Market closed - skipped external fetch');
+                return;
+            }
+
             Log::info('FetchMarketDataJob: Starting market data fetch...');
             
             // Get market status
-            $marketStatusService = new MarketStatusService();
             $isMarketLive = $marketStatusService->isMarketLive();
             $marketStatus = $isMarketLive ? 'OPEN' : 'CLOSED';
             
@@ -57,7 +63,7 @@ class FetchMarketDataJob implements ShouldQueue
             } else {
                 // Fallback: Try to get data from free APIs
                 $freeMarketDataService = new FreeMarketDataService();
-                $freeDataResult = $freeMarketDataService->getLiveMarketData();
+                $freeDataResult = $freeMarketDataService->getLiveMarketData([], $this->closingSync);
                 
                 if ($freeDataResult['success'] && !empty($freeDataResult['data'])) {
                 // Store in database
