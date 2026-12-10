@@ -154,6 +154,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true },
     component: () => import("../views/AdminSide/SegmentRequests.vue"),
   },
+  {
+    path: "/admin/leverage-settings",
+    name: "admin_leverage_settings",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/LeverageSettings.vue"),
+  },
     {
     path: "/AddMoney",
     name: "add_money",

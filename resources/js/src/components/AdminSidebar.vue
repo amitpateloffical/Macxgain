@@ -81,6 +81,7 @@ const mainNav = [
 const opsNav = [
   { to: '/admin/payment-collector', label: 'Payment Collector', icon: 'fa-solid fa-building-columns' },
   { to: '/admin/fund-adjust', label: 'Fund Adjust', icon: 'fa-solid fa-sliders' },
+  { to: '/admin/leverage-settings', label: 'Leverage Settings', icon: 'fa-solid fa-scale-balanced' },
   { to: '/admin/backup', label: 'System Backup', icon: 'fa-solid fa-database' },
 ];
 
@@ -114,7 +115,8 @@ const handleLogout = () => {
   bottom: 0;
   width: 248px;
   background: #ffffff;
-  border-right: 1px solid #e5e9f2;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
   z-index: 1100;
@@ -124,16 +126,21 @@ const handleLogout = () => {
 .gt-sb-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 18px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  gap: 11px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 65%, #3b82f6 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
 }
 
 .gt-sb-logo {
-  height: 38px;
-  width: auto;
+  height: 36px;
+  width: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #ffffff;
   object-fit: contain;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
 }
 
 .gt-sb-brand-info {
@@ -143,21 +150,21 @@ const handleLogout = () => {
 }
 
 .gt-sb-name {
-  font-size: 16px;
-  font-weight: 700;
-  color: #1d2438;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #ffffff;
   letter-spacing: -0.02em;
 }
 
 .gt-sb-name strong {
-  color: #3f5bd9;
+  color: #bfdbfe;
 }
 
 .gt-sb-tag {
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #059669;
+  letter-spacing: 0.1em;
+  color: #a7f3d0;
   margin-top: 2px;
 }
 
@@ -167,9 +174,9 @@ const handleLogout = () => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #e5e9f2;
-  background: #f8fafd;
-  color: #475569;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   cursor: pointer;
 }
 
@@ -182,20 +189,29 @@ const handleLogout = () => {
   gap: 3px;
 }
 
+.gt-sb-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.gt-sb-nav::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+
 .gt-sb-group-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
   color: #94a3b8;
-  padding: 6px 12px 6px;
+  padding: 8px 12px 6px;
 }
 
 .gt-sb-link {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 10px 13px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
   color: #475569;
   font-size: 13.5px;
   font-weight: 600;
@@ -204,29 +220,37 @@ const handleLogout = () => {
 }
 
 .gt-sb-ico {
-  width: 18px;
-  text-align: center;
-  font-size: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
   color: #64748b;
-  transition: color 0.16s ease;
+  transition: all 0.16s ease;
+  flex-shrink: 0;
 }
 
 .gt-sb-link:hover {
-  background: #f4f6fb;
-  color: #1d2438;
+  background: #eff6ff;
+  color: #1e3a8a;
 }
 
 .gt-sb-link:hover .gt-sb-ico {
-  color: #3f5bd9;
+  background: #dbeafe;
+  color: #2563eb;
 }
 
 .gt-sb-link.is-active {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff !important;
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
 }
 
 .gt-sb-link.is-active .gt-sb-ico {
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff !important;
 }
 

@@ -1012,45 +1012,49 @@ onMounted(() => {
 
 /* Request Cards */
 .mg-cards-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
 }
 
 .mg-req-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 20px 22px;
-  transition: border-color 0.2s ease;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .mg-req-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 
 .mg-req-main {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
 .mg-user-block {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
+  min-width: 0;
 }
 
 .mg-avatar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(0, 229, 153, 0.12);
-  border: 1px solid rgba(0, 229, 153, 0.25);
-  color: var(--accent);
-  font-weight: 700;
+  background: #eff6ff;
+  border: 1.5px solid #bfdbfe;
+  color: #1d4ed8;
+  font-weight: 800;
   font-size: 14px;
   display: flex;
   align-items: center;
@@ -1098,18 +1102,21 @@ onMounted(() => {
 }
 
 .mg-badge.is-pending {
-  background: rgba(245, 158, 11, 0.14);
-  color: #fbbf24;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
 }
 
 .mg-badge.is-approved {
-  background: rgba(0, 229, 153, 0.14);
-  color: var(--accent);
+  background: #dcfce7;
+  color: #059669;
+  border: 1px solid #a7f3d0;
 }
 
 .mg-badge.is-rejected {
-  background: rgba(244, 63, 94, 0.14);
-  color: #fb7185;
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 .mg-user-contacts {
@@ -1142,11 +1149,30 @@ onMounted(() => {
 }
 
 .mg-req-footer {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+}
+
+.mg-req-footer .is-emerald-text {
+  color: #059669 !important;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.mg-req-footer .is-rose-text {
+  color: #dc2626 !important;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+@media (max-width: 960px) {
+  .mg-cards-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .mg-actions {

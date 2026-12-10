@@ -43,12 +43,26 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         </button>
 
-        <!-- Profile Pill (opens slide-over) -->
-        <button class="mg-profile-pill" @click="toggleSidebar" type="button">
-          <img src="../assest/img/tableprofileimg.png" alt="profile" class="mg-avatar-img" />
-          <span class="mg-profile-name">{{ storedUser?.name || 'Admin' }}</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        <!-- Profile Pill + Dropdown -->
+        <div class="mg-profile-wrap" ref="profileMenuRef">
+          <button class="mg-profile-pill" @click.stop="profileDropdownOpen = !profileDropdownOpen" type="button">
+            <img src="../FrontEndSide/logo.png" alt="Good Trade" class="mg-avatar-img mg-logo-avatar" />
+            <span class="mg-profile-name">{{ storedUser?.name || 'Admin' }}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div v-if="profileDropdownOpen" class="mg-profile-dropdown">
+            <button type="button" class="mg-dd-item" @click="goToProfile">
+              <i class="fa-regular fa-user"></i>
+              <span>Profile</span>
+            </button>
+            <div class="mg-dd-divider"></div>
+            <button type="button" class="mg-dd-item is-danger" @click="handleLogout">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Logout -->
         <button class="mg-logout-btn" @click="handleLogout" type="button">
@@ -62,7 +76,7 @@
     <aside :class="['mg-drawer', { 'is-open': sidebarOpen }]">
       <div class="mg-drawer-head">
         <div class="mg-drawer-user">
-          <img src="../assest/img/tableprofileimg.png" alt="Profile" class="mg-drawer-avatar" />
+          <img src="../FrontEndSide/logo.png" alt="Profile" class="mg-drawer-avatar mg-logo-avatar" />
           <div>
             <h3>{{ storedUser?.name || 'User' }}</h3>
             <div class="mg-drawer-balance">₹{{ storedUser?.total_balance || '0.00' }}</div>
@@ -118,6 +132,8 @@ import axios from "@axios";
 
 const router = useRouter();
 const sidebarOpen = ref(false);
+const profileDropdownOpen = ref(false);
+const profileMenuRef = ref(null);
 const isMobile = ref(false);
 
 const storedUser = ref(JSON.parse(localStorage.getItem("userData")) || {});
@@ -126,8 +142,20 @@ const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value;
 };
 
+const goToProfile = () => {
+  profileDropdownOpen.value = false;
+  router.push("/profile");
+};
+
+const handleOutsideProfile = (e) => {
+  if (profileMenuRef.value && !profileMenuRef.value.contains(e.target)) {
+    profileDropdownOpen.value = false;
+  }
+};
+
 const handleLogout = () => {
   sidebarOpen.value = false;
+  profileDropdownOpen.value = false;
   localStorage.removeItem("userData");
   localStorage.removeItem("access_token");
   router.push({ name: "login" });
@@ -164,6 +192,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("resize", checkDeviceType);
+  document.removeEventListener("click", handleOutsideProfile);
   if (intervalId) clearInterval(intervalId);
 });
 </script>
@@ -493,5 +522,63 @@ onBeforeUnmount(() => {
   .mg-admin-nav {
     display: none;
   }
+}
+.mg-profile-wrap {
+  position: relative;
+}
+
+.mg-logo-avatar {
+  object-fit: contain !important;
+  background: #eff6ff;
+  padding: 2px;
+}
+
+.mg-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 175px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 6px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+  z-index: 1200;
+}
+
+.mg-dd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.mg-dd-item:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.mg-dd-item.is-danger {
+  color: #dc2626;
+}
+
+.mg-dd-item.is-danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.mg-dd-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 4px 6px;
 }
 </style>

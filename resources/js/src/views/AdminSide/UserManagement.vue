@@ -1,13 +1,14 @@
 <template>
   <div class="user-management-screen">
     <!-- Header Section -->
-    <div class="page-header">
+    <div class="page-header gt-um-head">
       <div class="header-content">
-        <h1 class="page-title">👥 User Management</h1>
-        <p class="page-subtitle">Manage all registered users and their accounts</p>
+        <div class="gt-um-eyebrow">ADMIN • USER DIRECTORY</div>
+        <h1 class="page-title">User Management</h1>
+        <p class="page-subtitle">Manage all registered traders, KYC verification, and account access</p>
       </div>
       <div class="header-actions">
-        <button class="btn-primary" @click="showAddUserModal = true">
+        <button class="btn-primary gt-um-add-btn" @click="showAddUserModal = true">
           <i class="fa-solid fa-user-plus"></i> Add User
         </button>
       </div>
@@ -46,33 +47,33 @@
     </div>
 
     <!-- Users Stats -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
+    <div class="stats-grid gt-um-stats">
+      <div class="stat-card gt-um-stat">
+        <div class="stat-icon gt-um-ico is-blue"><i class="fa-solid fa-users"></i></div>
         <div class="stat-content">
           <h3 class="stat-number">{{ totalUsers }}</h3>
           <p class="stat-label">Total Users</p>
         </div>
       </div>
       
-      <div class="stat-card">
-        <div class="stat-icon">✅</div>
+      <div class="stat-card gt-um-stat">
+        <div class="stat-icon gt-um-ico is-green"><i class="fa-solid fa-circle-check"></i></div>
         <div class="stat-content">
           <h3 class="stat-number">{{ activeUsers }}</h3>
           <p class="stat-label">Active Users</p>
         </div>
       </div>
       
-      <div class="stat-card">
-        <div class="stat-icon">👑</div>
+      <div class="stat-card gt-um-stat">
+        <div class="stat-icon gt-um-ico is-amber"><i class="fa-solid fa-user-shield"></i></div>
         <div class="stat-content">
           <h3 class="stat-number">{{ adminUsers }}</h3>
           <p class="stat-label">Admin Users</p>
         </div>
       </div>
       
-      <div class="stat-card">
-        <div class="stat-icon">📅</div>
+      <div class="stat-card gt-um-stat">
+        <div class="stat-icon gt-um-ico is-indigo"><i class="fa-solid fa-calendar-plus"></i></div>
         <div class="stat-content">
           <h3 class="stat-number">{{ newUsersThisMonth }}</h3>
           <p class="stat-label">New This Month</p>
@@ -251,514 +252,544 @@
     </div>
 
     <!-- Add User Modal -->
-    <div v-if="showAddUserModal" class="modal-overlay" @click="closeAddUserModal">
-      <div class="modal-content" @click.stop ref="addUserModalRef">
-        <div class="modal-header">
-          <h3>Add New User</h3>
-          <button class="close-btn" @click="closeAddUserModal">&times;</button>
+    <div v-if="showAddUserModal" class="modal-overlay gt-uv-overlay" @click="closeAddUserModal">
+      <div class="gt-uv-modal" @click.stop ref="addUserModalRef">
+        <!-- Hero Header -->
+        <div class="gt-uv-hero">
+          <div class="gt-uv-hero-left">
+            <div class="gt-uv-avatar-wrap">
+              <img
+                :src="newUser.profile_image ? getImagePreview(newUser.profile_image) : '/logo.png'"
+                alt="New User"
+                class="gt-uv-avatar"
+              />
+            </div>
+            <div class="gt-uv-hero-info">
+              <div class="gt-uv-name-row">
+                <h3 class="gt-uv-name">Add New User</h3>
+                <span class="gt-uv-id-pill">NEW ACCOUNT</span>
+              </div>
+              <div class="gt-uv-sub">Create a new trader or administrator account</div>
+            </div>
+          </div>
+          <button type="button" class="gt-uv-close" @click="closeAddUserModal" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body">
-          <form @submit.prevent="addNewUser" class="user-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="name">Full Name *</label>
-                <input 
-                  type="text" 
-                  id="name" 
-                  v-model="newUser.name" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter full name"
-                />
+
+        <!-- Scrollable Form Body -->
+        <form @submit.prevent="addNewUser" class="gt-uv-form-shell">
+          <div class="gt-uv-body">
+            <!-- Basic Details Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Basic Information</span>
               </div>
-              
-              <div class="form-group">
-                <label for="email">Email Address *</label>
-                <input 
-                  type="email" 
-                  id="email" 
-                  v-model="newUser.email" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter email address"
-                />
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group">
-                <label for="phone">Phone Number *</label>
-                <input 
-                  type="tel" 
-                  id="phone" 
-                  v-model="newUser.phone" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter phone number"
-                />
-              </div>
-              
-              <div class="form-group">
-                <label for="role">User Role *</label>
-                <select id="role" v-model="newUser.role" required class="form-control">
-                  <option value="">Select Role</option>
-                  <option value="user">👤 User</option>
-                  <option value="admin">👑 Admin</option>
-                </select>
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group">
-                <label for="status">Account Status *</label>
-                <select id="status" v-model="newUser.status" required class="form-control">
-                  <option value="">Select Status</option>
-                  <option value="active">✅ Active</option>
-                  <option value="inactive">⏸️ Inactive</option>
-                  <option value="suspended">🚫 Suspended</option>
-                </select>
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group">
-                <label for="password">Password *</label>
-                <input 
-                  type="password" 
-                  id="password" 
-                  v-model="newUser.password" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter password (min 6 characters)"
-                  minlength="6"
-                />
-                <small class="form-help">Password must be at least 6 characters long</small>
-              </div>
-              
-              <div class="form-group">
-                <label for="confirmPassword">Confirm Password *</label>
-                <input 
-                  type="password" 
-                  id="confirmPassword" 
-                  v-model="newUser.confirmPassword" 
-                  required 
-                  class="form-control"
-                  placeholder="Confirm your password"
-                  minlength="6"
-                />
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group full-width">
-                <label for="profile_image">
-                  <i class="fa-solid fa-camera me-2"></i>
-                  Profile Image
-                </label>
-                <div class="profile-upload-container">
-                  <input 
-                    type="file" 
-                    id="profile_image" 
-                    @change="handleProfileImageUpload" 
-                    accept="image/*"
-                    class="form-control file-input"
+              <div class="gt-uv-form-grid">
+                <div class="gt-uv-field">
+                  <label for="name">Full Name <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="text"
+                    id="name"
+                    v-model="newUser.name"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Enter full name"
                   />
-                  <div class="upload-preview" v-if="newUser.profile_image">
-                    <img 
-                      :src="getImagePreview(newUser.profile_image)" 
-                      alt="Preview" 
-                      class="preview-image"
-                    />
-                    <button 
-                      type="button" 
-                      @click="removeProfileImage" 
-                      class="remove-image-btn"
-                      title="Remove Image"
-                    >
-                      <i class="fa-solid fa-times"></i>
-                    </button>
-                  </div>
                 </div>
-                <small class="form-help">
-                  <i class="fa-solid fa-info-circle me-1"></i>
-                  Upload profile picture (JPG, PNG, GIF - Max 2MB)
-                </small>
+                <div class="gt-uv-field">
+                  <label for="email">Email Address <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="email"
+                    id="email"
+                    v-model="newUser.email"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Enter email address"
+                  />
+                </div>
+                <div class="gt-uv-field">
+                  <label for="phone">Phone Number <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    v-model="newUser.phone"
+                    required
+                    class="gt-uv-input gt-uv-mono"
+                    placeholder="Enter phone number"
+                  />
+                </div>
+                <div class="gt-uv-field">
+                  <label for="role">User Role <span class="gt-uv-req">*</span></label>
+                  <select id="role" v-model="newUser.role" required class="gt-uv-input">
+                    <option value="">Select Role</option>
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
               </div>
             </div>
-            
-            <div class="form-actions">
-              <button type="button" class="btn-secondary" @click="closeAddUserModal">Cancel</button>
-              <button type="submit" class="btn-primary" :disabled="isSubmitting">
-                <span v-if="isSubmitting">
-                  <i class="fa-solid fa-spinner fa-spin"></i> Creating User...
-                </span>
-                <span v-else">
-                  <i class="fa-solid fa-user-plus"></i> Add User
-                </span>
-              </button>
+
+            <!-- Access & Password Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Account Status &amp; Password</span>
+              </div>
+              <div class="gt-uv-form-grid">
+                <div class="gt-uv-field">
+                  <label for="status">Account Status <span class="gt-uv-req">*</span></label>
+                  <select id="status" v-model="newUser.status" required class="gt-uv-input">
+                    <option value="">Select Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+                <div class="gt-uv-field">
+                  <label for="password">Password <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="password"
+                    id="password"
+                    v-model="newUser.password"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Min 6 characters"
+                    minlength="6"
+                  />
+                </div>
+                <div class="gt-uv-field" style="grid-column: 1 / -1;">
+                  <label for="confirmPassword">Confirm Password <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="password"
+                    id="confirmPassword"
+                    v-model="newUser.confirmPassword"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Re-enter password"
+                    minlength="6"
+                  />
+                </div>
+              </div>
             </div>
-          </form>
-        </div>
+
+            <!-- Profile Picture Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-camera"></i>
+                <span>Profile Picture</span>
+              </div>
+              <div class="gt-uv-upload-row">
+                <div class="gt-uv-upload-input-wrap">
+                  <input
+                    type="file"
+                    id="profile_image"
+                    @change="handleProfileImageUpload"
+                    accept="image/*"
+                    class="gt-uv-input gt-uv-file"
+                  />
+                  <small class="gt-uv-help">JPG, PNG, GIF — Max 2MB (Optional)</small>
+                </div>
+                <div v-if="newUser.profile_image" class="gt-uv-preview-wrap">
+                  <img
+                    :src="getImagePreview(newUser.profile_image)"
+                    alt="Preview"
+                    class="gt-uv-preview-img"
+                  />
+                  <button
+                    type="button"
+                    @click="removeProfileImage"
+                    class="gt-uv-preview-rm"
+                    title="Remove Image"
+                  >
+                    &times;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Footer -->
+          <div class="gt-uv-foot">
+            <button type="button" class="gt-uv-btn-ghost" @click="closeAddUserModal">Cancel</button>
+            <button type="submit" class="gt-uv-btn-primary" :disabled="isSubmitting">
+              <span v-if="isSubmitting">
+                <i class="fa-solid fa-spinner fa-spin"></i> Creating User...
+              </span>
+              <span v-else>
+                <i class="fa-solid fa-user-plus"></i> Add User
+              </span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
     <!-- Edit User Modal -->
-    <div v-if="showEditUserModal" class="modal-overlay" @click="closeEditUserModal">
-      <div class="modal-content" @click.stop ref="editUserModalRef">
-        <div class="modal-header">
-          <h3>Edit User: {{ editingUser.name }}</h3>
-          <button class="close-btn" @click="closeEditUserModal">&times;</button>
+    <div v-if="showEditUserModal" class="modal-overlay gt-uv-overlay" @click="closeEditUserModal">
+      <div class="gt-uv-modal" @click.stop ref="editUserModalRef">
+        <!-- Hero Header -->
+        <div class="gt-uv-hero">
+          <div class="gt-uv-hero-left">
+            <div class="gt-uv-avatar-wrap">
+              <img
+                :src="editingUser.profile_image ? getImagePreview(editingUser.profile_image) : '/logo.png'"
+                :alt="editingUser.name"
+                class="gt-uv-avatar"
+              />
+            </div>
+            <div class="gt-uv-hero-info">
+              <div class="gt-uv-name-row">
+                <h3 class="gt-uv-name">Edit User</h3>
+                <span v-if="editingUser.id" class="gt-uv-id-pill">#{{ editingUser.id }}</span>
+              </div>
+              <div class="gt-uv-sub">{{ editingUser.name || 'Update account details' }} • {{ editingUser.email }}</div>
+            </div>
+          </div>
+          <button type="button" class="gt-uv-close" @click="closeEditUserModal" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body">
-          <form @submit.prevent="updateUser" class="user-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="editName">Full Name</label>
-                <input 
-                  type="text" 
-                  id="editName" 
-                  v-model="editingUser.name" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter full name"
-                />
+
+        <!-- Scrollable Form Body -->
+        <form @submit.prevent="updateUser" class="gt-uv-form-shell">
+          <div class="gt-uv-body">
+            <!-- Basic Details Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-user-pen"></i>
+                <span>Basic Information</span>
               </div>
-              
-              <div class="form-group">
-                <label for="editEmail">Email</label>
-                <input 
-                  type="email" 
-                  id="editEmail" 
-                  v-model="editingUser.email" 
-                  required 
-                  class="form-control"
-                  placeholder="Enter email address"
-                />
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group">
-                <label for="editPhone">Phone</label>
-                <input 
-                  type="tel" 
-                  id="editPhone" 
-                  v-model="editingUser.phone" 
-                  class="form-control"
-                  placeholder="Enter phone number"
-                />
-              </div>
-              
-              <div class="form-group">
-                <label for="editRole">Role</label>
-                <select id="editRole" v-model="editingUser.role" required class="form-control">
-                  <option value="user">User</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-            </div>
-            
-            <div class="form-row">
-              <div class="form-group">
-                <label for="editStatus">Status</label>
-                <select id="editStatus" v-model="editingUser.status" required class="form-control">
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="suspended">Suspended</option>
-                </select>
-              </div>
-              
-              <div class="form-group">
-                <label for="editPassword">New Password (Optional)</label>
-                <input 
-                  type="password" 
-                  id="editPassword" 
-                  v-model="editingUser.newPassword" 
-                  class="form-control"
-                  placeholder="Leave blank to keep current password"
-                />
-              </div>
-            </div>
-            
-            <!-- Profile Image Upload for Edit -->
-            <div class="form-row">
-              <div class="form-group full-width">
-                <label for="editProfileImage">
-                  <i class="fa-solid fa-camera me-2"></i>
-                  Profile Image
-                </label>
-                <div class="profile-upload-container">
-                  <input 
-                    type="file" 
-                    id="editProfileImage" 
-                    @change="handleEditProfileImageUpload" 
-                    accept="image/*"
-                    class="form-control file-input"
+              <div class="gt-uv-form-grid">
+                <div class="gt-uv-field">
+                  <label for="editName">Full Name <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="text"
+                    id="editName"
+                    v-model="editingUser.name"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Enter full name"
                   />
-                  <div class="upload-preview" v-if="editingUser.profile_image">
-                    <img 
-                      :src="getImagePreview(editingUser.profile_image)" 
-                      alt="Preview" 
-                      class="preview-image"
-                    />
-                    <button 
-                      type="button" 
-                      @click="removeEditProfileImage" 
-                      class="remove-image-btn"
-                      title="Remove Image"
-                    >
-                      <i class="fa-solid fa-times"></i>
-                    </button>
-                  </div>
                 </div>
-                <small class="form-help">
-                  <i class="fa-solid fa-info-circle me-1"></i>
-                  Upload new profile picture (JPG, PNG, GIF - Max 2MB)
-                </small>
+                <div class="gt-uv-field">
+                  <label for="editEmail">Email Address <span class="gt-uv-req">*</span></label>
+                  <input
+                    type="email"
+                    id="editEmail"
+                    v-model="editingUser.email"
+                    required
+                    class="gt-uv-input"
+                    placeholder="Enter email address"
+                  />
+                </div>
+                <div class="gt-uv-field">
+                  <label for="editPhone">Phone Number</label>
+                  <input
+                    type="tel"
+                    id="editPhone"
+                    v-model="editingUser.phone"
+                    class="gt-uv-input gt-uv-mono"
+                    placeholder="Enter phone number"
+                  />
+                </div>
+                <div class="gt-uv-field">
+                  <label for="editRole">Role <span class="gt-uv-req">*</span></label>
+                  <select id="editRole" v-model="editingUser.role" required class="gt-uv-input">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
               </div>
             </div>
-            
-            <div class="form-actions">
-              <button type="button" class="btn-secondary" @click="closeEditUserModal">Cancel</button>
-              <button type="submit" class="btn-primary">Update User</button>
+
+            <!-- Access & Security Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Account Status &amp; Security</span>
+              </div>
+              <div class="gt-uv-form-grid">
+                <div class="gt-uv-field">
+                  <label for="editStatus">Status <span class="gt-uv-req">*</span></label>
+                  <select id="editStatus" v-model="editingUser.status" required class="gt-uv-input">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+                <div class="gt-uv-field">
+                  <label for="editPassword">New Password (Optional)</label>
+                  <input
+                    type="password"
+                    id="editPassword"
+                    v-model="editingUser.newPassword"
+                    class="gt-uv-input"
+                    placeholder="Leave blank to keep current"
+                  />
+                </div>
+              </div>
             </div>
-          </form>
-        </div>
+
+            <!-- Profile Picture Card -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-camera"></i>
+                <span>Profile Picture</span>
+              </div>
+              <div class="gt-uv-upload-row">
+                <div class="gt-uv-upload-input-wrap">
+                  <input
+                    type="file"
+                    id="editProfileImage"
+                    @change="handleEditProfileImageUpload"
+                    accept="image/*"
+                    class="gt-uv-input gt-uv-file"
+                  />
+                  <small class="gt-uv-help">JPG, PNG, GIF — Max 2MB</small>
+                </div>
+                <div v-if="editingUser.profile_image" class="gt-uv-preview-wrap">
+                  <img
+                    :src="getImagePreview(editingUser.profile_image)"
+                    alt="Preview"
+                    class="gt-uv-preview-img"
+                  />
+                  <button
+                    type="button"
+                    @click="removeEditProfileImage"
+                    class="gt-uv-preview-rm"
+                    title="Remove Image"
+                  >
+                    &times;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Footer -->
+          <div class="gt-uv-foot">
+            <button type="button" class="gt-uv-btn-ghost" @click="closeEditUserModal">Cancel</button>
+            <button type="submit" class="gt-uv-btn-primary">
+              <i class="fa-solid fa-check"></i>
+              <span>Update User</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
     <!-- View User Modal -->
-    <div v-if="showViewUserModal" class="modal-overlay" @click="closeViewUserModal">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h3>User Details: {{ viewingUser.name }}</h3>
-          <button class="close-btn" @click="closeViewUserModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="user-details-view">
-            <div class="user-avatar-large">
-              <img 
-                :src="viewingUser.avatar" 
+    <div v-if="showViewUserModal" class="modal-overlay gt-uv-overlay" @click="closeViewUserModal">
+      <div class="gt-uv-modal" @click.stop>
+        <!-- Hero Header -->
+        <div class="gt-uv-hero">
+          <div class="gt-uv-hero-left">
+            <div class="gt-uv-avatar-wrap">
+              <img
+                :src="viewingUser.avatar"
                 :alt="viewingUser.name"
+                class="gt-uv-avatar"
                 @error="handleViewUserImageError($event, viewingUser.name)"
-                @load="() => console.log('View user profile image loaded successfully:', viewingUser.avatar)"
               />
+              <span
+                class="gt-uv-status-dot"
+                :class="viewingUser.status === 'I' ? 'is-off' : 'is-on'"
+              ></span>
             </div>
-            
-            <div class="user-info-grid">
-              <div class="info-row">
-                <span class="info-label">ID:</span>
-                <span class="info-value">{{ viewingUser.id }}</span>
+            <div class="gt-uv-hero-info">
+              <div class="gt-uv-name-row">
+                <h3 class="gt-uv-name">{{ viewingUser.name }}</h3>
+                <span class="gt-uv-id-pill">#{{ viewingUser.id }}</span>
               </div>
-              
-              <div class="info-row">
-                <span class="info-label">Name:</span>
-                <span class="info-value">{{ viewingUser.name }}</span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Email:</span>
-                <span class="info-value">{{ viewingUser.email }}</span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Phone:</span>
-                <span class="info-value">{{ viewingUser.phone || 'N/A' }}</span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Role:</span>
-                <span class="info-value">
-                  <span class="role-badge" :class="getRoleClass(viewingUser.role || (viewingUser.is_admin ? 'admin' : 'user'))">
-                    {{ viewingUser.role || (viewingUser.is_admin ? 'Admin' : 'User') }}
-                  </span>
+              <div class="gt-uv-sub">{{ viewingUser.email }}</div>
+              <div class="gt-uv-pills">
+                <span class="gt-uv-pill is-role">
+                  {{ viewingUser.role || (viewingUser.is_admin ? 'Admin' : 'User') }}
                 </span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Status:</span>
-                <span class="info-value">
-                  <span class="status-badge" :class="getStatusClass(viewingUser.status)">
-                    {{ viewingUser.status === 'A' ? 'Active' : viewingUser.status === 'I' ? 'Inactive' : (viewingUser.status || 'Active') }}
-                  </span>
+                <span
+                  class="gt-uv-pill"
+                  :class="viewingUser.status === 'I' ? 'is-inactive' : 'is-active'"
+                >
+                  {{ viewingUser.status === 'A' ? '● Active' : viewingUser.status === 'I' ? '● Inactive' : (viewingUser.status || '● Active') }}
                 </span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Joined:</span>
-                <span class="info-value">{{ formatDate(viewingUser.created_at) }}</span>
-              </div>
-              
-              <div class="info-row">
-                <span class="info-label">Last Login:</span>
-                <span class="info-value">{{ viewingUser.last_login || 'Never' }}</span>
-              </div>
-              
-              <!-- Balance Information -->
-              <div class="info-row">
-                <span class="info-label">Total Balance:</span>
-                <span class="info-value balance-value">₹{{ viewingUser.total_balance || '0.00' }}</span>
-              </div>
-              
-              <!-- Bank Details Section -->
-              <div class="bank-details-section">
-                <h4 class="section-title">🏦 Bank Details</h4>
-                
-                <div class="info-row">
-                  <span class="info-label">Bank Name:</span>
-                  <span class="info-value">{{ viewingUser.bank_name || 'Not provided' }}</span>
-                </div>
-                
-                <div class="info-row">
-                  <span class="info-label">Account Number:</span>
-                  <span class="info-value">{{ viewingUser.account_no || 'Not provided' }}</span>
-                </div>
-                
-                <div class="info-row">
-                  <span class="info-label">IFSC Code:</span>
-                  <span class="info-value">{{ viewingUser.ifsc_code || 'Not provided' }}</span>
-                </div>
-              </div>
-              
-              <!-- KYC Details Section -->
-              <div class="kyc-details-section">
-                <h4 class="section-title">📋 KYC Details</h4>
-
-                <div class="info-row">
-                  <span class="info-label">KYC Status:</span>
-                  <span class="info-value">
-                    <span
-                      class="status-badge"
-                      :style="{
-                        background: viewingUser.kyc_status === 'approved' ? '#dcfce7' : viewingUser.kyc_status === 'rejected' ? '#fee2e2' : '#fef3c7',
-                        color: viewingUser.kyc_status === 'approved' ? '#15803d' : viewingUser.kyc_status === 'rejected' ? '#b91c1c' : '#b45309',
-                        padding: '3px 10px',
-                        borderRadius: '999px',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        textTransform: 'uppercase'
-                      }"
-                    >
-                      {{ viewingUser.kyc_status || 'not_submitted' }}
-                    </span>
-                  </span>
-                </div>
-
-                <div v-if="!viewingUser.is_admin && viewingUser.kyc_status === 'pending'" style="display:flex; gap:10px; margin: 10px 0 12px;">
-                  <button
-                    type="button"
-                    @click="updateUserKycStatus('approved')"
-                    :disabled="isUpdatingKyc"
-                    style="flex:1; padding:8px 14px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:600; font-size:13px; cursor:pointer;"
-                  >
-                    ✓ Approve KYC
-                  </button>
-                  <button
-                    type="button"
-                    @click="updateUserKycStatus('rejected')"
-                    :disabled="isUpdatingKyc"
-                    style="flex:1; padding:8px 14px; border-radius:8px; border:none; background:#dc2626; color:#fff; font-weight:600; font-size:13px; cursor:pointer;"
-                  >
-                    ✕ Reject KYC
-                  </button>
-                </div>
-                <div
-                  v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'approved'"
-                  style="margin: 10px 0 12px; padding: 9px 12px; border-radius: 8px; background: #dcfce7; color: #15803d; font-size: 12.5px; font-weight: 600;"
-                >
-                  ✓ KYC Verified &amp; Approved — User can trade now.
-                </div>
-                <div
-                  v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'rejected'"
-                  style="margin: 10px 0 12px; padding: 9px 12px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-size: 12.5px; font-weight: 600;"
-                >
-                  ✕ KYC Rejected — Waiting for user to re-submit documents.
-                  <span v-if="viewingUser.kyc_reject_reason" style="display:block; font-weight:500; margin-top:3px;">
-                    Reason: {{ viewingUser.kyc_reject_reason }}
-                  </span>
-                </div>
-                
-                <div class="info-row">
-                  <span class="info-label">Aadhar Number:</span>
-                  <span class="info-value kyc-value">
-                    {{ viewingUser.aadhar_number ? formatAadhar(viewingUser.aadhar_number) : 'Not provided' }}
-                  </span>
-                </div>
-                
-                <div class="info-row">
-                  <span class="info-label">PAN Card Number:</span>
-                  <span class="info-value kyc-value">
-                    {{ viewingUser.pan_number || 'Not provided' }}
-                  </span>
-                </div>
-                
-                <div class="info-row address-row">
-                  <span class="info-label">Address:</span>
-                  <span class="info-value address-value">
-                    {{ viewingUser.address || 'Not provided' }}
-                  </span>
-                </div>
-
-                <!-- KYC Document Images -->
-                <div class="kyc-images-section">
-                  <h5 class="sub-section-title">📸 Document Images</h5>
-                  
-
-                  
-                  <div class="kyc-image-grid">
-                    <!-- Aadhar Front Image -->
-                    <div class="kyc-image-item" v-if="viewingUser.aadhar_front_image">
-                      <div class="image-label">Aadhar Front</div>
-                      <div class="image-container">
-                        <img 
-                          :src="getImageUrl(viewingUser.aadhar_front_image)" 
-                          alt="Aadhar Front" 
-                          class="kyc-document-image"
-                          @click="viewImage(viewingUser.aadhar_front_image, 'Aadhar Front')"
-                        />
-                      </div>
-                    </div>
-                    
-                    <!-- Aadhar Back Image -->
-                    <div class="kyc-image-item" v-if="viewingUser.aadhar_back_image">
-                      <div class="image-label">Aadhar Back</div>
-                      <div class="image-container">
-                        <img 
-                          :src="getImageUrl(viewingUser.aadhar_back_image)" 
-                          alt="Aadhar Back" 
-                          class="kyc-document-image"
-                          @click="viewImage(viewingUser.aadhar_back_image, 'Aadhar Back')"
-                        />
-                      </div>
-                    </div>
-                    
-                    <!-- PAN Card Image -->
-                    <div class="kyc-image-item" v-if="viewingUser.pan_card_image">
-                      <div class="image-label">PAN Card</div>
-                      <div class="image-container">
-                        <img 
-                          :src="getImageUrl(viewingUser.pan_card_image)" 
-                          alt="PAN Card" 
-                          class="kyc-document-image"
-                          @click="viewImage(viewingUser.pan_card_image, 'PAN Card')"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div class="no-images-message" v-if="!viewingUser.aadhar_front_image && !viewingUser.aadhar_back_image && !viewingUser.pan_card_image">
-                    <i class="bi bi-image text-muted"></i>
-                    <span class="text-muted">No KYC document images uploaded yet</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
-          
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="closeViewUserModal">Close</button>
-            <button class="btn-primary" @click="editUserFromView">Edit User</button>
+          <button type="button" class="gt-uv-close" @click="closeViewUserModal" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <!-- Scrollable Body -->
+        <div class="gt-uv-body">
+          <!-- Top KPI Strip -->
+          <div class="gt-uv-stats">
+            <div class="gt-uv-stat is-balance">
+              <span class="gt-uv-stat-lbl">Total Balance</span>
+              <strong class="gt-uv-stat-val">₹{{ Number(viewingUser.total_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+            </div>
+            <div class="gt-uv-stat">
+              <span class="gt-uv-stat-lbl">KYC Status</span>
+              <span
+                class="gt-uv-kyc-chip"
+                :class="{
+                  'is-approved': viewingUser.kyc_status === 'approved',
+                  'is-rejected': viewingUser.kyc_status === 'rejected',
+                  'is-pending': viewingUser.kyc_status === 'pending'
+                }"
+              >
+                {{ (viewingUser.kyc_status || 'not submitted').replace('_', ' ') }}
+              </span>
+            </div>
+            <div class="gt-uv-stat">
+              <span class="gt-uv-stat-lbl">Joined</span>
+              <strong class="gt-uv-stat-val is-sm">{{ formatDate(viewingUser.created_at) }}</strong>
+              <span class="gt-uv-stat-sub">Last login: {{ viewingUser.last_login || 'Never' }}</span>
+            </div>
           </div>
+
+          <!-- KYC Action Banner -->
+          <div v-if="!viewingUser.is_admin && viewingUser.kyc_status === 'pending'" class="gt-uv-kyc-bar is-pending">
+            <div class="gt-uv-kyc-bar-text">
+              <strong>KYC Pending Review</strong>
+              <span>Verify documents below before approving trading access.</span>
+            </div>
+            <div class="gt-uv-kyc-btns">
+              <button
+                type="button"
+                class="gt-uv-kyc-btn is-approve"
+                @click="updateUserKycStatus('approved')"
+                :disabled="isUpdatingKyc"
+              >
+                <i class="fa-solid fa-check"></i> Approve
+              </button>
+              <button
+                type="button"
+                class="gt-uv-kyc-btn is-reject"
+                @click="updateUserKycStatus('rejected')"
+                :disabled="isUpdatingKyc"
+              >
+                <i class="fa-solid fa-xmark"></i> Reject
+              </button>
+            </div>
+          </div>
+          <div v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'approved'" class="gt-uv-kyc-bar is-approved">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>KYC Verified &amp; Approved — User can trade now.</span>
+          </div>
+          <div v-else-if="!viewingUser.is_admin && viewingUser.kyc_status === 'rejected'" class="gt-uv-kyc-bar is-rejected">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <div>
+              <strong>KYC Rejected</strong> — Waiting for user to re-submit documents.
+              <div v-if="viewingUser.kyc_reject_reason" class="gt-uv-reject-reason">
+                Reason: {{ viewingUser.kyc_reject_reason }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Cards Grid -->
+          <div class="gt-uv-grid">
+            <!-- Contact & Account -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>Contact &amp; Account</span>
+              </div>
+              <div class="gt-uv-kv">
+                <span>Phone</span>
+                <strong class="gt-uv-mono">{{ viewingUser.phone || 'Not provided' }}</strong>
+              </div>
+              <div class="gt-uv-kv">
+                <span>Email</span>
+                <strong>{{ viewingUser.email || 'Not provided' }}</strong>
+              </div>
+              <div class="gt-uv-kv">
+                <span>Address</span>
+                <strong>{{ viewingUser.address || 'Not provided' }}</strong>
+              </div>
+            </div>
+
+            <!-- Bank Details -->
+            <div class="gt-uv-section">
+              <div class="gt-uv-sec-head">
+                <i class="fa-solid fa-building-columns"></i>
+                <span>Bank Details</span>
+              </div>
+              <div class="gt-uv-kv">
+                <span>Bank Name</span>
+                <strong>{{ viewingUser.bank_name || 'Not provided' }}</strong>
+              </div>
+              <div class="gt-uv-kv">
+                <span>Account No.</span>
+                <strong class="gt-uv-mono">{{ viewingUser.account_no || 'Not provided' }}</strong>
+              </div>
+              <div class="gt-uv-kv">
+                <span>IFSC Code</span>
+                <strong class="gt-uv-mono">{{ viewingUser.ifsc_code || 'Not provided' }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- KYC Documents -->
+          <div class="gt-uv-section gt-uv-kyc-card">
+            <div class="gt-uv-sec-head">
+              <i class="fa-solid fa-id-card"></i>
+              <span>KYC Documents</span>
+            </div>
+            <div class="gt-uv-kyc-nums">
+              <div class="gt-uv-kv">
+                <span>Aadhar Number</span>
+                <strong class="gt-uv-mono">
+                  {{ viewingUser.aadhar_number ? formatAadhar(viewingUser.aadhar_number) : 'Not provided' }}
+                </strong>
+              </div>
+              <div class="gt-uv-kv">
+                <span>PAN Number</span>
+                <strong class="gt-uv-mono">{{ viewingUser.pan_number || 'Not provided' }}</strong>
+              </div>
+            </div>
+
+            <div
+              v-if="viewingUser.aadhar_front_image || viewingUser.aadhar_back_image || viewingUser.pan_card_image"
+              class="gt-uv-doc-grid"
+            >
+              <div
+                v-if="viewingUser.aadhar_front_image"
+                class="gt-uv-doc-item"
+                @click="viewImage(viewingUser.aadhar_front_image, 'Aadhar Front')"
+              >
+                <img :src="getImageUrl(viewingUser.aadhar_front_image)" alt="Aadhar Front" />
+                <span>Aadhar Front</span>
+              </div>
+              <div
+                v-if="viewingUser.aadhar_back_image"
+                class="gt-uv-doc-item"
+                @click="viewImage(viewingUser.aadhar_back_image, 'Aadhar Back')"
+              >
+                <img :src="getImageUrl(viewingUser.aadhar_back_image)" alt="Aadhar Back" />
+                <span>Aadhar Back</span>
+              </div>
+              <div
+                v-if="viewingUser.pan_card_image"
+                class="gt-uv-doc-item"
+                @click="viewImage(viewingUser.pan_card_image, 'PAN Card')"
+              >
+                <img :src="getImageUrl(viewingUser.pan_card_image)" alt="PAN Card" />
+                <span>PAN Card</span>
+              </div>
+            </div>
+            <div v-else class="gt-uv-no-docs">
+              <i class="fa-regular fa-image"></i>
+              <span>No KYC document images uploaded yet</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="gt-uv-foot">
+          <button type="button" class="gt-uv-btn-ghost" @click="closeViewUserModal">Close</button>
+          <button type="button" class="gt-uv-btn-primary" @click="editUserFromView">
+            <i class="fa-solid fa-pen-to-square"></i>
+            <span>Edit User</span>
+          </button>
         </div>
       </div>
     </div>
@@ -892,7 +923,7 @@ const fetchUsers = async () => {
           phone: '+91 98765 43210',
           role: 'admin',
           status: 'active',
-          avatar: '/build/assets/tableprofileimg-DaN7tIxX.png',
+          avatar: '/logo.png',
           created_at: '2024-01-01T10:00:00Z',
           last_login: '2024-01-15T14:30:00Z',
           total_balance: 50000
@@ -1131,7 +1162,7 @@ const getProfileImageUrl = (profileImagePath) => {
   
       if (!profileImagePath) {
       console.log('No profile image path, returning default')
-      return '/build/assets/tableprofileimg-DaN7tIxX.png'
+      return '/logo.png'
     }
   
   if (profileImagePath.startsWith('http')) {
@@ -4803,6 +4834,954 @@ const handleClickOutside = (event, modalRef) => {
   }
   .user-management-screen .table-actions {
     justify-content: flex-start !important;
+  }
+}
+
+/* ===== View User Modal (gt-uv-*) ===== */
+.gt-uv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.gt-uv-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  background: #f8fafc;
+  border-radius: 22px;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.gt-uv-hero {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 58%, #3b82f6 100%);
+  padding: 22px 24px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.gt-uv-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.gt-uv-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.gt-uv-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  background: #eff6ff;
+}
+
+.gt-uv-status-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid #2563eb;
+}
+
+.gt-uv-status-dot.is-on {
+  background: #10b981;
+}
+
+.gt-uv-status-dot.is-off {
+  background: #ef4444;
+}
+
+.gt-uv-hero-info {
+  min-width: 0;
+}
+
+.gt-uv-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gt-uv-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff !important;
+  letter-spacing: -0.02em;
+}
+
+.gt-uv-id-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.gt-uv-sub {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 2px;
+  word-break: break-all;
+}
+
+.gt-uv-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.gt-uv-pill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.gt-uv-pill.is-role {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.gt-uv-pill.is-active {
+  background: rgba(16, 185, 129, 0.22);
+  color: #d1fae5;
+  border: 1px solid rgba(110, 231, 183, 0.45);
+}
+
+.gt-uv-pill.is-inactive {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+  border: 1px solid rgba(252, 165, 165, 0.45);
+}
+
+.gt-uv-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+}
+
+.gt-uv-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.gt-uv-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* KPI Strip */
+.gt-uv-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.gt-uv-stat {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gt-uv-stat.is-balance {
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+  border-color: #a7f3d0;
+}
+
+.gt-uv-stat-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.gt-uv-stat-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: #059669;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.gt-uv-stat-val.is-sm {
+  font-size: 14px;
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.gt-uv-stat-sub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.gt-uv-kyc-chip {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.gt-uv-kyc-chip.is-approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.gt-uv-kyc-chip.is-pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.gt-uv-kyc-chip.is-rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* KYC Action Banner */
+.gt-uv-kyc-bar {
+  border-radius: 12px;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gt-uv-kyc-bar.is-pending {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.gt-uv-kyc-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gt-uv-kyc-bar-text span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #b45309;
+}
+
+.gt-uv-kyc-btns {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gt-uv-kyc-btn {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gt-uv-kyc-btn.is-approve {
+  background: #059669;
+}
+
+.gt-uv-kyc-btn.is-reject {
+  background: #dc2626;
+}
+
+.gt-uv-kyc-bar.is-approved {
+  justify-content: flex-start;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.gt-uv-kyc-bar.is-rejected {
+  justify-content: flex-start;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.gt-uv-reject-reason {
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+/* Info Cards */
+.gt-uv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.gt-uv-section {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 15px 16px;
+}
+
+.gt-uv-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e3a8a;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.gt-uv-sec-head i {
+  color: #2563eb;
+}
+
+.gt-uv-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 12.5px;
+  border-bottom: 1px dashed #f1f5f9;
+}
+
+.gt-uv-kv:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.gt-uv-kv span {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.gt-uv-kv strong {
+  color: #0f172a;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.gt-uv-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.gt-uv-kyc-nums {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gt-uv-kyc-nums .gt-uv-kv {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gt-uv-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.gt-uv-doc-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.gt-uv-doc-item:hover {
+  transform: translateY(-2px);
+  border-color: #2563eb;
+}
+
+.gt-uv-doc-item img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+}
+
+.gt-uv-doc-item span {
+  display: block;
+  text-align: center;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.gt-uv-no-docs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+/* Sticky Footer */
+.gt-uv-foot {
+  padding: 14px 22px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.gt-uv-btn-ghost {
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gt-uv-btn-ghost:hover {
+  background: #f1f5f9;
+}
+
+.gt-uv-btn-primary {
+  padding: 9px 20px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+.gt-uv-btn-primary:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+}
+
+@media (max-width: 640px) {
+  .gt-uv-stats,
+  .gt-uv-grid,
+  .gt-uv-kyc-nums,
+  .gt-uv-doc-grid,
+  .gt-uv-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gt-uv-kyc-bar.is-pending {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Edit User Form Styles inside gt-uv-modal */
+.gt-uv-form-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gt-uv-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.gt-uv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gt-uv-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.gt-uv-req {
+  color: #dc2626;
+}
+
+.gt-uv-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.gt-uv-input:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.gt-uv-file {
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.gt-uv-help {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.gt-uv-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gt-uv-upload-input-wrap {
+  flex: 1;
+  min-width: 200px;
+}
+
+.gt-uv-preview-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+
+.gt-uv-preview-img {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid #cbd5e1;
+}
+
+.gt-uv-preview-rm {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== User Management Page Polish (gt-um-*) ===== */
+.user-management-screen {
+  background: #f4f7fc !important;
+  padding: 24px 28px 64px !important;
+}
+
+.user-management-screen .gt-um-head {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  padding: 22px 26px !important;
+  margin-bottom: 20px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  flex-wrap: wrap !important;
+}
+
+.gt-um-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+
+.user-management-screen .gt-um-head .page-title {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  background: none !important;
+  -webkit-text-fill-color: #0f172a !important;
+  margin: 0 0 4px !important;
+  letter-spacing: -0.02em !important;
+}
+
+.user-management-screen .gt-um-head .page-subtitle {
+  font-size: 13.5px !important;
+  color: #64748b !important;
+  margin: 0 !important;
+}
+
+.user-management-screen .gt-um-add-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 11px !important;
+  padding: 11px 20px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
+}
+
+.user-management-screen .gt-um-add-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af) !important;
+  transform: translateY(-1px) !important;
+}
+
+.user-management-screen .gt-um-stats {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 16px !important;
+  margin-bottom: 20px !important;
+}
+
+.user-management-screen .gt-um-stat {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.user-management-screen .gt-um-stat:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.user-management-screen .gt-um-ico {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 19px !important;
+  flex-shrink: 0 !important;
+}
+
+.user-management-screen .gt-um-ico.is-blue {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+}
+
+.user-management-screen .gt-um-ico.is-green {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+}
+
+.user-management-screen .gt-um-ico.is-amber {
+  background: #fffbeb !important;
+  color: #d97706 !important;
+}
+
+.user-management-screen .gt-um-ico.is-indigo {
+  background: #eef2ff !important;
+  color: #4f46e5 !important;
+}
+
+.user-management-screen .gt-um-stat .stat-number {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin: 0 !important;
+  line-height: 1.15 !important;
+}
+
+.user-management-screen .gt-um-stat .stat-label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  margin: 2px 0 0 !important;
+}
+
+.user-management-screen .search-filters {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 20px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+}
+
+.user-management-screen .search-input,
+.user-management-screen .filter-select {
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  color: #0f172a !important;
+  font-size: 13.5px !important;
+}
+
+.user-management-screen .search-input:focus,
+.user-management-screen .filter-select:focus {
+  border-color: #2563eb !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+.user-management-screen .users-container {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+  overflow: hidden !important;
+}
+
+.user-management-screen .table-header {
+  padding: 16px 22px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  background: #ffffff !important;
+}
+
+.user-management-screen .table-header h3 {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+
+.user-management-screen .users-table {
+  width: 100% !important;
+  overflow-x: auto !important;
+}
+
+.user-management-screen .table-row.header-row,
+.user-management-screen .table-row.user-row {
+  display: grid !important;
+  grid-template-columns: minmax(170px, 1.35fr) minmax(215px, 1.85fr) 125px 84px 96px 112px 156px !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 13px 22px !important;
+  min-width: 960px !important;
+  box-sizing: border-box !important;
+}
+
+.user-management-screen .table-row.header-row {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #64748b !important;
+}
+
+.user-management-screen .table-row.user-row {
+  border-bottom: 1px solid #f1f5f9 !important;
+  transition: background 0.14s ease !important;
+}
+
+.user-management-screen .table-row.user-row:hover {
+  background: #f8fafc !important;
+}
+
+.user-management-screen .table-row > div {
+  min-width: 0 !important;
+  width: auto !important;
+  flex: none !important;
+}
+
+.user-management-screen .col-email .email-text {
+  display: block !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  color: #334155 !important;
+  font-size: 13.5px !important;
+}
+
+.user-management-screen .col-phone .phone-text {
+  display: block !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  font-size: 13px !important;
+  color: #334155 !important;
+  white-space: nowrap !important;
+}
+
+.user-management-screen .col-joined {
+  font-size: 13px !important;
+  color: #475569 !important;
+  white-space: nowrap !important;
+}
+
+.user-management-screen .col-role,
+.user-management-screen .col-status {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+
+.user-management-screen .col-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+.user-management-screen .role-badge {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.user-management-screen .status-badge {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+}
+
+.user-management-screen .status-badge.active,
+.user-management-screen .status-badge.status-active {
+  background: #dcfce7 !important;
+  color: #059669 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+
+.user-management-screen .status-badge.inactive,
+.user-management-screen .status-badge.status-inactive,
+.user-management-screen .status-badge.suspended {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+
+.user-management-screen .user-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  background: #eff6ff !important;
+  border: 1.5px solid #dbeafe !important;
+  object-fit: contain !important;
+  padding: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+.user-management-screen .user-name {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.user-management-screen .user-id {
+  font-size: 11.5px !important;
+  color: #94a3b8 !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+}
+
+@media (max-width: 1024px) {
+  .user-management-screen .gt-um-stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .user-management-screen {
+    padding: 16px 14px 80px !important;
+  }
+  .user-management-screen .gt-um-stats {
+    grid-template-columns: 1fr !important;
   }
 }
 

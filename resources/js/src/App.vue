@@ -16,13 +16,30 @@
             </button>
             <h1 class="gt-topbar-title">{{ adminPageTitle }}</h1>
           </div>
-          <div class="gt-topbar-right">
-            <div class="gt-admin-user-pill">
-              <img src="./views/assest/img/tableprofileimg.png" alt="Admin" class="gt-admin-avatar" />
+          <div class="gt-topbar-right" ref="adminMenuRef">
+            <button
+              type="button"
+              class="gt-admin-user-pill"
+              @click.stop="adminProfileOpen = !adminProfileOpen"
+            >
+              <img src="./views/FrontEndSide/logo.png" alt="Good Trade" class="gt-admin-avatar gt-logo-avatar" />
               <div class="gt-admin-user-meta">
                 <span class="gt-admin-user-name">{{ adminUserName }}</span>
                 <span class="gt-admin-user-role">Administrator</span>
               </div>
+              <i class="fa-solid fa-chevron-down gt-admin-chevron" :class="{ 'is-open': adminProfileOpen }"></i>
+            </button>
+
+            <div v-if="adminProfileOpen" class="gt-admin-dropdown">
+              <button type="button" class="gt-admin-dd-item" @click="goAdminProfile">
+                <i class="fa-regular fa-user"></i>
+                <span>Profile</span>
+              </button>
+              <div class="gt-admin-dd-divider"></div>
+              <button type="button" class="gt-admin-dd-item is-danger" @click="handleAdminLogout">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+              </button>
             </div>
           </div>
         </header>
@@ -57,6 +74,27 @@ import { useRouter } from 'vue-router';
 const route = useRouter();
 const isMobile = ref(false);
 const adminSidebarOpen = ref(false);
+const adminProfileOpen = ref(false);
+const adminMenuRef = ref(null);
+
+const goAdminProfile = () => {
+  adminProfileOpen.value = false;
+  route.push('/profile');
+};
+
+const handleAdminLogout = () => {
+  adminProfileOpen.value = false;
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('userData');
+  localStorage.removeItem('user');
+  route.push('/login');
+};
+
+const handleOutsideAdminMenu = (e) => {
+  if (adminMenuRef.value && !adminMenuRef.value.contains(e.target)) {
+    adminProfileOpen.value = false;
+  }
+};
 
 const isAdminPage = computed(() => {
   return route.currentRoute.value.path.startsWith('/admin');
@@ -78,6 +116,8 @@ const adminPageTitle = computed(() => {
     '/admin/money-request': 'Wallet Deposits',
     '/admin/withdrawal-request': 'Withdrawal Requests',
     '/admin/user-management': 'User Management',
+    '/admin/segment-requests': 'Segment Requests',
+    '/admin/leverage-settings': 'Leverage Settings',
     '/admin/analytics': 'Analytics & Reports',
     '/admin/ai-trading': 'AI Trading',
     '/admin/ai-trading-session': 'AI Trading Session',
@@ -148,10 +188,12 @@ onMounted(() => {
   document.title = 'Good Trade - Trading with AI and Gain Profit';
   checkDeviceType();
   window.addEventListener('resize', checkDeviceType);
+  document.addEventListener('click', handleOutsideAdminMenu);
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', checkDeviceType);
+  document.removeEventListener('click', handleOutsideAdminMenu);
 })
 
 
@@ -219,9 +261,9 @@ html, body, #app {
 
 .gt-topbar-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 18.5px;
   font-weight: 800;
-  color: #1d2438;
+  color: #0f172a;
   letter-spacing: -0.02em;
 }
 
@@ -235,10 +277,11 @@ html, body, #app {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 12px 5px 6px;
+  padding: 5px 14px 5px 6px;
   border-radius: 999px;
-  background: #f8fafd;
-  border: 1px solid #e5e9f2;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .gt-admin-avatar {
@@ -314,5 +357,85 @@ html, body, #app {
   .main_content_screen {
     padding-top: 0;
   }
+}
+.gt-topbar-right {
+  position: relative;
+}
+
+.gt-admin-user-pill {
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.gt-admin-user-pill:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.gt-logo-avatar {
+  object-fit: contain !important;
+  background: #eff6ff;
+  padding: 3px;
+}
+
+.gt-admin-chevron {
+  font-size: 11px;
+  color: #64748b;
+  margin-left: 4px;
+  transition: transform 0.18s ease;
+}
+
+.gt-admin-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.gt-admin-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 185px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+  z-index: 1200;
+}
+
+.gt-admin-dd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.gt-admin-dd-item:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.gt-admin-dd-item.is-danger {
+  color: #dc2626;
+}
+
+.gt-admin-dd-item.is-danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.gt-admin-dd-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 4px 6px;
 }
 </style>

@@ -3335,4 +3335,189 @@ export default {
     justify-content: center;
   }
 }
+
+/* ===== Admin Money Request UI Polish (matches UserManagement) ===== */
+.money-request-screen:not(.gt-user-mobile-page) {
+  background: #f4f7fc !important;
+  padding: 24px 28px 64px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-page-head {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  padding: 22px 26px !important;
+  margin-bottom: 20px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+  align-items: center !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-eyebrow {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+  color: #2563eb !important;
+  margin-bottom: 4px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-title {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 0 4px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-subtitle {
+  font-size: 13.5px !important;
+  color: #64748b !important;
+  margin: 0 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-btn-refresh {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  border-radius: 10px !important;
+  padding: 9px 15px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  transition: all 0.16s ease !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-btn-refresh:hover:not(:disabled) {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 16px !important;
+  margin-bottom: 20px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-label {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #64748b !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-val {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin: 6px 0 2px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-val.is-amber-txt {
+  color: #d97706 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-val.is-emerald {
+  color: #059669 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-val.is-rose {
+  color: #dc2626 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-icon {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-icon.is-cyan {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-icon.is-amber {
+  background: #fffbeb !important;
+  color: #d97706 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-icon.is-emerald-bg {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-kpi-icon.is-rose-bg {
+  background: #fef2f2 !important;
+  color: #dc2626 !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table-shell {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+  overflow: hidden !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table-head {
+  padding: 16px 22px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  background: #ffffff !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table-head h3 {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table thead th {
+  background: #f8fafc !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding: 13px 16px !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table tbody td {
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #1e293b !important;
+  font-size: 13.5px !important;
+  vertical-align: middle !important;
+}
+
+.money-request-screen:not(.gt-user-mobile-page) .mg-table tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+@media (max-width: 1024px) {
+  .money-request-screen:not(.gt-user-mobile-page) .mg-kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .money-request-screen:not(.gt-user-mobile-page) {
+    padding: 16px 14px 80px !important;
+  }
+  .money-request-screen:not(.gt-user-mobile-page) .mg-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
 </style>

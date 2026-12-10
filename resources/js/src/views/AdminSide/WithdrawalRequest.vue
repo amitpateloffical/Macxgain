@@ -1,10 +1,11 @@
 <template>
   <div class="withdrawal-request-screen">
     <!-- Header Section -->
-    <div class="page-header">
+    <div class="page-header gt-aw-head">
       <div class="header-content">
-        <h1 class="page-title">💳 Withdrawal Request</h1>
-        <p class="page-subtitle">Manage and process withdrawal requests from users</p>
+        <div class="gt-aw-eyebrow">ADMIN • PAYOUT LEDGER</div>
+        <h1 class="page-title">Withdrawal Requests</h1>
+        <p class="page-subtitle">Review, approve, and process trader withdrawal payouts</p>
       </div>
       <div class="header-actions">
         <!-- New Request button removed -->
@@ -12,53 +13,53 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="stats-grid">
+    <div class="stats-grid gt-aw-stats">
       <div 
-        class="stat-card total clickable"
+        class="stat-card total clickable gt-aw-stat"
         :class="{ active: activeStatus === 'all' }"
         @click="activeStatus = 'all'"
       >
-        <div class="stat-icon">📊</div>
+        <div class="stat-icon gt-aw-ico is-blue"><i class="fa-solid fa-layer-group"></i></div>
         <div class="stat-content">
           <div class="stat-number">{{ totalRequests || 0 }}</div>
           <div class="stat-label">Total Requests</div>
         </div>
       </div>
       <div 
-        class="stat-card pending clickable"
+        class="stat-card pending clickable gt-aw-stat"
         :class="{ active: activeStatus === 'pending' }"
         @click="activeStatus = 'pending'"
       >
-        <div class="stat-icon">⏳</div>
+        <div class="stat-icon gt-aw-ico is-amber"><i class="fa-solid fa-clock"></i></div>
         <div class="stat-content">
           <div class="stat-number">{{ pendingRequests || 0 }}</div>
           <div class="stat-label">Pending</div>
         </div>
       </div>
       <div 
-        class="stat-card approved clickable"
+        class="stat-card approved clickable gt-aw-stat"
         :class="{ active: activeStatus === 'approved' }"
         @click="activeStatus = 'approved'"
       >
-        <div class="stat-icon">✅</div>
+        <div class="stat-icon gt-aw-ico is-green"><i class="fa-solid fa-circle-check"></i></div>
         <div class="stat-content">
           <div class="stat-number">{{ approvedRequests || 0 }}</div>
           <div class="stat-label">Approved</div>
         </div>
       </div>
       <div 
-        class="stat-card rejected clickable"
+        class="stat-card rejected clickable gt-aw-stat"
         :class="{ active: activeStatus === 'rejected' }"
         @click="activeStatus = 'rejected'"
       >
-        <div class="stat-icon">❌</div>
+        <div class="stat-icon gt-aw-ico is-red"><i class="fa-solid fa-circle-xmark"></i></div>
         <div class="stat-content">
           <div class="stat-number">{{ rejectedRequests || 0 }}</div>
           <div class="stat-label">Rejected</div>
         </div>
       </div>
-      <div class="stat-card amount">
-        <div class="stat-icon">💰</div>
+      <div class="stat-card amount gt-aw-stat">
+        <div class="stat-icon gt-aw-ico is-indigo"><i class="fa-solid fa-indian-rupee-sign"></i></div>
         <div class="stat-content">
           <div class="stat-number">₹{{ formatAmount(totalAmount) }}</div>
           <div class="stat-label">Total Amount</div>
@@ -291,7 +292,7 @@ const totalPages = computed(() => {
 // Helper Methods for Profile Images
 const getProfileImageUrl = (profileImagePath) => {
   if (!profileImagePath) {
-    return '/build/assets/tableprofileimg-DaN7tIxX.png'
+    return '/logo.png'
   }
 
   // If it's already a full URL, return as is
@@ -1764,7 +1765,148 @@ watch(activeStatus, (newVal, oldVal) => {
 /* Dark Mode Support */
 @media (prefers-color-scheme: dark) {
   .withdrawal-request-screen {
-    background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+    background: #f4f7fc;
+  }
+}
+
+/* ===== Admin Withdrawal Request UI Polish (gt-aw-*) ===== */
+.withdrawal-request-screen {
+  background: #f4f7fc !important;
+  padding: 24px 28px 64px !important;
+}
+
+.withdrawal-request-screen .gt-aw-head {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  padding: 22px 26px !important;
+  margin-bottom: 20px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+.gt-aw-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+
+.withdrawal-request-screen .gt-aw-head .page-title {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  background: none !important;
+  -webkit-text-fill-color: #0f172a !important;
+  margin: 0 0 4px !important;
+  letter-spacing: -0.02em !important;
+}
+
+.withdrawal-request-screen .gt-aw-head .page-subtitle {
+  font-size: 13.5px !important;
+  color: #64748b !important;
+  margin: 0 !important;
+}
+
+.withdrawal-request-screen .gt-aw-stats {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 14px !important;
+  margin-bottom: 22px !important;
+}
+
+.withdrawal-request-screen .gt-aw-stat {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 16px 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 13px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.18s ease !important;
+}
+
+.withdrawal-request-screen .gt-aw-stat:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.withdrawal-request-screen .gt-aw-stat.active {
+  border-color: #2563eb !important;
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%) !important;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.14) !important;
+}
+
+.withdrawal-request-screen .gt-aw-ico {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+.withdrawal-request-screen .gt-aw-ico.is-blue { background: #eff6ff !important; color: #2563eb !important; }
+.withdrawal-request-screen .gt-aw-ico.is-amber { background: #fffbeb !important; color: #d97706 !important; }
+.withdrawal-request-screen .gt-aw-ico.is-green { background: #ecfdf5 !important; color: #059669 !important; }
+.withdrawal-request-screen .gt-aw-ico.is-red { background: #fef2f2 !important; color: #dc2626 !important; }
+.withdrawal-request-screen .gt-aw-ico.is-indigo { background: #eef2ff !important; color: #4f46e5 !important; }
+
+.withdrawal-request-screen .gt-aw-stat .stat-number {
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  line-height: 1.15 !important;
+}
+
+.withdrawal-request-screen .gt-aw-stat .stat-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  margin-top: 2px !important;
+}
+
+.withdrawal-request-screen .requests-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 16px !important;
+}
+
+.withdrawal-request-screen .request-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.withdrawal-request-screen .request-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08) !important;
+}
+
+@media (max-width: 1180px) {
+  .withdrawal-request-screen .gt-aw-stats {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .withdrawal-request-screen .requests-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .withdrawal-request-screen {
+    padding: 16px 14px 80px !important;
+  }
+  .withdrawal-request-screen .gt-aw-stats {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
 </style>

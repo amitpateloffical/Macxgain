@@ -25,6 +25,7 @@ use App\Http\Controllers\FundAdjustController;
 use App\Http\Controllers\AlphaVantageController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\PasswordResetOtpController;
+use App\Http\Controllers\LeverageSettingController;
 
 
 
@@ -117,6 +118,10 @@ Route::middleware('auth:api')->group(function() {
     Route::get('/users/search', [FundAdjustController::class, 'searchUsers']);
     Route::post('/admin/fund-adjust', [FundAdjustController::class, 'adjustFund']);
     Route::get('/admin/fund-adjustments', [FundAdjustController::class, 'getRecentAdjustments']);
+
+    // Leverage Settings (admin only, enforced in controller)
+    Route::get('/admin/leverage-settings', [LeverageSettingController::class, 'show']);
+    Route::put('/admin/leverage-settings', [LeverageSettingController::class, 'update']);
 });
 
 // Market Data API Routes (using free APIs)

@@ -410,7 +410,7 @@ export default {
     },
     getProfileImageUrl(profileImagePath) {
       if (!profileImagePath) {
-        return '/build/assets/tableprofileimg-DaN7tIxX.png'
+        return '/logo.png'
       }
       
       // If it's already a full URL, return as is
