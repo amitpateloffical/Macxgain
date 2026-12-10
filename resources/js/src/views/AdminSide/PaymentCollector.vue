@@ -183,7 +183,11 @@
           v-for="collector in paymentCollectors"
           :key="collector.id"
           class="mg-card"
-          :class="{ 'is-primary': collector.is_primary, 'is-inactive': !collector.is_active }"
+          :class="{
+            'is-active-default': collector.is_primary && collector.is_active,
+            'is-primary': collector.is_primary && !collector.is_active,
+            'is-inactive': !collector.is_active
+          }"
         >
           <div class="mg-card-head">
             <div>
@@ -191,10 +195,18 @@
               <div class="mg-holder-name">{{ collector.account_holder_name || '—' }}</div>
             </div>
             <div class="mg-badges">
-              <span v-if="collector.is_primary" class="mg-badge is-amber">★ Primary</span>
-              <span class="mg-badge" :class="collector.is_active ? 'is-emerald' : 'is-rose'">
-                {{ collector.is_active ? 'Active' : 'Inactive' }}
+              <span
+                v-if="collector.is_primary && collector.is_active"
+                class="mg-badge is-active-default"
+              >
+                <span class="mg-badge-dot"></span> ★ Active &amp; Default
               </span>
+              <template v-else>
+                <span v-if="collector.is_primary" class="mg-badge is-amber">★ Default</span>
+                <span class="mg-badge" :class="collector.is_active ? 'is-emerald' : 'is-rose'">
+                  {{ collector.is_active ? '● Active' : 'Inactive' }}
+                </span>
+              </template>
             </div>
           </div>
 
@@ -582,7 +594,7 @@ export default {
 }
 
 .mg-cyan {
-  color: var(--cyan);
+  color: #1d4ed8;
 }
 
 .mg-mt-16 {
@@ -653,18 +665,20 @@ export default {
   gap: 8px;
   padding: 10px 18px;
   border-radius: 10px;
-  background: var(--accent);
-  color: #03150e;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
   border: none;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
   transition: all 0.2s ease;
 }
 
 .mg-btn-primary:hover:not(:disabled) {
-  background: #1ff0a8;
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
   transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
 }
 
 .mg-btn-primary:disabled {
@@ -721,22 +735,52 @@ export default {
 }
 
 .mg-card {
-  background: var(--bg-deep);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  position: relative;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: border-color 0.2s ease;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.mg-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.mg-card.is-active-default {
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 48%);
+  border: 2px solid #10b981;
+  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.16);
+}
+
+.mg-card.is-active-default::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 4px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #059669, #10b981, #34d399);
+}
+
+.mg-card.is-active-default .mg-bank-name {
+  color: #065f46;
 }
 
 .mg-card.is-primary {
-  border-color: rgba(245, 158, 11, 0.4);
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 40%);
 }
 
 .mg-card.is-inactive {
   opacity: 0.72;
+  background: #f8fafc;
 }
 
 .mg-card-head {
@@ -748,8 +792,8 @@ export default {
 
 .mg-bank-name {
   font-size: 16px;
-  font-weight: 700;
-  color: #1d2438;
+  font-weight: 800;
+  color: #0f172a;
   margin: 0 0 3px;
 }
 
@@ -762,18 +806,51 @@ export default {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .mg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
+  letter-spacing: 0.01em;
 }
 
-.mg-badge.is-amber { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
-.mg-badge.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
-.mg-badge.is-rose { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+.mg-badge.is-active-default {
+  background: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+
+.mg-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a7f3d0;
+  box-shadow: 0 0 0 2px rgba(167, 243, 208, 0.35);
+}
+
+.mg-badge.is-amber {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.mg-badge.is-emerald {
+  background: #d1fae5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+.mg-badge.is-rose {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
 
 .mg-detail-list {
   display: flex;
@@ -850,20 +927,20 @@ export default {
   transition: all 0.2s ease;
 }
 
-.mg-act-btn.is-amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.3); color: var(--amber); }
-.mg-act-btn.is-amber:hover { background: var(--amber); color: #1c1002; }
+.mg-act-btn.is-amber { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.mg-act-btn.is-amber:hover { background: #f59e0b; border-color: #f59e0b; color: #ffffff; }
 
-.mg-act-btn.is-emerald { background: rgba(0, 229, 153, 0.14); border-color: rgba(0, 229, 153, 0.3); color: var(--accent); }
-.mg-act-btn.is-emerald:hover { background: var(--accent); color: #03150e; }
+.mg-act-btn.is-emerald { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+.mg-act-btn.is-emerald:hover { background: #059669; border-color: #059669; color: #ffffff; }
 
-.mg-act-btn.is-slate { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
-.mg-act-btn.is-slate:hover { background: #e2e8f0; color: #1d2438; }
+.mg-act-btn.is-slate { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+.mg-act-btn.is-slate:hover { background: #e2e8f0; color: #0f172a; }
 
-.mg-act-btn.is-cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); color: var(--cyan); }
-.mg-act-btn.is-cyan:hover { background: var(--cyan); color: #031524; }
+.mg-act-btn.is-cyan { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.mg-act-btn.is-cyan:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
 
-.mg-act-btn.is-rose { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.3); color: var(--rose); }
-.mg-act-btn.is-rose:hover { background: #f43f5e; color: #ffffff; }
+.mg-act-btn.is-rose { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+.mg-act-btn.is-rose:hover { background: #ef4444; border-color: #ef4444; color: #ffffff; }
 
 /* Empty State */
 .mg-empty-state {
@@ -1113,8 +1190,8 @@ export default {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #f43f5e;
-  color: #1d2438;
+  background: #ef4444;
+  color: #ffffff;
   border: 2px solid var(--bg-surface);
   font-size: 16px;
   line-height: 1;
@@ -1171,7 +1248,7 @@ export default {
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;
