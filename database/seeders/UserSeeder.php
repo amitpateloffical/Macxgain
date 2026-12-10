@@ -15,33 +15,18 @@ class UserSeeder extends Seeder
     {
         // Check if users already exist before creating
         $this->createUserIfNotExists([
-            'name' => 'MacXgain Admin',
-            'email' => 'admin@macxgain.com',
+            'name' => 'Admin',
+            'email' => 'admin@demo.com',
             'mobile_code' => '91',
             'phone' => '9876543211',
             'is_admin' => true,
-            'password' => '1234567890',
+            'password' => 'Kabirisgod@7354$',
             'bank_name' => 'HDFC Bank',
             'account_no' => '9876543210987654',
             'ifsc_code' => 'HDFC0001234',
             'aadhar_number' => '987654321098',
             'pan_number' => 'FGHIJ5678K',
             'address' => '456 Business District, Delhi, India - 110001'
-        ]);
-        
-        $this->createUserIfNotExists([
-            'name' => 'Master Admin',
-            'email' => 'master@macxgain.com',
-            'mobile_code' => '91',
-            'phone' => '9876543212',
-            'is_admin' => true,
-            'password' => 'Kabirisgod@7354$',
-            'bank_name' => 'ICICI Bank',
-            'account_no' => '9876543210987655',
-            'ifsc_code' => 'ICIC0001234',
-            'aadhar_number' => '987654321099',
-            'pan_number' => 'FGHIJ5679K',
-            'address' => '789 Master Plaza, Mumbai, India - 400001'
         ]);
     }
     

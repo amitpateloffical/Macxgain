@@ -689,7 +689,7 @@ export default {
       return;
     }
     
-    this.loadMarketData();
+    this.connectMarketWebSocket();
     this.loadUserOrders();
     this.loadUserBalance(); // Fetch live balance from database
     this.loadMarketStatus(); // Load market status
@@ -697,9 +697,6 @@ export default {
     
     // Add ESC key listener for closing modals
     document.addEventListener('keydown', this.handleKeyDown);
-    
-    // Start auto-refresh for market data and status
-    this.startAutoRefresh();
     
     // Debug: Test balance loading immediately
     console.log('About to test balance loading...');
@@ -711,6 +708,7 @@ export default {
   beforeUnmount() {
     // Remove ESC key listener when component is destroyed
     document.removeEventListener('keydown', this.handleKeyDown);
+    this.disconnectMarketWebSocket();
     
     // Clear auto-refresh interval
     if (this.autoRefreshInterval) {
@@ -718,6 +716,46 @@ export default {
     }
   },
   methods: {
+    connectMarketWebSocket() {
+      this.disconnectMarketWebSocket();
+      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsUrl = `${proto}://${window.location.hostname}:6001`;
+      try {
+        const ws = new WebSocket(wsUrl);
+        this.marketWs = ws;
+        ws.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            if ((payload.type === 'market_snapshot' || payload.type === 'market_update') && payload.data) {
+              const dataObject = payload.data;
+              this.liveStocks = Object.values(dataObject).filter(item =>
+                item && typeof item === 'object' && item.symbol && item.ltp
+              );
+              this.loading = false;
+            }
+          } catch (e) {
+            console.error('[AI Session WS] parse error:', e);
+          }
+        };
+        ws.onclose = () => {
+          this.wsReconnectTimer = setTimeout(() => this.connectMarketWebSocket(), 3000);
+        };
+      } catch (e) {
+        console.error('[AI Session WS] fallback to HTTP:', e);
+        this.loadMarketData();
+      }
+    },
+    disconnectMarketWebSocket() {
+      if (this.wsReconnectTimer) {
+        clearTimeout(this.wsReconnectTimer);
+        this.wsReconnectTimer = null;
+      }
+      if (this.marketWs) {
+        this.marketWs.onclose = null;
+        this.marketWs.close();
+        this.marketWs = null;
+      }
+    },
     // Check if symbol is NIFTY-related for options trading
     isNiftySymbol(symbol) {
       const niftySymbols = ['NIFTY 50', 'NIFTY', 'NIFTY BANK', 'BANKNIFTY', 'BANK NIFTY', 'NIFTY IT', 'FINNIFTY', 'NIFTY MIDCAP', 'SENSEX'];

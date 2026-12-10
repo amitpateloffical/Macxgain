@@ -1,67 +1,89 @@
 <template>
-  <div class="ai-trading-screen">
+  <div class="mg-ai-page">
     <!-- Header -->
-    <div class="page-header">
-              <div class="header-content">
-          <h1 class="page-title">🤖 AI Trading - Regular Users</h1>
-          <p class="page-subtitle">Manage regular users (non-admin) in AI trading cart</p>
-        </div>
-      <div class="header-actions">
-        <button class="refresh-btn" @click="refreshUsers" :disabled="isLoading">
-          <i class="fas fa-sync-alt" :class="{ 'fa-spin': isLoading }"></i>
-          {{ isLoading ? 'Loading...' : 'Refresh' }}
+    <div class="mg-ai-head">
+      <div>
+        <div class="mg-eyebrow">ADMIN • ALGORITHMIC EXECUTION</div>
+        <h1 class="mg-title">AI Trading Desk</h1>
+        <p class="mg-subtitle">Select a client account to inspect orders or launch an AI trading session</p>
+      </div>
+      <div class="mg-head-actions">
+        <button type="button" class="mg-btn-refresh" @click="refreshUsers" :disabled="isLoading">
+          <svg :class="{ 'is-spinning': isLoading }" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>{{ isLoading ? 'Loading...' : 'Refresh' }}</span>
         </button>
       </div>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ totalUsers }}</div>
-          <div class="stat-label">Regular Users</div>
+    <!-- Mobile Navigation Component -->
+    <AdminMobileNav />
+
+    <!-- KPI Cards -->
+    <div class="mg-kpi-grid">
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Regular Users</span>
+          <span class="mg-kpi-icon is-cyan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ totalUsers }}</div>
+        <div class="mg-kpi-hint">Eligible client accounts</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-content">
-          <div class="stat-number">₹{{ totalBalance.toLocaleString() }}</div>
-          <div class="stat-label">Total Balance</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Total Balance</span>
+          <span class="mg-kpi-icon is-emerald">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val is-emerald">₹{{ totalBalance.toLocaleString('en-IN') }}</div>
+        <div class="mg-kpi-hint">Combined client capital</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">📈</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ activeUsers }}</div>
-          <div class="stat-label">Active Users</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Active Users</span>
+          <span class="mg-kpi-icon is-amber">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ activeUsers }}</div>
+        <div class="mg-kpi-hint">Verified &amp; ready to trade</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">🆕</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ newUsers }}</div>
-          <div class="stat-label">New This Month</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">New This Month</span>
+          <span class="mg-kpi-icon is-slate">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ newUsers }}</div>
+        <div class="mg-kpi-hint">Joined in last 30 days</div>
       </div>
     </div>
 
-    <!-- Search and Filters -->
-    <div class="search-filters">
-      <div class="search-box">
-        <i class="fas fa-search search-icon"></i>
-        <input 
-          v-model="searchQuery" 
-          type="text" 
-          placeholder="Search users by name, mobile, or ID..."
-          class="search-input"
+    <!-- Search & Filter Bar -->
+    <div class="mg-toolbar">
+      <div class="mg-search-wrap">
+        <svg class="mg-search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Search users by name, email, or ID..."
+          class="mg-search-input"
         />
+        <button v-if="searchQuery" type="button" class="mg-clear-x" @click="searchQuery = ''">&times;</button>
       </div>
-      <div class="filter-buttons">
-        <button 
-          v-for="filter in filters" 
+
+      <div class="mg-filter-pills">
+        <button
+          v-for="filter in filters"
           :key="filter.value"
-          :class="['filter-btn', { active: activeFilter === filter.value }]"
+          type="button"
+          :class="['mg-pill', { 'is-active': activeFilter === filter.value }]"
           @click="activeFilter = filter.value"
         >
           {{ filter.label }}
@@ -69,240 +91,152 @@
       </div>
     </div>
 
-    <!-- Users Grid -->
-    <div class="users-grid-container">
-      
-      <!-- Mobile Navigation Component -->
-      <AdminMobileNav />
-      <div v-if="isLoading" class="loading-container">
-        <div class="loading-spinner"></div>
-        <p>Loading users...</p>
+    <!-- Content Area -->
+    <div v-if="isLoading" class="mg-state-box">
+      <div class="mg-spinner"></div>
+      <p>Loading client accounts...</p>
+    </div>
+
+    <div v-else-if="filteredUsers.length === 0" class="mg-state-box">
+      <div class="mg-empty-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
       </div>
-      
-      <div v-else-if="filteredUsers.length === 0" class="no-data">
-        <div class="no-data-icon">👥</div>
-        <h3>No Users Found</h3>
-        <p>{{ searchQuery ? 'Try adjusting your search terms' : 'No users available at the moment' }}</p>
-      </div>
-      
-      <div v-else class="users-grid">
-        <div 
-          v-for="user in paginatedUsers" 
-          :key="user.id" 
-          class="user-card"
-        >
-          <!-- User Card Header -->
-          <div class="card-header">
-            <div class="user-avatar">
-              <img 
+      <h3>No Users Found</h3>
+      <p>{{ searchQuery ? 'Try adjusting your search query or filter.' : 'No regular users available at the moment.' }}</p>
+    </div>
+
+    <div v-else class="mg-users-grid">
+      <div v-for="user in paginatedUsers" :key="user.id" class="mg-user-card">
+        <div class="mg-uc-top">
+          <div class="mg-uc-identity">
+            <div class="mg-avatar">
+              <img
                 v-if="user.profile_image"
                 :src="getProfileImageUrl(user.profile_image)"
                 :alt="user.name"
                 @error="handleProfileImageError($event, user.name)"
-                @load="() => console.log('Profile image loaded successfully for:', user.name)"
               />
-              <span v-else class="avatar-text">{{ getUserInitials(user.name) }}</span>
+              <span v-else>{{ getUserInitials(user.name) }}</span>
             </div>
-            <div class="user-status">
-              <span class="status-badge" :class="getUserStatus(user.status)">
-                {{ getUserStatusText(user.status) }}
-              </span>
-            </div>
-          </div>
-          
-          <!-- User Info -->
-          <div class="user-info">
-            <h3 class="user-name">{{ user.name }}</h3>
-            <p class="user-mobile">
-              <i class="fas fa-mobile-alt"></i>
-              {{ user.phone || 'No Mobile' }}
-            </p>
-            <div class="user-id">ID: {{ user.id }}</div>
-          </div>
-          
-          <!-- Balance Section -->
-          <div class="balance-section">
-            <div class="balance-label">Total Balance</div>
-            <div class="balance-amount">₹{{ user.total_balance || '0.00' }}</div>
-            <div class="balance-status" :class="getBalanceStatus(user.total_balance)">
-              {{ getBalanceStatusText(user.total_balance) }}
+            <div>
+              <h3 class="mg-uc-name">{{ user.name }}</h3>
+              <div class="mg-uc-meta">
+                <span class="mg-mono">#{{ user.id }}</span>
+                <span>•</span>
+                <span>{{ user.phone || user.email || 'No contact' }}</span>
+              </div>
             </div>
           </div>
-          
-          <!-- Card Actions -->
-          <div class="card-actions">
-            <button class="action-btn view-btn" @click="viewUserDetails(user)">
-              <i class="fas fa-eye"></i>
-              View Details
-            </button>
-            <button class="action-btn orders-btn" @click="viewUserOrders(user)">
-              <i class="fas fa-list-alt"></i>
-              Orders
-            </button>
-            <button class="action-btn trade-btn" @click="tradeWithUser(user)">
-              <i class="fas fa-robot"></i>
-              Trade with AI
-            </button>
-          </div>
+
+          <span class="mg-status-pill" :class="'is-' + getUserStatus(user.status)">
+            <span class="mg-status-dot"></span>
+            {{ getUserStatusText(user.status) }}
+          </span>
         </div>
-      </div>
-      
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="pagination">
-        <button 
-          class="page-btn" 
-          :disabled="currentPage === 1"
-          @click="currentPage = currentPage - 1"
-        >
-          <i class="fas fa-chevron-left"></i>
-        </button>
-        
-        <div class="page-numbers">
-          <button 
-            v-for="page in visiblePages" 
-            :key="page"
-            :class="['page-btn', { active: page === currentPage }]"
-            @click="currentPage = page"
-          >
-            {{ page }}
+
+        <div class="mg-uc-bal-box">
+          <div>
+            <span class="mg-bal-label">Wallet Balance</span>
+            <div class="mg-bal-val mg-mono">₹{{ Number(user.total_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div>
+          </div>
+          <span class="mg-bal-chip" :class="'is-' + getBalanceStatus(user.total_balance)">
+            {{ getBalanceStatusText(user.total_balance) }}
+          </span>
+        </div>
+
+        <div class="mg-uc-actions">
+          <button type="button" class="mg-act-btn is-slate" @click="viewUserDetails(user)">
+            Details
+          </button>
+          <button type="button" class="mg-act-btn is-cyan" @click="viewUserOrders(user)">
+            Orders
+          </button>
+          <button type="button" class="mg-act-btn is-emerald" @click="tradeWithUser(user)">
+            Trade AI →
           </button>
         </div>
-        
-        <button 
-          class="page-btn" 
-          :disabled="currentPage === totalPages"
-          @click="currentPage = currentPage + 1"
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div v-if="totalPages > 1" class="mg-pagination">
+      <button
+        type="button"
+        class="mg-page-btn"
+        :disabled="currentPage === 1"
+        @click="currentPage = currentPage - 1"
+      >
+        ← Prev
+      </button>
+
+      <div class="mg-page-nums">
+        <button
+          v-for="page in visiblePages"
+          :key="page"
+          type="button"
+          :class="['mg-page-btn', { 'is-active': page === currentPage }]"
+          @click="currentPage = page"
         >
-          <i class="fas fa-chevron-right"></i>
+          {{ page }}
         </button>
       </div>
+
+      <button
+        type="button"
+        class="mg-page-btn"
+        :disabled="currentPage === totalPages"
+        @click="currentPage = currentPage + 1"
+      >
+        Next →
+      </button>
     </div>
 
     <!-- User Details Modal -->
-    <div v-if="showUserModal" class="modal-overlay" @click="closeUserModal">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h2 class="modal-title">👤 User Details</h2>
-          <button class="modal-close" @click="closeUserModal">
-            <i class="fas fa-times"></i>
+    <div v-if="showUserModal" class="mg-modal-overlay" @click.self="closeUserModal">
+      <div class="mg-modal-card" v-if="selectedUser">
+        <div class="mg-modal-head">
+          <div>
+            <span class="mg-modal-eyebrow">CLIENT PROFILE</span>
+            <h3>{{ selectedUser.name }}</h3>
+          </div>
+          <button type="button" class="mg-modal-close" @click="closeUserModal">&times;</button>
+        </div>
+
+        <div class="mg-modal-body">
+          <div class="mg-detail-grid">
+            <div class="mg-detail-box">
+              <span>User ID</span>
+              <strong class="mg-mono">#{{ selectedUser.id }}</strong>
+            </div>
+            <div class="mg-detail-box">
+              <span>Status</span>
+              <strong>{{ getUserStatusText(selectedUser.status) }}</strong>
+            </div>
+            <div class="mg-detail-box">
+              <span>Email Address</span>
+              <strong>{{ selectedUser.email || '—' }}</strong>
+            </div>
+            <div class="mg-detail-box">
+              <span>Mobile Number</span>
+              <strong class="mg-mono">{{ selectedUser.phone || 'Not provided' }}</strong>
+            </div>
+            <div class="mg-detail-box">
+              <span>Joined Date</span>
+              <strong>{{ formatDate(selectedUser.created_at) }}</strong>
+            </div>
+            <div class="mg-detail-box">
+              <span>Current Balance</span>
+              <strong class="mg-mono mg-emerald">₹{{ Number(selectedUser.total_balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="mg-modal-foot">
+          <button type="button" class="mg-btn-ghost" @click="closeUserModal">Close</button>
+          <button type="button" class="mg-btn-primary" @click="tradeWithUser(selectedUser)">
+            Start AI Trading →
           </button>
         </div>
-        
-        <div class="modal-body" v-if="selectedUser">
-          <!-- User Profile Section -->
-          <div class="user-profile-section">
-            <div class="profile-avatar">
-              <span class="avatar-text-large">{{ getUserInitials(selectedUser.name) }}</span>
-            </div>
-            <div class="profile-info">
-              <h3 class="profile-name">{{ selectedUser.name }}</h3>
-              <p class="profile-status">
-                <span class="status-badge" :class="getUserStatus(selectedUser.status)">
-                  {{ getUserStatusText(selectedUser.status) }}
-                </span>
-              </p>
-            </div>
-          </div>
-          
-          <!-- User Details Grid -->
-          <div class="details-grid">
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-id-card"></i>
-                User ID
-              </div>
-              <div class="detail-value">{{ selectedUser.id }}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-envelope"></i>
-                Email Address
-              </div>
-              <div class="detail-value">{{ selectedUser.email }}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-mobile-alt"></i>
-                Mobile Number
-              </div>
-              <div class="detail-value">{{ selectedUser.phone || 'Not provided' }}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-calendar-alt"></i>
-                Joined Date
-              </div>
-              <div class="detail-value">{{ formatDate(selectedUser.created_at) }}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-wallet"></i>
-                Current Balance
-              </div>
-              <div class="detail-value balance-highlight">₹{{ selectedUser.total_balance || '0.00' }}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                <i class="fas fa-chart-line"></i>
-                Balance Status
-              </div>
-              <div class="detail-value">
-                <span class="balance-status-badge" :class="getBalanceStatus(selectedUser.total_balance)">
-                  {{ getBalanceStatusText(selectedUser.total_balance) }}
-                </span>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Additional Actions -->
-          <div class="modal-actions">
-            <button class="action-btn trade-btn-large" @click="tradeWithUser(selectedUser)">
-              <i class="fas fa-robot"></i>
-              Start AI Trading
-            </button>
-            <button class="action-btn close-btn" @click="closeUserModal">
-              <i class="fas fa-times"></i>
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mobile Bottom Navigation -->
-    <div class="mobile-bottom-nav">
-      <div class="nav-item" @click="navigateTo('admin_dashboard')">
-        <div class="nav-icon">🏠</div>
-        <span class="nav-label">Home</span>
-      </div>
-      <div class="nav-item" @click="navigateTo('register_request')">
-        <div class="nav-icon">📝</div>
-        <span class="nav-label">Register</span>
-      </div>
-      <div class="nav-item" @click="navigateTo('money_request')">
-        <div class="nav-icon">💰</div>
-        <span class="nav-label">Wallet</span>
-      </div>
-      <div class="nav-item" @click="navigateTo('user_management')">
-        <div class="nav-icon">👥</div>
-        <span class="nav-label">Users</span>
-      </div>
-      <div class="nav-item" @click="navigateTo('withdrawal_request')">
-        <div class="nav-icon">💳</div>
-        <span class="nav-label">Withdraw</span>
-      </div>
-      <div class="nav-item" @click="navigateTo('analytics')">
-        <div class="nav-icon">📊</div>
-        <span class="nav-label">Analytics</span>
-      </div>
-      <div class="nav-item active">
-        <div class="nav-icon">🤖</div>
-        <span class="nav-label">AI Trading</span>
       </div>
     </div>
   </div>
@@ -421,15 +355,19 @@ export default {
           throw new Error('No authentication token found');
         }
 
-        // Fetch regular users from live API (non-admins only)
+        // Fetch regular users from live API (non-admins only) with 10s timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
         const response = await fetch(`${this.apiBaseUrl}/users`, {
           method: 'GET',
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           }
         });
+        clearTimeout(timeoutId);
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -593,6 +531,600 @@ export default {
 }
 </script>
 
+<style scoped>
+/* ===== Obsidian Institutional Theme ===== */
+.mg-ai-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --bg-deep: #080b12;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --cyan: #38bdf8;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 28px 32px 72px;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mg-ai-page *,
+.mg-ai-page *::before,
+.mg-ai-page *::after {
+  box-sizing: border-box;
+}
+
+.mg-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-emerald {
+  color: var(--accent);
+}
+
+/* Header */
+.mg-ai-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.mg-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.mg-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.mg-subtitle {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mg-btn-refresh,
+.mg-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-strong);
+  color: #e2e8f0;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-refresh:hover:not(:disabled),
+.mg-btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0, 229, 153, 0.08);
+}
+
+.mg-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #03150e;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.is-spinning {
+  animation: mgSpin 0.8s linear infinite;
+}
+
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* KPI Grid */
+.mg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.mg-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.mg-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mg-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mg-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-kpi-icon.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+.mg-kpi-icon.is-slate { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+.mg-kpi-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.mg-kpi-val.is-emerald { color: var(--accent); }
+
+.mg-kpi-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Toolbar */
+.mg-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.mg-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+  max-width: 460px;
+}
+
+.mg-search-ic {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mg-search-input {
+  width: 100%;
+  padding: 11px 36px 11px 40px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.mg-search-input:focus {
+  border-color: var(--accent);
+}
+
+.mg-clear-x {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.mg-filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mg-pill {
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-pill.is-active {
+  background: rgba(0, 229, 153, 0.14);
+  border-color: rgba(0, 229, 153, 0.4);
+  color: var(--accent);
+}
+
+/* Users Grid */
+.mg-users-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 16px;
+}
+
+.mg-user-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 15px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.mg-user-card:hover {
+  border-color: rgba(0, 229, 153, 0.35);
+  transform: translateY(-2px);
+}
+
+.mg-uc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mg-uc-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(0, 229, 153, 0.12);
+  border: 1px solid rgba(0, 229, 153, 0.25);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.mg-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mg-uc-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 3px;
+}
+
+.mg-uc-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.mg-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mg-status-pill.is-active { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-status-pill.is-inactive { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+
+.mg-uc-bal-box {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-bal-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.mg-bal-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mg-bal-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+}
+
+.mg-uc-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mg-act-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.mg-act-btn.is-slate { background: rgba(255, 255, 255, 0.05); border-color: var(--border-subtle); color: #cbd5e1; }
+.mg-act-btn.is-slate:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+
+.mg-act-btn.is-cyan { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.28); color: var(--cyan); }
+.mg-act-btn.is-cyan:hover { background: var(--cyan); color: #031524; }
+
+.mg-act-btn.is-emerald { background: var(--accent); color: #03150e; }
+.mg-act-btn.is-emerald:hover { background: #1ff0a8; }
+
+/* States & Pagination */
+.mg-state-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 64px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.mg-state-box h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.mg-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: mgSpin 0.75s linear infinite;
+}
+
+.mg-pagination {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mg-page-nums {
+  display: flex;
+  gap: 6px;
+}
+
+.mg-page-btn {
+  padding: 8px 13px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mg-page-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #03150e;
+}
+
+.mg-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Modal */
+.mg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 4, 8, 0.84);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mg-modal-card {
+  width: 100%;
+  max-width: 540px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+}
+
+.mg-modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mg-modal-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.mg-modal-head h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.mg-modal-body {
+  padding: 20px 22px;
+}
+
+.mg-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.mg-detail-box {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mg-detail-box span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.mg-detail-box strong {
+  font-size: 13.5px;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.mg-modal-foot {
+  padding: 15px 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+@media (max-width: 768px) {
+  .mg-ai-page {
+    padding: 18px 16px 88px;
+  }
+
+  .mg-users-grid,
+  .mg-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<!-- Legacy styles below -->
 <style scoped>
 /* AI Trading Page Styles */
 .ai-trading-screen {

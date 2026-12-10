@@ -52,7 +52,7 @@ class UserController extends Controller
                 'account_no',
                 'ifsc_code',
                 'profile_image'
-            ])->get();
+            ])->orderBy('id', 'desc')->get();
 
             return response()->json([
                 'success' => true,
@@ -232,11 +232,21 @@ class UserController extends Controller
     {
         try {
             $request->validate([
-                'status' => 'required|in:active,inactive,suspended'
+                'status' => 'required|in:A,I,D,active,inactive,suspended'
             ]);
 
+            $statusMap = [
+                'active' => 'A',
+                'inactive' => 'I',
+                'suspended' => 'D',
+                'A' => 'A',
+                'I' => 'I',
+                'D' => 'D',
+            ];
+
             $user = User::findOrFail($id);
-            $user->update(['status' => $request->status]);
+            $user->status = $statusMap[$request->status] ?? 'A';
+            $user->save();
 
             return response()->json([
                 'success' => true,

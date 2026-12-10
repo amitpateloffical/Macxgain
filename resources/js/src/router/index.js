@@ -26,6 +26,12 @@ const routes = [
     meta: { layout: 'full' },
     component: () => import("../views/FrontEndSide/Home/markets.vue"),
   },
+  {
+    path: "/terms-and-conditions",
+    name: "terms-and-conditions",
+    meta: { layout: 'full' },
+    component: () => import("../views/FrontEndSide/Home/TermsAndConditions.vue"),
+  },
  
   {
       path: "/forgot-password",

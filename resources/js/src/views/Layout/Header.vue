@@ -1,71 +1,114 @@
 <template>
-  <div class="header_screen" :class="{ 'header-mobile-hidden': isMobile }">
-    <!-- Logo -->
-    <div
-  class="logo-section"
-  @click="storedUser.is_admin ? router.push('/admin/dashboard') : router.push('/user/dashboard')"
->
-  <img src="../FrontEndSide/logo.png" alt="Macxgain Logo" class="logo" />
-  <h1 class="brand-name">Macxgain</h1>
-</div>
+  <header class="mg-app-header" :class="{ 'header-mobile-hidden': isMobile }">
+    <div class="mg-header-inner">
+      <!-- Left: Brand -->
+      <div
+        class="mg-brand"
+        @click="storedUser.is_admin ? router.push('/admin/dashboard') : router.push('/user/dashboard')"
+      >
+        <img src="../FrontEndSide/logo.png" alt="Macxgain Logo" class="mg-logo" />
+        <span class="mg-brand-text">Macx<span>gain</span></span>
+        <span v-if="storedUser.is_admin" class="mg-role-badge">ADMIN</span>
+      </div>
 
+      <!-- Center: Quick Admin Nav -->
+      <nav v-if="storedUser.is_admin" class="mg-admin-nav">
+        <router-link to="/admin/dashboard" class="mg-nav-item" active-class="is-active">
+          Dashboard
+        </router-link>
+        <router-link to="/admin/register-request" class="mg-nav-item" active-class="is-active">
+          Register Requests
+        </router-link>
+        <router-link to="/admin/money-request" class="mg-nav-item" active-class="is-active">
+          Wallet
+        </router-link>
+        <router-link to="/admin/withdrawal-request" class="mg-nav-item" active-class="is-active">
+          Withdraw
+        </router-link>
+        <router-link to="/admin/user-management" class="mg-nav-item" active-class="is-active">
+          Users
+        </router-link>
+        <router-link to="/admin/ai-trading" class="mg-nav-item" active-class="is-active">
+          AI Trading
+        </router-link>
+      </nav>
 
-    <!-- Header Menu -->
-    <div class="header_menu">
-      <!-- Calendar & Notifications -->
-      <ul>
-        <li>
-          <b-link><i class="fa-regular fa-calendar-check"></i></b-link>
-        </li>
-        <li>
-          <b-link><i class="fa-regular fa-bell"></i></b-link>
-        </li>
-      </ul>
+      <!-- Right: Actions -->
+      <div class="mg-header-right">
+        <button class="mg-icon-btn" title="Calendar" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        </button>
 
-      <!-- Profile Dropdown (Sidebar Toggle) -->
-      <div class="profile_dropdown" @click="toggleSidebar">
-        <div class="header_profile_pic">
-          <img src="../assest/img/tableprofileimg.png" alt="profile" />
+        <button class="mg-icon-btn" title="Notifications" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </button>
+
+        <!-- Profile Pill (opens slide-over) -->
+        <button class="mg-profile-pill" @click="toggleSidebar" type="button">
+          <img src="../assest/img/tableprofileimg.png" alt="profile" class="mg-avatar-img" />
+          <span class="mg-profile-name">{{ storedUser?.name || 'Admin' }}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+
+        <!-- Logout -->
+        <button class="mg-logout-btn" @click="handleLogout" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Obsidian Slide-Over Drawer -->
+    <aside :class="['mg-drawer', { 'is-open': sidebarOpen }]">
+      <div class="mg-drawer-head">
+        <div class="mg-drawer-user">
+          <img src="../assest/img/tableprofileimg.png" alt="Profile" class="mg-drawer-avatar" />
+          <div>
+            <h3>{{ storedUser?.name || 'User' }}</h3>
+            <div class="mg-drawer-balance">₹{{ storedUser?.total_balance || '0.00' }}</div>
+          </div>
         </div>
+        <button class="mg-drawer-close" @click="toggleSidebar" aria-label="Close menu">&times;</button>
       </div>
 
-      <!-- Logout Button -->
-      <button class="logout_btn" @click="handleLogout">
-        <i class="fa-solid fa-right-from-bracket"></i> Logout
-      </button>
-    </div>
-
-    <!-- Sidebar -->
-    <div :class="['sidebar', { open: sidebarOpen }]">
-      <div class="sidebar-header">
-        <img src="../assest/img/tableprofileimg.png" alt="Profile" class="sidebar-profile-pic" />
-        <h3>{{ storedUser?.name || 'User' }}</h3>
-        <span class="balance">💰 {{ storedUser?.total_balance || '0.00' }}</span>
-        <button class="close-btn" @click="toggleSidebar">&times;</button>
-      </div>
-
-      <ul class="sidebar-menu">
+      <ul class="mg-drawer-menu">
         <li>
-          <router-link :to="{ name: 'add_money' }" class="sidebar-link" @click="toggleSidebar">💰 Add Money</router-link>
+          <router-link :to="{ name: 'add_money' }" class="mg-drawer-link" @click="toggleSidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+            <span>Add Money</span>
+          </router-link>
         </li>
         <li>
-          <router-link :to="{ name: 'money_request' }" class="sidebar-link" @click="toggleSidebar">📝 Request Add Money</router-link>
+          <router-link :to="{ name: 'money_request' }" class="mg-drawer-link" @click="toggleSidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Request Add Money</span>
+          </router-link>
         </li>
         <li>
-          <router-link :to="{ name: 'withdrawal_request_list' }" class="sidebar-link" @click="toggleSidebar">💳 Withdrawal Request</router-link>
+          <router-link :to="{ name: 'withdrawal_request_list' }" class="mg-drawer-link" @click="toggleSidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            <span>Withdrawal Request</span>
+          </router-link>
         </li>
         <li>
-          <router-link :to="{ name: 'profile' }" class="sidebar-link" @click="toggleSidebar">⚙️ Update Profile</router-link>
-        </li>
-        <li @click="handleLogout">
-          <b-link class="sidebar-link" :to="{ name: 'login' }" @click="toggleSidebar">🚪 Log out</b-link>
+          <router-link :to="{ name: 'profile' }" class="mg-drawer-link" @click="toggleSidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Update Profile</span>
+          </router-link>
         </li>
       </ul>
-    </div>
+
+      <div class="mg-drawer-foot">
+        <button class="mg-drawer-logout" @click="handleLogout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
 
     <!-- Overlay -->
-    <div v-if="sidebarOpen" class="overlay" @click="toggleSidebar"></div>
-  </div>
+    <div v-if="sidebarOpen" class="mg-overlay" @click="toggleSidebar"></div>
+  </header>
 </template>
 
 <script setup>
@@ -75,55 +118,34 @@ import axios from "@axios";
 
 const router = useRouter();
 const sidebarOpen = ref(false);
-const showRequestForm = ref(false);
-const transactionId = ref("");
-const file = ref(null);
 const isMobile = ref(false);
 
-// Store user as reactive so UI updates
-  const storedUser = ref(JSON.parse(localStorage.getItem("userData")) || {});
-
-const goToDashboard = () => {
-  router.push("/user/dashboard");
-};
+const storedUser = ref(JSON.parse(localStorage.getItem("userData")) || {});
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value;
-  showRequestForm.value = false;
 };
 
 const handleLogout = () => {
+  sidebarOpen.value = false;
   localStorage.removeItem("userData");
   localStorage.removeItem("access_token");
   router.push({ name: "login" });
 };
 
-// Function to get latest balance
-
-// Mobile detection
 const checkDeviceType = () => {
   isMobile.value = window.innerWidth <= 768;
 };
 
-// Lifecycle hooks
-onMounted(() => {
-  checkDeviceType();
-  window.addEventListener('resize', checkDeviceType);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', checkDeviceType);
-});
 async function fetchTotalBalance() {
   try {
-  const res = await axios.post("/total_b", {
-  id: storedUser.value.id
-});
+    if (!storedUser.value?.id) return;
+    const res = await axios.post("/total_b", {
+      id: storedUser.value.id
+    });
 
     if (res.data && res.data.total_balance !== undefined) {
       storedUser.value.total_balance = res.data.total_balance;
-
-      // Update localStorage too
       localStorage.setItem("userData", JSON.stringify(storedUser.value));
     }
   } catch (err) {
@@ -134,457 +156,341 @@ async function fetchTotalBalance() {
 let intervalId = null;
 
 onMounted(() => {
-  fetchTotalBalance(); // initial fetch
-  intervalId = setInterval(fetchTotalBalance, 10000); // every 1 min
+  checkDeviceType();
+  window.addEventListener("resize", checkDeviceType);
+  fetchTotalBalance();
+  intervalId = setInterval(fetchTotalBalance, 10000);
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", checkDeviceType);
   if (intervalId) clearInterval(intervalId);
 });
 </script>
 
-
 <style scoped>
-.header_screen {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-  background: linear-gradient(90deg, #0d0d1a, #101022);
-  color: white;
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
-  flex-wrap: wrap;
-  gap: 10px;
-  min-height: 60px;
-}
-
-.logo {
-  height: 42px;
-  width: auto;
-}
-
-.logo-section {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.brand-name {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: #00ff80;
-  white-space: nowrap;
-}
-
-.header_menu {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.header_menu ul {
-  list-style: none;
-  display: flex;
-  gap: 15px;
-  margin: 0;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.header_menu i {
-  font-size: 1.2rem;
-  color: #00ff80;
-  transition: color 0.3s ease;
-}
-
-.header_menu i:hover {
-  color: #00cc66;
-}
-
-.profile_dropdown {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 6px;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-  min-width: 0;
-  width: 50px;
-  height: 50px;
-  border: 2px solid rgba(0, 255, 128, 0.3);
-  position: relative;
-  overflow: hidden;
-}
-
-.profile_dropdown:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: scale(1.08);
-  border-color: rgba(0, 255, 128, 0.6);
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.2);
-}
-
-.profile_dropdown:active {
-  transform: scale(0.95);
-}
-
-.header_profile_pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-
-.header_profile_pic img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid #00ff80;
-  flex-shrink: 0;
-  object-fit: cover;
-  transition: all 0.3s ease;
-}
-
-.profile_dropdown:hover .header_profile_pic img {
-  border-color: #00ff80;
-  transform: scale(1.05);
-}
-
-/* Logout Button */
-.logout_btn {
-  background: transparent;
-  border: 1px solid #ff4d4d;
-  color: #ff4d4d;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.logout_btn:hover {
-  background: #ff4d4d;
-  color: white;
-}
-
-.sidebar {
-  position: fixed;
+.mg-app-header {
+  position: sticky;
   top: 0;
-  right: -100%;
-  width: 280px;
-  height: 100%;
-  background: rgba(16, 16, 34, 0.95);
-  backdrop-filter: blur(10px);
-  color: white;
-  transition: right 0.3s ease;
-  z-index: 1200;
-  padding: 20px;
-  overflow-y: auto;
+  z-index: 900;
+  background: rgba(6, 8, 13, 0.96);
+  /* NOTE: no backdrop-filter here; it makes this element the containing block
+     for the fixed drawer/overlay and causes horizontal page overflow */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #f8fafc;
 }
 
-.sidebar.open {
-  right: 0;
+.mg-app-header *,
+.mg-app-header *::before,
+.mg-app-header *::after {
+  box-sizing: border-box;
 }
 
-.sidebar-header {
-  text-align: center;
-  position: relative;
-}
-
-.sidebar-profile-pic {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  border: 3px solid #00ff80;
-  object-fit: cover;
-}
-
-.sidebar-header h3 {
-  margin: 10px 0 5px;
-}
-
-.balance {
-  font-weight: bold;
-  color: #00ff80;
-}
-
-.close-btn {
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  font-size: 24px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: white;
-}
-
-.sidebar-menu {
-  list-style: none;
-  padding: 20px 0;
-}
-
-.sidebar-link {
-  display: block;
-  padding: 12px;
-  text-decoration: none;
-  color: white;
-  font-weight: 500;
-  border-radius: 8px;
-  transition: background 0.3s ease, transform 0.2s ease;
-}
-
-.sidebar-link:hover {
-  background: rgba(0, 255, 128, 0.15);
-  transform: translateX(4px);
-}
-
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  z-index: 1000;
-}
-
-/* Tablet Breakpoint (768px and below) */
-@media (max-width: 768px) {
-  .header_screen {
-    padding: 10px 16px;
-    gap: 8px;
-  }
-  
-  .logo {
-    height: 36px;
-  }
-  
-  .brand-name {
-    font-size: 1.2rem;
-  }
-  
-  .header_menu {
-    gap: 15px;
-  }
-  
-  .header_menu ul {
-    gap: 12px;
-  }
-  
-  .profile_dropdown {
-    padding: 5px;
-    width: 46px;
-    height: 46px;
-  }
-  
-  .header_profile_pic img {
-    width: 32px;
-    height: 32px;
-  }
-  
-  .logout_btn {
-    padding: 5px 10px;
-    font-size: 0.8rem;
-  }
-  
-  .sidebar {
-    width: 100%;
-  }
-}
-
-/* Mobile Breakpoint (480px and below) */
-@media (max-width: 480px) {
-  .header_screen {
-    padding: 8px 12px;
-    gap: 6px;
-    flex-direction: column;
-    align-items: stretch;
-    min-height: auto;
-  }
-  
-  .logo-section {
-    justify-content: center;
-    margin-bottom: 8px;
-  }
-  
-  .header_menu {
-    justify-content: center;
-    gap: 12px;
-  }
-  
-  .header_menu ul {
-    gap: 10px;
-  }
-  
-  .profile_dropdown {
-    padding: 4px;
-    width: 42px;
-    height: 42px;
-  }
-  
-  .header_profile_pic img {
-    width: 28px;
-    height: 28px;
-  }
-  
-  .logout_btn {
-    padding: 4px 8px;
-    font-size: 0.75rem;
-  }
-}
-
-/* Small Mobile Breakpoint (320px and below) */
-@media (max-width: 320px) {
-  .header_screen {
-    padding: 6px 8px;
-    gap: 4px;
-  }
-  
-  .logo {
-    height: 30px;
-  }
-  
-  .brand-name {
-    font-size: 1rem;
-  }
-  
-  .header_menu {
-    gap: 8px;
-  }
-  
-  .header_menu ul {
-    gap: 8px;
-  }
-  
-  .profile_dropdown {
-    padding: 2px 4px;
-    gap: 4px;
-  }
-  
-  .header_profile_pic img {
-    width: 24px;
-    height: 24px;
-  }
-  
-  .name {
-    max-width: 50px;
-    font-size: 0.7rem;
-  }
-  
-  .role {
-    max-width: 50px;
-    font-size: 0.65rem;
-  }
-  
-  .logout_btn {
-    padding: 3px 6px;
-    font-size: 0.7rem;
-  }
-}
-
-/* Landscape Mobile (Orientation) */
-@media (max-width: 768px) and (orientation: landscape) {
-  .header_screen {
-    flex-direction: row;
-    align-items: center;
-    min-height: 50px;
-  }
-  
-  .logo-section {
-    margin-bottom: 0;
-  }
-  
-  .header_menu {
-    justify-content: flex-end;
-  }
-}
-
-/* Touch Device Optimizations */
-@media (hover: none) and (pointer: coarse) {
-  .profile_dropdown {
-    transition: none;
-  }
-  
-  .profile_dropdown:active {
-    background: rgba(255, 255, 255, 0.15);
-  }
-  
-  .logout_btn {
-    transition: none;
-  }
-  
-  .logout_btn:active {
-    background: #ff4d4d;
-    color: white;
-  }
-}
-
-/* High DPI Displays */
-@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
-  .logo {
-    image-rendering: -webkit-optimize-contrast;
-    image-rendering: crisp-edges;
-  }
-}
-
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  .header_screen {
-    background: linear-gradient(90deg, #0d0d1a, #101022);
-  }
-}
-
-/* Reduced Motion Support */
-@media (prefers-reduced-motion: reduce) {
-  .header_screen,
-  .profile_dropdown,
-  .logout_btn,
-  .sidebar {
-    transition: none;
-  }
-}
-
-/* Mobile Header Hiding */
 .header-mobile-hidden {
   display: none !important;
 }
 
-/* Mobile-specific styles */
-@media (max-width: 768px) {
-  .header_screen {
-    display: none !important;
-  }
-  
-  /* Ensure main content takes full height on mobile */
-  .app .main_screen_sidebar_devider {
-    margin-top: 0;
-  }
+.mg-header-inner {
+  height: 68px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-/* Tablet styles */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .header_screen {
-    min-height: 60px;
-  }
-  
-  .logo-section {
-    margin-bottom: 8px;
-  }
-  
-  .header_menu {
-    gap: 12px;
+/* Brand */
+.mg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mg-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.mg-brand-text {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.mg-brand-text span {
+  color: #00e599;
+}
+
+.mg-role-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 229, 153, 0.12);
+  border: 1px solid rgba(0, 229, 153, 0.28);
+  color: #00e599;
+}
+
+/* Center Admin Nav */
+.mg-admin-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mg-nav-item {
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.mg-nav-item:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mg-nav-item.is-active {
+  color: #00e599;
+  background: rgba(0, 229, 153, 0.1);
+}
+
+/* Right Actions */
+.mg-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-icon-btn:hover {
+  color: #00e599;
+  border-color: rgba(0, 229, 153, 0.3);
+  background: rgba(0, 229, 153, 0.08);
+}
+
+.mg-profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-profile-pill:hover {
+  border-color: rgba(0, 229, 153, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mg-avatar-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #00e599;
+}
+
+.mg-profile-name {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  color: #fb7185;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-logout-btn:hover {
+  background: #f43f5e;
+  border-color: #f43f5e;
+  color: #ffffff;
+}
+
+/* Slide-Over Drawer */
+.mg-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 300px;
+  height: 100vh;
+  background: #0c1018;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px;
+  /* Hidden off-canvas without affecting layout/scroll width */
+  transform: translateX(105%);
+  visibility: hidden;
+  transition: transform 0.28s ease, visibility 0.28s ease;
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.6);
+}
+
+.mg-drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.mg-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mg-drawer-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-drawer-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid #00e599;
+}
+
+.mg-drawer-user h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 3px;
+}
+
+.mg-drawer-balance {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #00e599;
+}
+
+.mg-drawer-close {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.mg-drawer-close:hover {
+  color: #ffffff;
+}
+
+.mg-drawer-menu {
+  list-style: none;
+  padding: 18px 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.mg-drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.mg-drawer-link:hover {
+  background: rgba(0, 229, 153, 0.1);
+  color: #00e599;
+}
+
+.mg-drawer-foot {
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mg-drawer-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  color: #fb7185;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-drawer-logout:hover {
+  background: #f43f5e;
+  color: #ffffff;
+}
+
+.mg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
+}
+
+@media (max-width: 1024px) {
+  .mg-admin-nav {
+    display: none;
   }
 }
 </style>

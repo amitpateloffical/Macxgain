@@ -1,221 +1,243 @@
 <template>
-  <div class="backup-screen">
+  <div class="mg-bk-page">
     <!-- Header Section -->
-    <div class="backup-header">
-      <div class="header-content">
-        <div class="header-left">
-          <h1 class="page-title">
-            <i class="fa-solid fa-database"></i>
-            Backup Management
-          </h1>
-          <p class="page-subtitle">
-            Create, manage and restore system backups for data protection
-          </p>
-        </div>
-        <div class="header-actions">
-          <button class="btn-create-backup" @click="showBackupModal = true" :disabled="creatingBackup">
-            <i class="fa-solid fa-plus" :class="{ 'fa-spin': creatingBackup }"></i>
-            {{ creatingBackup ? 'Creating...' : 'Create Backup' }}
-          </button>
-        </div>
+    <div class="mg-bk-head">
+      <div>
+        <div class="mg-eyebrow">ADMIN • DATA PROTECTION</div>
+        <h1 class="mg-title">Backup Management</h1>
+        <p class="mg-subtitle">Create, download, and restore database or system snapshots</p>
+      </div>
+      <div class="mg-head-actions">
+        <button class="mg-btn-refresh" type="button" @click="refreshBackups" :disabled="loading">
+          <svg :class="{ 'is-spinning': loading }" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>{{ loading ? 'Refreshing...' : 'Refresh' }}</span>
+        </button>
+        <button class="mg-btn-primary" type="button" @click="showBackupModal = true" :disabled="creatingBackup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          <span>{{ creatingBackup ? 'Creating...' : 'Create Backup' }}</span>
+        </button>
       </div>
     </div>
 
     <!-- Mobile Navigation Component -->
     <AdminMobileNav />
 
-    <!-- Backup Creation Modal -->
-    <div v-if="showBackupModal" class="backup-modal-overlay" @click="closeBackupModal">
-      <div class="backup-modal" @click.stop>
-        <div class="modal-header">
-          <h3>Create New Backup</h3>
-          <button class="close-btn" @click="closeBackupModal" title="Close">
-            <i class="fa-solid fa-times"></i>
-          </button>
+    <!-- KPI Status Cards -->
+    <div class="mg-kpi-grid">
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Database Backups</span>
+          <span class="mg-kpi-icon is-emerald">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+          </span>
         </div>
-        
-        <div class="modal-body">
-          <p class="modal-description">Choose the type of backup you want to create:</p>
-          
-          <div class="backup-options-modal">
-            <div class="option-card-modal" 
-                 :class="{ active: selectedBackupType === 'database' }"
-                 @click="selectBackupType('database')">
-              <div class="option-icon">
-                <i class="fa-solid fa-database"></i>
-              </div>
-              <h4>Database Backup</h4>
-              <p>Backup all database tables and data</p>
-              <div class="option-features">
-                <span class="feature">✓ All tables</span>
-                <span class="feature">✓ User data</span>
-                <span class="feature">✓ Transaction history</span>
-              </div>
-            </div>
+        <div class="mg-kpi-val is-emerald">{{ backupStats.database }}</div>
+        <div class="mg-kpi-hint">SQL snapshots stored</div>
+      </div>
 
-            <div class="option-card-modal" 
-                 :class="{ active: selectedBackupType === 'files' }"
-                 @click="selectBackupType('files')">
-              <div class="option-icon">
-                <i class="fa-solid fa-file-archive"></i>
-              </div>
-              <h4>File Backup</h4>
-              <p>Backup uploaded files and documents</p>
-              <div class="option-features">
-                <span class="feature">✓ User uploads</span>
-                <span class="feature">✓ Documents</span>
-                <span class="feature">✓ Images</span>
-              </div>
-            </div>
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">File Backups</span>
+          <span class="mg-kpi-icon is-cyan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+          </span>
+        </div>
+        <div class="mg-kpi-val">{{ backupStats.files }}</div>
+        <div class="mg-kpi-hint">Archived uploads &amp; assets</div>
+      </div>
 
-            <div class="option-card-modal" 
-                 :class="{ active: selectedBackupType === 'full' }"
-                 @click="selectBackupType('full')">
-              <div class="option-icon">
-                <i class="fa-solid fa-server"></i>
-              </div>
-              <h4>Full System Backup</h4>
-              <p>Complete system backup including all data</p>
-              <div class="option-features">
-                <span class="feature">✓ Database</span>
-                <span class="feature">✓ Files</span>
-                <span class="feature">✓ Configuration</span>
-              </div>
-            </div>
-          </div>
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Last Backup</span>
+          <span class="mg-kpi-icon is-amber">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
         </div>
-        
-        <div class="modal-footer">
-          <button class="btn-cancel" @click="closeBackupModal">Cancel</button>
-          <button class="btn-confirm" @click="confirmCreateBackup" :disabled="creatingBackup">
-            <i class="fa-solid fa-plus" :class="{ 'fa-spin': creatingBackup }"></i>
-            {{ creatingBackup ? 'Creating...' : 'Create Backup' }}
-          </button>
+        <div class="mg-kpi-val is-sm-val">{{ lastBackupTime }}</div>
+        <div class="mg-kpi-hint">Most recent snapshot</div>
+      </div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Storage Used</span>
+          <span class="mg-kpi-icon is-slate">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ storageUsed }}</div>
+        <div class="mg-kpi-hint">Disk space consumed</div>
       </div>
     </div>
-
-    <!-- Backup Status Cards -->
-    <div class="backup-status-grid">
-      <div class="status-card">
-        <div class="status-icon">
-          <i class="fa-solid fa-database"></i>
-        </div>
-        <div class="status-info">
-          <h3>Database Backups</h3>
-          <p class="status-count">{{ backupStats.database }}</p>
-          <span class="status-label">Total Backups</span>
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-icon">
-          <i class="fa-solid fa-file-archive"></i>
-        </div>
-        <div class="status-info">
-          <h3>File Backups</h3>
-          <p class="status-count">{{ backupStats.files }}</p>
-          <span class="status-label">Total Backups</span>
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-icon">
-          <i class="fa-solid fa-clock"></i>
-        </div>
-        <div class="status-info">
-          <h3>Last Backup</h3>
-          <p class="status-count">{{ lastBackupTime }}</p>
-          <span class="status-label">Time</span>
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-icon">
-          <i class="fa-solid fa-hdd"></i>
-        </div>
-        <div class="status-info">
-          <h3>Storage Used</h3>
-          <p class="status-count">{{ storageUsed }}</p>
-          <span class="status-label">Space</span>
-        </div>
-      </div>
-    </div>
-
 
     <!-- Recent Backups -->
-    <div class="recent-backups">
-      <div class="section-header">
-        <h2 class="section-title">Recent Backups</h2>
-        <button class="btn-refresh" @click="refreshBackups" :disabled="loading">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-          Refresh
-        </button>
+    <div class="mg-panel">
+      <div class="mg-panel-head">
+        <div>
+          <h2>Recent Backups</h2>
+          <span class="mg-panel-count">{{ backups.length }} snapshot{{ backups.length === 1 ? '' : 's' }} available</span>
+        </div>
       </div>
 
-      <div class="backups-list" v-if="backups.length > 0">
-        <div class="backup-item" v-for="backup in backups" :key="backup.id">
-          <div class="backup-info">
-            <div class="backup-icon">
-              <i :class="getBackupIcon(backup.type)"></i>
+      <div v-if="backups.length > 0" class="mg-backup-list">
+        <div class="mg-backup-row" v-for="backup in backups" :key="backup.id">
+          <div class="mg-backup-left">
+            <div class="mg-backup-icon">
+              <svg v-if="backup.type === 'database'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+              <svg v-else-if="backup.type === 'files'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+              <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/></svg>
             </div>
-            <div class="backup-details">
-              <h4>{{ backup.name }}</h4>
-              <p>{{ backup.description }}</p>
-              <div class="backup-meta">
-                <span class="backup-size">{{ backup.size }}</span>
-                <span class="backup-date">{{ formatDate(backup.created_at) }}</span>
-                <span class="backup-status" :class="backup.status">{{ backup.status }}</span>
+            <div class="mg-backup-info">
+              <div class="mg-backup-name-row">
+                <h4>{{ backup.name }}</h4>
+                <span class="mg-status-pill" :class="'is-' + backup.status">
+                  <span class="mg-status-dot"></span>
+                  {{ backup.status }}
+                </span>
+              </div>
+              <p class="mg-backup-desc">{{ backup.description }}</p>
+              <div class="mg-backup-meta">
+                <span class="mg-mono">{{ backup.size }}</span>
+                <span>•</span>
+                <span>{{ formatDate(backup.created_at) }}</span>
               </div>
             </div>
           </div>
-          <div class="backup-actions">
-            <button class="btn-action download" @click="downloadBackup(backup.id)" :disabled="backup.status !== 'completed'">
-              <i class="fa-solid fa-download"></i>
+
+          <div class="mg-backup-actions">
+            <button
+              type="button"
+              class="mg-act-btn is-download"
+              @click="downloadBackup(backup.id)"
+              :disabled="backup.status !== 'completed'"
+              title="Download Backup"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Download</span>
             </button>
-            <button class="btn-action restore" @click="restoreBackup(backup.id)" :disabled="backup.status !== 'completed'">
-              <i class="fa-solid fa-undo"></i>
+            <button
+              type="button"
+              class="mg-act-btn is-restore"
+              @click="restoreBackup(backup.id)"
+              :disabled="backup.status !== 'completed'"
+              title="Restore Backup"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Restore</span>
             </button>
-            <button class="btn-action delete" @click="deleteBackup(backup.id)">
-              <i class="fa-solid fa-trash"></i>
+            <button
+              type="button"
+              class="mg-act-btn is-delete"
+              @click="deleteBackup(backup.id)"
+              title="Delete Backup"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
         </div>
       </div>
 
-      <div class="empty-state" v-else>
-        <div class="empty-icon">
-          <i class="fa-solid fa-database"></i>
+      <div v-else class="mg-empty-state">
+        <div class="mg-empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
         </div>
         <h3>No Backups Found</h3>
-        <p>Create your first backup to get started with data protection</p>
-        <button class="btn-create-backup" @click="createBackup">
-          <i class="fa-solid fa-plus"></i>
-          Create Backup
+        <p>Create your first snapshot to protect database and user files.</p>
+        <button class="mg-btn-primary" type="button" @click="showBackupModal = true">
+          Create First Backup
         </button>
+      </div>
+    </div>
+
+    <!-- Create Backup Modal -->
+    <div v-if="showBackupModal" class="mg-modal-overlay" @click.self="closeBackupModal">
+      <div class="mg-modal-card">
+        <div class="mg-modal-head">
+          <div>
+            <h3>Create New Backup</h3>
+            <p>Select the snapshot type to generate</p>
+          </div>
+          <button type="button" class="mg-modal-close" @click="closeBackupModal">&times;</button>
+        </div>
+
+        <div class="mg-modal-body">
+          <div class="mg-option-grid">
+            <button
+              type="button"
+              class="mg-option-card"
+              :class="{ 'is-active': selectedBackupType === 'database' }"
+              @click="selectBackupType('database')"
+            >
+              <div class="mg-opt-icon is-emerald">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+              </div>
+              <h4>Database Backup</h4>
+              <p>All SQL tables, users &amp; transaction ledgers</p>
+              <ul class="mg-opt-list">
+                <li>✓ All database tables</li>
+                <li>✓ User &amp; KYC records</li>
+                <li>✓ Wallet &amp; order history</li>
+              </ul>
+            </button>
+
+            <button
+              type="button"
+              class="mg-option-card"
+              :class="{ 'is-active': selectedBackupType === 'files' }"
+              @click="selectBackupType('files')"
+            >
+              <div class="mg-opt-icon is-cyan">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+              </div>
+              <h4>File Backup</h4>
+              <p>Uploaded receipts, KYC images &amp; documents</p>
+              <ul class="mg-opt-list">
+                <li>✓ User uploads</li>
+                <li>✓ Payment receipts</li>
+                <li>✓ Stored media</li>
+              </ul>
+            </button>
+
+            <button
+              type="button"
+              class="mg-option-card"
+              :class="{ 'is-active': selectedBackupType === 'full' }"
+              @click="selectBackupType('full')"
+            >
+              <div class="mg-opt-icon is-amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/></svg>
+              </div>
+              <h4>Full System Backup</h4>
+              <p>Complete archive of database, files &amp; config</p>
+              <ul class="mg-opt-list">
+                <li>✓ Database snapshot</li>
+                <li>✓ All uploaded files</li>
+                <li>✓ App configuration</li>
+              </ul>
+            </button>
+          </div>
+        </div>
+
+        <div class="mg-modal-foot">
+          <button type="button" class="mg-btn-ghost" @click="closeBackupModal">Cancel</button>
+          <button type="button" class="mg-btn-primary" @click="confirmCreateBackup" :disabled="creatingBackup">
+            <span>{{ creatingBackup ? 'Creating...' : 'Create Backup' }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Toast Notifications -->
-    <div class="toast-container">
-      <div 
-        v-for="toast in toasts" 
-        :key="toast.id" 
-        :class="['toast', `toast-${toast.type}`]"
+    <div class="mg-toast-stack">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        :class="['mg-toast', `is-${toast.type}`]"
         @click="removeToast(toast.id)"
       >
-        <div class="toast-icon">
-          <i :class="getToastIcon(toast.type)"></i>
-        </div>
-        <div class="toast-content">
-          <p class="toast-message">{{ toast.message }}</p>
-        </div>
-        <button class="toast-close" @click.stop="removeToast(toast.id)">
-          <i class="fa-solid fa-times"></i>
-        </button>
+        <span>{{ toast.message }}</span>
+        <button type="button" class="mg-toast-x" @click.stop="removeToast(toast.id)">&times;</button>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -589,6 +611,582 @@ export default {
 };
 </script>
 
+<style scoped>
+/* ===== Obsidian Institutional Theme ===== */
+.mg-bk-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --bg-deep: #080b12;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --cyan: #38bdf8;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 28px 32px 72px;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mg-bk-page *,
+.mg-bk-page *::before,
+.mg-bk-page *::after {
+  box-sizing: border-box;
+}
+
+.mg-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-bk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.mg-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.mg-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.mg-subtitle {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mg-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mg-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #03150e;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-primary:hover:not(:disabled) {
+  background: #1ff0a8;
+  transform: translateY(-1px);
+}
+
+.mg-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mg-btn-refresh,
+.mg-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-strong);
+  color: #e2e8f0;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-refresh:hover:not(:disabled),
+.mg-btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0, 229, 153, 0.08);
+}
+
+.is-spinning {
+  animation: mgSpin 0.8s linear infinite;
+}
+
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* KPI Grid */
+.mg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mg-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.mg-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mg-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mg-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-kpi-icon.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+.mg-kpi-icon.is-slate { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+.mg-kpi-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.mg-kpi-val.is-emerald { color: var(--accent); }
+.mg-kpi-val.is-sm-val { font-size: 16px; padding-top: 6px; padding-bottom: 6px; }
+
+.mg-kpi-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Panel */
+.mg-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.mg-panel-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mg-panel-head h2 {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-panel-count {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.mg-backup-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mg-backup-row {
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  transition: background 0.2s ease;
+}
+
+.mg-backup-row:last-child {
+  border-bottom: none;
+}
+
+.mg-backup-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.mg-backup-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mg-backup-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: rgba(0, 229, 153, 0.1);
+  border: 1px solid rgba(0, 229, 153, 0.24);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mg-backup-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.mg-backup-name-row h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-backup-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 6px;
+}
+
+.mg-backup-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.mg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.mg-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mg-status-pill.is-completed { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-status-pill.is-pending,
+.mg-status-pill.is-processing { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+.mg-status-pill.is-failed { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+
+.mg-backup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mg-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.mg-act-btn.is-download {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: var(--cyan);
+}
+.mg-act-btn.is-download:hover:not(:disabled) { background: var(--cyan); color: #031524; }
+
+.mg-act-btn.is-restore {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: var(--amber);
+}
+.mg-act-btn.is-restore:hover:not(:disabled) { background: var(--amber); color: #1f1302; }
+
+.mg-act-btn.is-delete {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.28);
+  color: var(--rose);
+}
+.mg-act-btn.is-delete:hover { background: #f43f5e; color: #ffffff; }
+
+.mg-act-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Empty State */
+.mg-empty-state {
+  padding: 64px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.mg-empty-state h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-empty-state p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+}
+
+/* Modal */
+.mg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 4, 8, 0.82);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mg-modal-card {
+  width: 100%;
+  max-width: 780px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.mg-modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mg-modal-head h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-modal-head p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mg-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.mg-modal-body {
+  padding: 22px;
+}
+
+.mg-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.mg-option-card {
+  text-align: left;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 18px;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.mg-option-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.mg-option-card.is-active {
+  border-color: var(--accent);
+  background: rgba(0, 229, 153, 0.06);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mg-opt-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.mg-opt-icon.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-opt-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+.mg-opt-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+
+.mg-option-card h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 6px;
+}
+
+.mg-option-card p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.mg-opt-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.mg-modal-foot {
+  padding: 15px 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Toasts */
+.mg-toast-stack {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 260px;
+  max-width: 400px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: #0c1018;
+  border: 1px solid var(--border-strong);
+  color: #ffffff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.mg-toast.is-success { border-color: rgba(0, 229, 153, 0.45); color: var(--accent); }
+.mg-toast.is-error { border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+.mg-toast.is-warning { border-color: rgba(245, 158, 11, 0.45); color: var(--amber); }
+
+.mg-toast-x {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .mg-bk-page {
+    padding: 18px 16px 88px;
+  }
+
+  .mg-option-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<!-- Legacy styles below removed -->
 <style scoped>
 .backup-screen {
   background: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);

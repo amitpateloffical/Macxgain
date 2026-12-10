@@ -39,13 +39,11 @@ fi
 
 # Check data file
 echo ""
-echo "📁 Data File Status:"
-if [ -f market_data.json ]; then
-    file_size=$(ls -lh market_data.json | awk '{print $5}')
-    file_time=$(ls -l market_data.json | awk '{print $6, $7, $8}')
-    echo "✅ market_data.json: Exists ($file_size, modified: $file_time)"
+echo "📁 Data Store Status (MySQL + Redis):"
+if curl -s -f "http://127.0.0.1:8000/api/truedata/market-stats" >/dev/null 2>&1; then
+    echo "✅ Market data API: reachable (latest snapshot + history in DB, cache in Redis)"
 else
-    echo "❌ market_data.json: Missing"
+    echo "❌ Market data API: not reachable (is Laravel running?)"
 fi
 
 # Check Laravel server

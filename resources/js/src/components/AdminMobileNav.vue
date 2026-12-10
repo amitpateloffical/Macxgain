@@ -185,21 +185,10 @@ export default {
   }
 }
 
-/* Desktop and larger screen adjustments */
+/* Desktop: hide mobile bottom nav since top Admin Header is shown */
 @media (min-width: 769px) {
   .mobile-bottom-nav {
-    gap: 12px;
-    padding: 20px 16px 20px 20px;
-    max-width: 1200px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: 16px 16px 0 0;
-    margin: 0 20px;
-  }
-  
-  /* Add bottom padding for desktop */
-  body {
-    padding-bottom: 120px;
+    display: none !important;
   }
 }
 

@@ -54,7 +54,6 @@
         <nav class="nav-menu" :class="{ 'mobile-open': mobileMenuOpen }">
           <router-link to="/" class="nav-link">Home</router-link>
           <router-link to="/markets" class="nav-link active">Markets</router-link>
-          <a href="#" class="nav-link">Download APK</a>
         </nav>
         
         <div class="auth-buttons">
@@ -1924,17 +1923,62 @@ const markets = ref([])
 // Simulate real-time updates
 let updateInterval
 
+let marketWs = null;
+let marketWsReconnect = null;
+
+const connectMarketsWebSocket = () => {
+  if (marketWsReconnect) { clearTimeout(marketWsReconnect); marketWsReconnect = null; }
+  if (marketWs) { marketWs.onclose = null; marketWs.close(); marketWs = null; }
+
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  const wsUrl = `${proto}://${window.location.hostname}:6001`;
+  try {
+    marketWs = new WebSocket(wsUrl);
+    marketWs.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if ((payload.type === 'market_snapshot' || payload.type === 'market_update') && payload.data) {
+          const liveMap = payload.data;
+          if (topStocks.value && topStocks.value.length > 0) {
+            topStocks.value = topStocks.value.map(s => {
+              const u = liveMap[s.symbol];
+              if (!u) return s;
+              return {
+                ...s,
+                price: u.ltp ?? s.price,
+                change: u.change ?? s.change,
+                changePercent: u.change_percent ?? s.changePercent,
+                high: u.high ?? s.high,
+                low: u.low ?? s.low,
+                open: u.open ?? s.open,
+                volume: u.volume ?? s.volume,
+              };
+            });
+          } else {
+            fetchTopStocks();
+          }
+        }
+      } catch (e) {
+        console.error('[Markets WS] parse error:', e);
+      }
+    };
+    marketWs.onclose = () => {
+      marketWsReconnect = setTimeout(connectMarketsWebSocket, 3000);
+    };
+  } catch (e) {
+    console.error('[Markets WS] error:', e);
+  }
+};
+
 onMounted(() => {
   initScrollAnimations();
   
-  // Fetch top stocks on component mount
+  // Fetch initial stocks & connect to live WebSocket feed (no HTTP polling)
   fetchTopStocks();
+  connectMarketsWebSocket();
   
   // Initialize market sentiment
   updateMarketSentiment();
-  
-  // Start live data updates every 5 seconds
-  const liveUpdateInterval = setInterval(updateLiveData, 5000);
   
   // Add click outside handler for mobile menu
   document.addEventListener('click', handleClickOutside);
@@ -2020,6 +2064,15 @@ onMounted(() => {
 onUnmounted(() => {
   if (updateInterval) {
     clearInterval(updateInterval)
+  }
+  if (marketWsReconnect) {
+    clearTimeout(marketWsReconnect)
+    marketWsReconnect = null
+  }
+  if (marketWs) {
+    marketWs.onclose = null
+    marketWs.close()
+    marketWs = null
   }
   
   // Remove click outside handler

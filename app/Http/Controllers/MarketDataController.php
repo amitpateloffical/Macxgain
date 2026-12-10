@@ -25,18 +25,15 @@ class MarketDataController extends Controller
     }
 
     /**
-     * Get underlying price from local market_data.json (acts as ~1m delayed source)
+     * Get underlying price from the latest market snapshot (Redis -> MySQL)
      */
     private function getUnderlyingFromMarketData(string $symbol): ?float
     {
         try {
-            $path = base_path('market_data.json');
-            if (!file_exists($path)) { return null; }
-            $json = file_get_contents($path);
-            $data = json_decode($json, true);
-            if (!is_array($data)) { return null; }
+            $data = \App\Models\MarketData::getLatestSnapshot();
+            if (empty($data)) { return null; }
 
-            // Map symbol names used by options to keys in market_data.json
+            // Map symbol names used by options to snapshot keys
             $map = [
                 'NIFTY' => 'NIFTY 50',
                 'NIFTY 50' => 'NIFTY 50',
@@ -49,9 +46,51 @@ class MarketDataController extends Controller
             }
             return null;
         } catch (\Exception $e) {
-            \Log::warning('Failed reading market_data.json: ' . $e->getMessage());
+            \Log::warning('Failed reading latest market snapshot: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Price history for one symbol (from market_data_history table)
+     * GET /api/market-data/history/{symbol}?from=YYYY-MM-DD HH:MM:SS&to=...&limit=500
+     */
+    public function getSymbolHistory(Request $request, string $symbol): JsonResponse
+    {
+        $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+            'limit' => 'nullable|integer|min:1|max:5000',
+        ]);
+
+        $from = $request->filled('from') ? \Carbon\Carbon::parse($request->input('from'), 'Asia/Kolkata') : null;
+        $to = $request->filled('to') ? \Carbon\Carbon::parse($request->input('to'), 'Asia/Kolkata') : null;
+        $rows = \App\Models\MarketData::getHistory(
+            strtoupper(trim($symbol)),
+            $from,
+            $to,
+            (int) $request->input('limit', 500)
+        );
+
+        return response()->json([
+            'success' => true,
+            'symbol' => strtoupper(trim($symbol)),
+            'count' => $rows->count(),
+            'data' => $rows->map(fn ($r) => [
+                'ltp' => (float) $r->ltp,
+                'change' => (float) $r->change,
+                'change_percent' => (float) $r->change_percent,
+                'high' => (float) $r->high,
+                'low' => (float) $r->low,
+                'open' => (float) $r->open,
+                'prev_close' => (float) $r->prev_close,
+                'volume' => (float) $r->volume,
+                'data_timestamp' => $r->data_timestamp?->setTimezone('Asia/Kolkata')->format('Y-m-d H:i:s'),
+                'fetched_at' => $r->fetched_at?->setTimezone('Asia/Kolkata')->format('Y-m-d H:i:s'),
+                'market_status' => $r->market_status,
+                'data_source' => $r->data_source,
+            ]),
+        ]);
     }
 
     /**
@@ -458,75 +497,62 @@ class MarketDataController extends Controller
     }
 
     /**
-     * Get live data from database (with fallback to Python script)
+     * Latest market data for the admin stock page.
+     *
+     * Reads the stored snapshot (Redis first, MySQL fallback) and returns instantly.
+     * External market APIs are NEVER called inline here - if the stored data is stale,
+     * a background `market:refresh` process is started so this response is not delayed.
      */
     public function getLiveDataFromPython(): JsonResponse
     {
         try {
-            // Get market status
             $marketStatus = $this->marketStatusService->getMarketStatus();
             $isMarketLive = $this->marketStatusService->isMarketLive();
-            
-            // Try to get fresh data from free APIs first
-            $freeDataResult = $this->freeMarketDataService->getLiveMarketData();
-            
-            if ($freeDataResult['success'] && !empty($freeDataResult['data'])) {
-                // Use free API data
-                $liveData = $freeDataResult['data'];
-                $lastUpdate = now();
-                $dataSourceMessage = $freeDataResult['source'] ?? 'Free API Market Data';
-                
-                Log::info("Using free API data for live data: {$freeDataResult['source']}");
-            } else {
-                // Fallback to database data
-                $liveData = MarketData::getAllMarketData(true);
-                $lastUpdate = MarketData::getLatestDataTimestamp() ?? now();
-                $dataSourceMessage = 'Database Data';
-                
-                // If no data in database or data is stale, trigger fresh fetch
-                if (empty($liveData) || !MarketData::isDataFresh()) {
-                    Log::info('No fresh data in database, triggering fresh fetch...');
-                    
-                // Trigger job to fetch fresh data
-                \App\Jobs\FetchMarketDataJob::dispatch();
-                    
-                    // Wait a moment for the job to complete
-                    sleep(2);
-                    
-                    // Try to get fresh data from database
-                    $liveData = MarketData::getAllMarketData(false); // Skip cache for fresh data
-                    $lastUpdate = MarketData::getLatestDataTimestamp() ?? now();
-                    
-                    if (empty($liveData)) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'No live data available. Please try again in a moment.',
-                            'data' => [],
-                            'last_update' => null,
-                            'market_status' => $marketStatus
-                        ], 202);
-                    }
-                }
-                
-                Log::info("Using database data for live data");
+
+            $liveData = MarketData::getLatestSnapshot();
+
+            // First ever run (nothing stored yet): fetch once, synchronously
+            if (empty($liveData)) {
+                \Illuminate\Support\Facades\Artisan::call('market:refresh');
+                $liveData = MarketData::refreshLatestCache();
             }
-            
-            // Add market status to each data item
-            foreach ($liveData as $symbol => &$data) {
-                $data['market_status'] = $marketStatus['status'];
-                $data['is_live'] = $isMarketLive;
-                $data['data_source'] = $this->marketStatusService->getDataSourceMessage();
+
+            $newest = MarketData::getLatestDataTimestamp();
+            $ageSeconds = $newest ? (int) $newest->diffInSeconds(now()) : null;
+
+            // During market hours data older than 60s is stale; when closed, refresh less often
+            $staleAfter = $isMarketLive ? 60 : 6 * 3600;
+            $isStale = $ageSeconds === null || $ageSeconds > $staleAfter;
+
+            // Non-blocking background refresh (lock prevents many parallel refreshes)
+            if ($isStale && \Illuminate\Support\Facades\Cache::add('market_refresh_lock', 1, 60)) {
+                \Illuminate\Support\Facades\Process::quietly()->start([PHP_BINARY, base_path('artisan'), 'market:refresh']);
+                Log::info('Market data is stale - background refresh started');
             }
-            
+
+            $dataSource = $this->marketStatusService->getDataSourceMessage();
+            $items = collect($liveData)->map(function ($item) use ($marketStatus, $isMarketLive, $dataSource) {
+                $item['market_status'] = $marketStatus['status'];
+                $item['is_live'] = $isMarketLive;
+                $item['data_source'] = $item['data_source'] ?? $dataSource;
+                return $item;
+            })->all();
+
             return response()->json([
                 'success' => true,
-                'data' => $liveData,
-                'last_update' => $lastUpdate,
-                'data_count' => count($liveData),
+                'data' => $items,
+                'last_update' => $newest?->toISOString(),
+                'data_count' => count($items),
+                'data_type' => $isMarketLive ? 'LIVE' : 'HISTORICAL',
+                'is_market_live' => $isMarketLive,
+                'is_stale' => $isStale,
+                'data_age_seconds' => $ageSeconds,
                 'market_status' => $marketStatus,
-                'message' => 'Live data fetched successfully from database'
+                'data_source' => $dataSource,
+                'message' => $isStale
+                    ? 'Showing last stored data; refreshing in background'
+                    : 'Live data from database',
             ]);
-            
         } catch (\Exception $e) {
             Log::error('Live Data Error: ' . $e->getMessage());
             return response()->json([

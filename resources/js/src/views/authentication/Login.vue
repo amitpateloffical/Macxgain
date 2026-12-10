@@ -1,207 +1,189 @@
 <template>
-  <div class="login-container">
-    <!-- Background with gradient -->
-    <div class="login-background">
-      <div class="background-pattern"></div>
+  <div class="mg-auth-page">
+    <!-- Ambient Background (Matches Home Page) -->
+    <div class="mg-bg" aria-hidden="true">
+      <div class="mg-grid"></div>
+      <div class="mg-glow mg-glow-1"></div>
+      <div class="mg-glow mg-glow-2"></div>
     </div>
 
-    <!-- Main login card -->
-    <div class="login-card">
-      <!-- Logo and header -->
-      <div class="login-header">
-        <div class="logo-container">
-          <div class="logo-image">
-            <img src="../assest/img/logo.png" alt="Macxgain Logo" />
-          </div>
-          <h1 class="logo-text">Macxgain</h1>
-          <p class="tagline">Smart Trading Solutions</p>
-        </div>
-        <h2 class="welcome-text">Welcome Back</h2>
-        <p class="subtitle">Sign in to your account to continue</p>
-      </div>
+    <div class="mg-auth-shell">
+      <!-- Left Institutional Brand Panel -->
+      <aside class="mg-auth-aside">
+        <a href="/" class="mg-back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          Back to Home
+        </a>
 
-      <!-- Login form -->
-      <form @submit.prevent="login" class="login-form">
-        <!-- Email field -->
-        <div class="form-group">
-          <label for="email" class="form-label">
-            <i class="fas fa-user"></i>
-            Username
-          </label>
-          <div class="input-container">
-            <input
-              id="email"
-              type="email"
-              v-model="formData.email"
-              required
-              placeholder="Enter your email"
-              class="form-input"
-              :class="{ 'error': formData.errorMessage && !formData.email }"
-            />
-            <i class="fas fa-user input-icon"></i>
+        <div class="mg-aside-body">
+          <a href="/" class="mg-brand">
+            <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
+            <span class="mg-brand-text">Macx<span>gain</span></span>
+          </a>
+
+          <div class="mg-pill">
+            <span class="mg-pulse-dot"></span>
+            <span>AI Execution Engine v3.2</span>
+          </div>
+
+          <h1 class="mg-aside-title">
+            Welcome back to your
+            <span class="mg-gradient-text">Trading Terminal</span>
+          </h1>
+          <p class="mg-aside-sub">
+            Access live NSE &amp; F&amp;O feeds, real-time AI breakout signals, and automated risk controls from one unified workspace.
+          </p>
+
+          <div class="mg-aside-features">
+            <div class="mg-af-item">
+              <span class="mg-af-icon">✦</span>
+              <div>
+                <strong>95.8% AI Signal Accuracy</strong>
+                <span>Multi-timeframe breakout &amp; OI alerts</span>
+              </div>
+            </div>
+            <div class="mg-af-item">
+              <span class="mg-af-icon">⚡</span>
+              <div>
+                <strong>&lt;12ms Order Execution</strong>
+                <span>Built for high-velocity intraday &amp; F&amp;O</span>
+              </div>
+            </div>
+            <div class="mg-af-item">
+              <span class="mg-af-icon">🛡</span>
+              <div>
+                <strong>256-Bit Encrypted Sessions</strong>
+                <span>Protected wallet &amp; instant bank settlements</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Market Snapshot -->
+          <div class="mg-mini-market">
+            <div class="mg-mm-row">
+              <span>NIFTY 50</span>
+              <strong class="mg-mono">24,685.40</strong>
+              <span class="mg-mono is-up">+0.84%</span>
+            </div>
+            <div class="mg-mm-row">
+              <span>BANKNIFTY</span>
+              <strong class="mg-mono">52,410.15</strong>
+              <span class="mg-mono is-up">+1.12%</span>
+            </div>
           </div>
         </div>
 
-        <!-- Password field -->
-        <div class="form-group">
-          <label for="password" class="form-label">
-            <i class="fas fa-lock"></i>
-            Password
-          </label>
-          <div class="input-container">
-            <input
-              id="password"
-              :type="formData.showPassword ? 'text' : 'password'"
-              v-model="formData.password"
-              required
-              placeholder="Enter your password"
-              class="form-input"
-              :class="{ 'error': formData.errorMessage && !formData.password }"
-            />
-            <i class="fas fa-lock input-icon"></i>
-            <button
-              type="button"
-              @click="formData.showPassword = !formData.showPassword"
-              class="password-toggle"
-              :class="{ 'active': formData.showPassword }"
-            >
-              <i :class="formData.showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+        <div class="mg-aside-foot">
+          © {{ new Date().getFullYear() }} Macxgain • Institutional Trading Workspace
+        </div>
+      </aside>
+
+      <!-- Right Auth Form Card -->
+      <main class="mg-auth-main">
+        <div class="mg-auth-card">
+          <div class="mg-mobile-brand">
+            <a href="/" class="mg-brand">
+              <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
+              <span class="mg-brand-text">Macx<span>gain</span></span>
+            </a>
+            <a href="/" class="mg-back-link">← Home</a>
+          </div>
+
+          <div class="mg-card-head">
+            <h2>Sign in to Macxgain</h2>
+            <p>Enter your credentials to access your dashboard</p>
+          </div>
+
+          <form @submit.prevent="login" class="mg-form">
+            <!-- Email -->
+            <div class="mg-field">
+              <label for="email" class="mg-label">Email Address</label>
+              <div class="mg-input-wrap">
+                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <input
+                  id="email"
+                  type="email"
+                  v-model="formData.email"
+                  required
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  class="mg-input"
+                  :class="{ 'is-error': formData.errorMessage && !formData.email }"
+                />
+              </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mg-field">
+              <div class="mg-label-row">
+                <label for="password" class="mg-label">Password</label>
+                <router-link to="/forgot-password" class="mg-link-sm">Forgot password?</router-link>
+              </div>
+              <div class="mg-input-wrap">
+                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input
+                  id="password"
+                  :type="formData.showPassword ? 'text' : 'password'"
+                  v-model="formData.password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="mg-input mg-input-has-right"
+                  :class="{ 'is-error': formData.errorMessage && !formData.password }"
+                />
+                <button
+                  type="button"
+                  @click="formData.showPassword = !formData.showPassword"
+                  class="mg-eye-btn"
+                  :aria-label="formData.showPassword ? 'Hide password' : 'Show password'"
+                >
+                  <svg v-if="!formData.showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Remember me -->
+            <div class="mg-options">
+              <label class="mg-check">
+                <input type="checkbox" v-model="formData.status" />
+                <span class="mg-check-box"></span>
+                <span>Remember my credentials</span>
+              </label>
+            </div>
+
+            <!-- Error Banner -->
+            <div v-if="formData.errorMessage" class="mg-error-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+              <span>{{ formData.errorMessage }}</span>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="mg-submit-btn" :disabled="formData.loader">
+              <span v-if="!formData.loader" class="mg-btn-content">
+                Sign In to Terminal
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </span>
+              <span v-else class="mg-btn-content">
+                <span class="mg-spinner"></span>
+                Signing In...
+              </span>
             </button>
+          </form>
+
+          <div class="mg-card-footer">
+            <span>New to Macxgain?</span>
+            <router-link to="/register" class="mg-accent-link">Create an account →</router-link>
           </div>
         </div>
-
-        <!-- Remember me and forgot password -->
-        <div class="form-options">
-          <label class="checkbox-container">
-            <input
-              type="checkbox"
-              v-model="formData.status"
-              class="checkbox-input"
-            />
-            <span class="checkmark"></span>
-            Remember me
-          </label>
-          <router-link to="/forgot-password" class="forgot-link">
-            Forgot Password?
-          </router-link>
-        </div>
-
-        <!-- Error message -->
-        <div v-if="formData.errorMessage" class="error-message">
-          <i class="fas fa-exclamation-circle"></i>
-          {{ formData.errorMessage }}
-        </div>
-
-        <!-- Submit button -->
-        <button
-          type="submit"
-          class="login-button"
-          :disabled="formData.loader"
-        >
-          <span v-if="!formData.loader">
-            <i class="fas fa-sign-in-alt"></i>
-            Sign In
-          </span>
-          <span v-else class="loading-spinner">
-            <i class="fas fa-spinner fa-spin"></i>
-            Signing In...
-          </span>
-        </button>
-      </form>
-
-      <!-- Footer -->
-      <div class="login-footer">
-        <p>Don't have an account? <router-link to="/register" class="signup-link">Register here</router-link></p>
-      </div>
-    </div>
-
-    <!-- Trading Background Elements -->
-    <div class="trading-background">
-      <!-- Animated Stock Charts -->
-      <div class="stock-chart chart-1">
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-      </div>
-      
-      <div class="stock-chart chart-2">
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-      </div>
-      
-      <div class="stock-chart chart-3">
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-      </div>
-
-      <!-- Trading Indicators -->
-      <div class="trading-indicators">
-        <div class="indicator indicator-1">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-        <div class="indicator indicator-2">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-        <div class="indicator indicator-3">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-      </div>
-
-      <!-- Price Tickers -->
-      <div class="price-tickers">
-        <div class="ticker ticker-1">
-          <span class="symbol">AAPL</span>
-          <span class="price up">$185.42</span>
-          <span class="change">+2.34%</span>
-        </div>
-        <div class="ticker ticker-2">
-          <span class="symbol">TSLA</span>
-          <span class="price down">$245.67</span>
-          <span class="change">-1.23%</span>
-        </div>
-        <div class="ticker ticker-3">
-          <span class="symbol">NVDA</span>
-          <span class="price up">$892.15</span>
-          <span class="change">+3.45%</span>
-        </div>
-      </div>
-
-      <!-- Floating Numbers -->
-      <div class="floating-numbers">
-        <div class="number">+2.34%</div>
-        <div class="number">-1.23%</div>
-        <div class="number">+3.45%</div>
-        <div class="number">+1.67%</div>
-        <div class="number">-0.89%</div>
-        <div class="number">+4.12%</div>
-      </div>
+      </main>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref } from "vue";
-import mitt from 'mitt'; 
+import mitt from 'mitt';
 import axios from '@axios';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue3-toastify';
@@ -241,9 +223,9 @@ if (formData.value.status) {
 const login = () => {
   formData.value.loader = true;
   formData.value.errorMessage = '';
-  
+
   localStorage.setItem('rememberMeStatus', formData.value.status);
-  
+
   if (!formData.value.email || !formData.value.password) {
     formData.value.errorMessage = 'Please fill in all required fields';
     formData.value.loader = false;
@@ -251,24 +233,23 @@ const login = () => {
   }
 
   axios
-    .post('/login', { 
-      email: formData.value.email, 
-      password: formData.value.password 
+    .post('/login', {
+      email: formData.value.email,
+      password: formData.value.password
     })
     .then(response => {
       const token = response.data.access_token;
+      const userData = response.data.user;
 
-     const userData = response.data.user; // ✅ correct key
-
-    // Store token and user data
-    localStorage.setItem('access_token', token);
-    localStorage.setItem('userData', JSON.stringify(userData));
+      // Store token and user data
+      localStorage.setItem('access_token', token);
+      localStorage.setItem('userData', JSON.stringify(userData));
 
       // Store credentials if remember me is checked
       if (formData.value.status) {
-        const credentials = { 
-          email: formData.value.email, 
-          password: formData.value.password 
+        const credentials = {
+          email: formData.value.email,
+          password: formData.value.password
         };
         localStorage.setItem('user_credentials', JSON.stringify(credentials));
       }
@@ -281,19 +262,19 @@ const login = () => {
 
       // Redirect to dashboard
       setTimeout(() => {
-        if(userData.is_admin==1){
+        if (userData.is_admin == 1) {
           router.push('/admin/dashboard');
-        }else{
+        } else {
           router.push('/user/dashboard');
         }
         formData.value.loader = false;
       }, 1500);
-      
+
       emitter.emit('login');
     })
     .catch((error) => {
       formData.value.loader = false;
-      
+
       if (error.response && error.response.status === 422) {
         formData.value.errorMessage = 'Please check your input and try again';
       } else if (error.response && error.response.status === 401) {
@@ -308,849 +289,556 @@ const login = () => {
 </script>
 
 <style scoped>
-/* Main container */
-.login-container {
+.mg-auth-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --danger: #f43f5e;
+
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  padding: 20px;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Background with pattern */
-.login-background {
+.mg-auth-page *,
+.mg-auth-page *::before,
+.mg-auth-page *::after {
+  box-sizing: border-box;
+}
+
+.mg-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-up { color: var(--accent); }
+
+/* Ambient Background */
+.mg-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mg-grid {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  z-index: 1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 35%, transparent 100%);
 }
 
-.background-pattern {
+.mg-glow {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    radial-gradient(circle at 25% 25%, rgba(0,212,170,0.1) 0%, transparent 50%),
-    radial-gradient(circle at 75% 75%, rgba(0,212,170,0.1) 0%, transparent 50%),
-    linear-gradient(45deg, transparent 49%, rgba(0,212,170,0.05) 50%, transparent 51%),
-    linear-gradient(-45deg, transparent 49%, rgba(0,212,170,0.05) 50%, transparent 51%);
-  background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px;
-  animation: float 6s ease-in-out infinite;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.2;
 }
 
-/* Login card */
-.login-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  border-radius: 20px;
-  padding: 40px;
-  width: 100%;
-  max-width: 450px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+.mg-glow-1 {
+  width: 540px;
+  height: 540px;
+  background: radial-gradient(circle, #00e599 0%, transparent 70%);
+  top: -180px;
+  left: -120px;
+}
+
+.mg-glow-2 {
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+  bottom: -160px;
+  right: -120px;
+  opacity: 0.16;
+}
+
+/* Split Shell */
+.mg-auth-shell {
   position: relative;
   z-index: 2;
-  animation: slideUp 0.6s ease-out;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
 }
 
-/* Header */
-.login-header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.logo-container {
+/* Left Brand Aside */
+.mg-auth-aside {
+  padding: 36px 56px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid var(--border-subtle);
+  background: rgba(12, 16, 24, 0.45);
 }
 
-.logo-image {
-  width: 60px;
-  height: 60px;
-  margin-right: 15px;
-  display: flex;
+.mg-back-link {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2);
-  background: white;
-  padding: 8px;
+  gap: 8px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  width: fit-content;
+  transition: color 0.2s ease;
 }
 
-.logo-image img {
-  width: 100%;
-  height: 100%;
+.mg-back-link:hover {
+  color: var(--text-primary);
+}
+
+.mg-aside-body {
+  max-width: 460px;
+  margin: 32px 0;
+}
+
+.mg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+}
+
+.mg-logo {
+  width: 36px;
+  height: 36px;
   object-fit: contain;
   border-radius: 8px;
 }
 
-.logo-text {
-  font-size: 28px;
-  font-weight: 700;
-  color: #00d4aa;
-  margin: 0;
-  text-shadow: 0 0 10px rgba(0, 212, 170, 0.3);
+.mg-brand-text {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
-.tagline {
-  color: #00d4aa;
-  font-size: 14px;
-  font-weight: 500;
-  margin: 5px 0 0 0;
-  opacity: 0.8;
+.mg-brand-text span {
+  color: var(--accent);
 }
 
-.welcome-text {
-  font-size: 24px;
+.mg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 229, 153, 0.08);
+  border: 1px solid rgba(0, 229, 153, 0.24);
+  font-size: 12px;
   font-weight: 600;
-  color: #00d4aa;
-  margin: 0 0 8px 0;
-  text-shadow: 0 0 8px rgba(0, 212, 170, 0.2);
+  color: var(--accent);
+  margin-bottom: 18px;
+  display: flex;
+  width: fit-content;
 }
 
-.subtitle {
-  color: #718096;
-  font-size: 16px;
+.mg-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.mg-aside-title {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+  color: #ffffff;
+}
+
+.mg-gradient-text {
+  display: block;
+  background: linear-gradient(95deg, #00e599 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mg-aside-sub {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  margin: 0 0 28px;
+}
+
+.mg-aside-features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.mg-af-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mg-af-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(0, 229, 153, 0.1);
+  border: 1px solid rgba(0, 229, 153, 0.2);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.mg-af-item strong {
+  display: block;
+  font-size: 14px;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.mg-af-item span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mg-mini-market {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-mm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.mg-mm-row strong {
+  color: #ffffff;
+}
+
+.mg-aside-foot {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Right Main Card */
+.mg-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.mg-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 36px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.mg-mobile-brand {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.mg-mobile-brand .mg-brand {
+  margin-bottom: 0;
+}
+
+.mg-card-head {
+  margin-bottom: 28px;
+}
+
+.mg-card-head h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+  color: #ffffff;
+}
+
+.mg-card-head p {
+  font-size: 14px;
+  color: var(--text-secondary);
   margin: 0;
 }
 
 /* Form */
-.login-form {
-  margin-bottom: 30px;
-}
-
-.form-group {
-  margin-bottom: 24px;
-}
-
-.form-label {
+.mg-form {
   display: flex;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-  color: #4a5568;
-  margin-bottom: 8px;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.form-label i {
-  margin-right: 8px;
-  color: #00d4aa;
+.mg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-.input-container {
-  position: relative;
-}
-
-.form-input {
-  width: 100%;
-  padding: 16px 20px 16px 50px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 16px;
-  background: white;
-  transition: all 0.3s ease;
-  outline: none;
-}
-
-.form-input:focus {
-  border-color: #00d4aa;
-  box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
-}
-
-.form-input.error {
-  border-color: #e53e3e;
-  box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.1);
-}
-
-.input-icon {
-  position: absolute;
-  left: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #a0aec0;
-  font-size: 16px;
-}
-
-.password-toggle {
-  position: absolute;
-  right: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: #a0aec0;
-  cursor: pointer;
-  padding: 0;
-  font-size: 16px;
-  transition: color 0.3s ease;
-}
-
-.password-toggle:hover {
-  color: #00d4aa;
-}
-
-.password-toggle.active {
-  color: #00d4aa;
-}
-
-/* Form options */
-.form-options {
+.mg-label-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
-.checkbox-container {
+.mg-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.mg-link-sm {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.mg-link-sm:hover {
+  text-decoration: underline;
+}
+
+.mg-input-wrap {
+  position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  font-size: 14px;
-  color: #4a5568;
-  user-select: none;
 }
 
-.checkbox-input {
+.mg-input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mg-input {
+  width: 100%;
+  padding: 13px 14px 13px 42px;
+  background: #080b12;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-input-has-right {
+  padding-right: 44px;
+}
+
+.mg-input::placeholder {
+  color: var(--text-muted);
+}
+
+.mg-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14);
+}
+
+.mg-input.is-error {
+  border-color: var(--danger);
+}
+
+.mg-eye-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.2s ease;
+}
+
+.mg-eye-btn:hover {
+  color: var(--accent);
+}
+
+/* Checkbox */
+.mg-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  user-select: none;
+  position: relative;
+}
+
+.mg-check input {
   position: absolute;
   opacity: 0;
-  cursor: pointer;
-  height: 0;
   width: 0;
+  height: 0;
 }
 
-.checkmark {
-  height: 18px;
-  width: 18px;
-  background-color: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 4px;
-  margin-right: 8px;
+.mg-check-box {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: #080b12;
+  border: 1px solid var(--border-strong);
+  display: inline-block;
   position: relative;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
-.checkbox-input:checked ~ .checkmark {
-  background-color: #00d4aa;
-  border-color: #00d4aa;
+.mg-check input:checked + .mg-check-box {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
-.checkmark:after {
+.mg-check input:checked + .mg-check-box::after {
   content: "";
   position: absolute;
-  display: none;
   left: 5px;
   top: 2px;
   width: 4px;
   height: 8px;
-  border: solid white;
+  border: solid #03150e;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
-.checkbox-input:checked ~ .checkmark:after {
-  display: block;
-}
-
-.forgot-link {
-  color: #00d4aa;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 0.3s ease;
-}
-
-.forgot-link:hover {
-  color: #00b894;
-  text-decoration: underline;
-}
-
-/* Error message */
-.error-message {
-  background: #fed7d7;
-  border: 1px solid #feb2b2;
-  color: #c53030;
-  padding: 12px 16px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-}
-
-.error-message i {
-  margin-right: 8px;
-}
-
-/* Login button */
-.login-button {
-  width: 100%;
-  padding: 16px;
-  background: linear-gradient(135deg, #00d4aa, #00b894);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-}
-
-.login-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-  transition: left 0.5s;
-}
-
-.login-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 212, 170, 0.4);
-}
-
-.login-button:hover:not(:disabled)::before {
-  left: 100%;
-}
-
-.login-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.loading-spinner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Footer */
-.login-footer {
-  text-align: center;
-  color: #718096;
-  font-size: 14px;
-}
-
-.signup-link {
-  color: #00d4aa;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.signup-link:hover {
-  text-decoration: underline;
-}
-
-/* Trading Background Elements */
-.trading-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 1;
-  overflow: hidden;
-}
-
-/* Stock Charts */
-.stock-chart {
-  position: absolute;
-  display: flex;
-  align-items: end;
-  gap: 2px;
-  opacity: 0.3;
-}
-
-.chart-1 {
-  top: 15%;
-  left: 5%;
-  animation: slideRight 8s linear infinite;
-}
-
-.chart-2 {
-  top: 45%;
-  right: 10%;
-  animation: slideLeft 10s linear infinite;
-}
-
-.chart-3 {
-  bottom: 25%;
-  left: 15%;
-  animation: slideUp 12s linear infinite;
-}
-
-.candlestick {
-  width: 4px;
-  background: #00d4aa;
-  border-radius: 1px;
-  position: relative;
-}
-
-.candlestick.up {
-  background: #00d4aa;
-  height: 20px;
-}
-
-.candlestick.down {
-  background: #ff6b6b;
-  height: 15px;
-}
-
-.candlestick::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 1px;
-  height: 100%;
-  background: inherit;
-  transform: translateX(-50%);
-}
-
-/* Trading Indicators */
-.trading-indicators {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.indicator {
-  position: absolute;
-  opacity: 0.4;
-}
-
-.indicator-1 {
-  top: 30%;
-  left: 20%;
-  animation: pulse 3s ease-in-out infinite;
-}
-
-.indicator-2 {
-  top: 60%;
-  right: 25%;
-  animation: pulse 3s ease-in-out infinite 1s;
-}
-
-.indicator-3 {
-  bottom: 40%;
-  left: 30%;
-  animation: pulse 3s ease-in-out infinite 2s;
-}
-
-.indicator .line {
-  width: 40px;
-  height: 2px;
-  background: #00d4aa;
-  border-radius: 1px;
-}
-
-.indicator .dot {
-  width: 6px;
-  height: 6px;
-  background: #00d4aa;
-  border-radius: 50%;
-  position: absolute;
-  right: 0;
-  top: -2px;
-}
-
-/* Price Tickers */
-.price-tickers {
-  position: absolute;
-  top: 10%;
-  right: 5%;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  opacity: 0.6;
-}
-
-.ticker {
-  background: rgba(0, 0, 0, 0.3);
-  padding: 8px 12px;
-  border-radius: 6px;
+/* Error */
+.mg-error-box {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  backdrop-filter: blur(10px);
-  animation: fadeInOut 4s ease-in-out infinite;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: #fda4af;
+  font-size: 13.5px;
 }
 
-.ticker-1 { animation-delay: 0s; }
-.ticker-2 { animation-delay: 1.5s; }
-.ticker-3 { animation-delay: 3s; }
-
-.ticker .symbol {
-  color: #ffffff;
+/* Submit Button */
+.mg-submit-btn {
+  width: 100%;
+  padding: 13.5px 20px;
+  border-radius: 11px;
+  border: none;
+  background: var(--accent);
+  color: #03150e;
+  font-size: 15px;
   font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(0, 229, 153, 0.22);
+  transition: all 0.2s ease;
+  margin-top: 4px;
 }
 
-.ticker .price {
-  color: #ffffff;
+.mg-submit-btn:hover:not(:disabled) {
+  background: #1ff0a8;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(0, 229, 153, 0.34);
 }
 
-.ticker .price.up {
-  color: #00d4aa;
+.mg-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.ticker .price.down {
-  color: #ff6b6b;
+.mg-btn-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.ticker .change {
-  font-size: 10px;
-  opacity: 0.8;
+.mg-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(3, 21, 14, 0.3);
+  border-top-color: #03150e;
+  border-radius: 50%;
+  animation: mgSpin 0.7s linear infinite;
 }
 
-.ticker .change:not(:empty)::before {
-  content: '';
-  display: inline-block;
-  width: 0;
-  height: 0;
-  margin-right: 4px;
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
 }
 
-.ticker .change:contains('+')::before {
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 5px solid #00d4aa;
+/* Card Footer */
+.mg-card-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
 }
 
-.ticker .change:contains('-')::before {
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-top: 5px solid #ff6b6b;
-}
-
-/* Floating Numbers */
-.floating-numbers {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.number {
-  position: absolute;
-  color: #00d4aa;
-  font-size: 14px;
+.mg-accent-link {
+  color: var(--accent);
   font-weight: 600;
-  opacity: 0.7;
-  animation: floatUp 6s linear infinite;
+  text-decoration: none;
 }
 
-.number:nth-child(1) {
-  top: 20%;
-  left: 10%;
-  animation-delay: 0s;
+.mg-accent-link:hover {
+  text-decoration: underline;
 }
 
-.number:nth-child(2) {
-  top: 40%;
-  right: 15%;
-  animation-delay: 1s;
-  color: #ff6b6b;
-}
+/* Responsive */
+@media (max-width: 960px) {
+  .mg-auth-shell {
+    grid-template-columns: 1fr;
+  }
 
-.number:nth-child(3) {
-  top: 60%;
-  left: 20%;
-  animation-delay: 2s;
-}
+  .mg-auth-aside {
+    display: none;
+  }
 
-.number:nth-child(4) {
-  bottom: 30%;
-  right: 10%;
-  animation-delay: 3s;
-}
+  .mg-mobile-brand {
+    display: flex;
+  }
 
-.number:nth-child(5) {
-  bottom: 50%;
-  left: 25%;
-  animation-delay: 4s;
-  color: #ff6b6b;
-}
-
-.number:nth-child(6) {
-  top: 80%;
-  right: 20%;
-  animation-delay: 5s;
-}
-
-/* Animations */
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideRight {
-  0% {
-    transform: translateX(-100px);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.3;
-  }
-  90% {
-    opacity: 0.3;
-  }
-  100% {
-    transform: translateX(calc(100vw + 100px));
-    opacity: 0;
-  }
-}
-
-@keyframes slideLeft {
-  0% {
-    transform: translateX(100px);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.3;
-  }
-  90% {
-    opacity: 0.3;
-  }
-  100% {
-    transform: translateX(calc(-100vw - 100px));
-    opacity: 0;
-  }
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.1);
-  }
-}
-
-@keyframes fadeInOut {
-  0%, 100% {
-    opacity: 0.6;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-5px);
-  }
-}
-
-@keyframes floatUp {
-  0% {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  20% {
-    opacity: 0.7;
-  }
-  80% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-50px);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-/* Responsive design */
-@media (max-width: 768px) {
-  .login-container {
-    padding: 15px;
-  }
-  
-  .login-card {
-    padding: 30px 25px;
-    max-width: 100%;
-  }
-  
-  .logo-text {
-    font-size: 24px;
-  }
-  
-  .welcome-text {
-    font-size: 20px;
-  }
-  
-  .form-options {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  }
-  
-  .stock-chart {
-    opacity: 0.2;
-  }
-  
-  .trading-indicators {
-    opacity: 0.3;
-  }
-  
-  .price-tickers {
-    opacity: 0.4;
-    right: 2%;
-    top: 5%;
-  }
-  
-  .floating-numbers {
-    opacity: 0.5;
-  }
-  
-  .ticker {
-    padding: 6px 8px;
-    font-size: 10px;
-    gap: 6px;
-  }
-}
-
-@media (max-width: 480px) {
-  .login-card {
-    padding: 25px 20px;
-  }
-  
-  .logo-container {
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .logo-image {
-    margin-right: 0;
-  }
-  
-  .form-input {
-    padding: 14px 18px 14px 45px;
-    font-size: 15px;
-  }
-  
-  .input-icon {
-    left: 15px;
-    font-size: 15px;
-  }
-  
-  .password-toggle {
-    right: 15px;
-    font-size: 15px;
-  }
-  
-  /* Mobile-optimized trading elements */
-  .candlestick {
-    width: 3px;
-  }
-  
-  .candlestick.up {
-    height: 15px;
-  }
-  
-  .candlestick.down {
-    height: 12px;
-  }
-  
-  .indicator .line {
-    width: 30px;
-  }
-  
-  .number {
-    font-size: 12px;
-  }
-  
-  .chart-1 {
-    top: 10%;
-    left: 2%;
-  }
-  
-  .chart-2 {
-    top: 35%;
-    right: 5%;
-  }
-  
-  .chart-3 {
-    bottom: 15%;
-    left: 8%;
-  }
-}
-
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .login-card {
-    background: rgba(26, 32, 44, 0.95);
-    color: white;
-  }
-  
-  .logo-text,
-  .welcome-text {
-    color: white;
-  }
-  
-  .subtitle {
-    color: #a0aec0;
-  }
-  
-  .form-label {
-    color: #e2e8f0;
-  }
-  
-  .form-input {
-    background: rgba(45, 55, 72, 0.8);
-    border-color: #4a5568;
-    color: white;
-  }
-  
-  .form-input:focus {
-    border-color: #667eea;
-  }
-  
-  .checkmark {
-    background-color: rgba(45, 55, 72, 0.8);
-    border-color: #4a5568;
-  }
-  
-  .error-message {
-    background: rgba(197, 48, 48, 0.2);
-    border-color: rgba(197, 48, 48, 0.3);
+  .mg-auth-card {
+    padding: 28px 22px;
   }
 }
 </style>

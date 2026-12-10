@@ -15,9 +15,6 @@ if [ -f websocket.pid ]; then
     rm -f websocket.pid
 fi
 
-# Clear old data
-rm -f market_data.json
-
 # Start new continuous WebSocket
 echo "🚀 Starting Continuous WebSocket..."
 nohup python3 truedata_continuous_websocket.py > websocket.log 2>&1 &
@@ -33,4 +30,4 @@ python3 test_websocket.py
 
 echo "✅ WebSocket restart complete!"
 echo "📊 Check websocket.log for detailed logs"
-echo "📈 Real-time data should now be available in market_data.json"
+echo "📈 Live data is pushed to MySQL (market_data + market_data_history) and Redis"

@@ -1,191 +1,181 @@
 <template>
-  <div class="money-request-screen">
+  <div class="money-request-screen mg-obsidian-screen">
     <!-- Header Section -->
-    <div class="page-header">
-      <div class="header-content">
-              <h1 class="page-title">💰 Fund Requests</h1>
-      <p class="page-subtitle">Manage all fund requests and transactions</p>
+    <div class="mg-page-head">
+      <div>
+        <div class="mg-eyebrow">{{ isAdmin ? 'ADMIN • WALLET LEDGER' : 'TRADER WALLET' }}</div>
+        <h1 class="mg-title">Fund Requests</h1>
+        <p class="mg-subtitle">Review, verify, and manage all wallet deposit requests</p>
       </div>
-      <div class="header-actions">
-        <button 
+      <div class="mg-head-actions">
+        <button
           v-if="!isAdmin"
-          class="btn-primary" 
+          class="mg-btn-primary"
           :disabled="loading"
           @click="openRequestModal()"
         >
-          <i class="fa-solid fa-plus"></i> Add Fund
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          <span>Add Fund</span>
         </button>
 
+        <button class="mg-btn-refresh" @click="fetchRequestss" :disabled="modalLoading">
+          <svg :class="{ 'is-spinning': modalLoading }" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>{{ modalLoading ? 'Refreshing...' : 'Refresh' }}</span>
+        </button>
+
+        <button class="mg-btn-refresh" @click="updateStats">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Sync Stats</span>
+        </button>
       </div>
     </div>
 
     <!-- Success Message -->
-    <div v-if="successMessage" class="success-alert">
-      <i class="fa-solid fa-check-circle"></i>
-      {{ successMessage }}
+    <div v-if="successMessage" class="mg-success-banner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>{{ successMessage }}</span>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="stats-grid">
-      <!-- Balance Card (Only for non-admin users) -->
-      <div v-if="!isAdmin" class="stat-card balance-stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-content">
-          <div class="stat-number balance-amount">₹{{ formatBalance(userBalance) }}</div>
-          <div class="stat-label">
-            Available Balance
-            <button @click="fetchUserBalance" class="refresh-btn-mini" :disabled="balanceLoading">
-              <i class="fa-solid fa-rotate-right" :class="{ 'spinning': balanceLoading }"></i>
-            </button>
-          </div>
+    <!-- KPI Stats Cards -->
+    <div class="mg-kpi-grid">
+      <div v-if="!isAdmin" class="mg-kpi-card is-accent">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Available Balance</span>
+          <button @click="fetchUserBalance" class="mg-mini-refresh" :disabled="balanceLoading" title="Refresh balance">
+            <svg :class="{ 'is-spinning': balanceLoading }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
         </div>
+        <div class="mg-kpi-val is-emerald">₹{{ formatBalance(userBalance) }}</div>
+        <div class="mg-kpi-hint">Live wallet balance</div>
       </div>
-      
-      <div class="stat-card">
-        <div class="stat-icon">📊</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ totalRequests || 0 }}</div>
-          <div class="stat-label">Total Requests</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Total Requests</span>
+          <span class="mg-kpi-icon is-cyan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ totalRequests || 0 }}</div>
+        <div class="mg-kpi-hint">All deposit submissions</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">⏳</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ pendingRequests || 0 }}</div>
-          <div class="stat-label">Pending</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Pending</span>
+          <span class="mg-kpi-icon is-amber">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val is-amber-txt">{{ pendingRequests || 0 }}</div>
+        <div class="mg-kpi-hint">Awaiting verification</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">✅</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ approvedRequests || 0 }}</div>
-          <div class="stat-label">Approved</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Approved</span>
+          <span class="mg-kpi-icon is-emerald-bg">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val is-emerald">{{ approvedRequests || 0 }}</div>
+        <div class="mg-kpi-hint">Credited to wallets</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">❌</div>
-        <div class="stat-content">
-          <div class="stat-number">{{ rejectedRequests || 0 }}</div>
-          <div class="stat-label">Rejected</div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Rejected</span>
+          <span class="mg-kpi-icon is-rose-bg">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val is-rose">{{ rejectedRequests || 0 }}</div>
+        <div class="mg-kpi-hint">Declined transactions</div>
       </div>
     </div>
 
-    <!-- Requests Table -->
-    <div class="requests-container">
-      
+    <!-- Requests Table Container -->
+    <div class="mg-table-shell">
       <!-- Mobile Navigation Component - Only for Admin Users -->
       <AdminMobileNav v-if="isAdmin" />
-      <div class="table-header">
-        <h3>Fund Requests ({{ totalRequests || 0 }})</h3>
-        <div class="table-actions">
-                  <button class="btn-refresh" @click="fetchRequestss" :disabled="modalLoading">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': modalLoading }"></i>
-          {{ modalLoading ? 'Loading...' : 'Refresh' }}
-        </button>
-        <button class="btn-refresh ml-1" @click="updateStats" style="margin-left: 8px;">
-          <i class="fa-solid fa-chart-bar"></i>
-          Update Stats
-        </button>
+
+      <div class="mg-table-head">
+        <div>
+          <h3>Deposit Ledger</h3>
+          <span class="mg-table-count">{{ totalRequests || 0 }} total records</span>
         </div>
       </div>
-      
-      <div v-if="modalLoading" class="loading-container">
-        <div class="loading-spinner"></div>
-        <p>Loading requests...</p>
+
+      <div v-if="modalLoading" class="mg-state-box">
+        <div class="mg-spinner"></div>
+        <p>Loading fund requests...</p>
       </div>
-      
-      <div v-else-if="!fetchRequests || fetchRequests.length === 0" class="no-data">
-        <div class="no-data-icon">💰</div>
-        <h3>No Fund Requests Found</h3>
-        <p>No fund requests found</p>
+
+      <div v-else-if="!fetchRequests || fetchRequests.length === 0" class="mg-state-box">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+        <h4>No Fund Requests Found</h4>
+        <p>New wallet deposit requests will appear here automatically.</p>
       </div>
-      
-      <div v-else class="requests-table">
+
+      <div v-else class="mg-table-wrap">
         <b-table
           :items="fetchRequests"
           :fields="tableFields"
           :busy="modalLoading"
           responsive
-          class="requests-table dark-table"
+          class="mg-b-table"
         >
+          <template #cell(amount)="data">
+            <span class="mg-amount-cell">₹{{ Number(data.item.amount).toLocaleString('en-IN') }}</span>
+          </template>
 
+          <template #cell(status)="data">
+            <span class="mg-status-pill" :class="'is-' + data.item.status">
+              <span class="mg-status-dot"></span>
+              {{ data.item.status }}
+            </span>
+            <div
+              v-if="data.item.status === 'rejected' && data.item.reject_reason"
+              class="mg-reject-reason"
+            >
+              Reason: {{ data.item.reject_reason }}
+            </div>
+          </template>
 
-            <template #cell(amount)="data">
-              ₹{{ data.item.amount.toLocaleString() }}
-            </template>
+          <template #cell(image_path)="data">
+            <button
+              type="button"
+              @click="showImage(data.item.image_path)"
+              class="mg-receipt-btn"
+            >
+              View Receipt
+            </button>
+          </template>
 
-            <template #cell(status)="data">
-              <b-badge :variant="getStatusVariant(data.item.status)">
-                {{ data.item.status }}
-              </b-badge>
-              <div
-                v-if="
-                  data.item.status === 'rejected' && data.item.reject_reason
-                "
-                class="text-danger small mt-1"
-              >
-                Reason: {{ data.item.reject_reason }}
-              </div>
-            </template>
-
-            <template #cell(image_path)="data">
-              <b-link
-                @click="showImage(data.item.image_path)"
-                class="text-primary cursor-pointer"
-              >
-                View Receipt
-              </b-link>
-            </template>
-
-            <template #cell(actions)="data">
-              <template v-if="data.item.status === 'pending' && isAdmin">
-                <b-button
-                  size="sm"
-                  variant="success"
-                  @click="approveRequest(data.item)"
-                >
-                  Approve
-                </b-button>
-                <b-button
-                  size="sm"
-                  variant="danger"
-                  @click="rejectRequest(data.item)"
-                  class="ml-1"
-                >
-                  Reject
-                </b-button>
-              </template>
-              <template
-                v-else-if="
-                  !isAdmin &&
-                  data.item.request_by === currentUserId &&
-                  data.item.status === 'pending'
-                "
-              >
-                <b-button
-                  size="sm"
-                  variant="primary"
-                  @click="openRequestModal(data.item.id)"
-                  class="ml-1"
-                >
-                  Edit
-                </b-button>
-                <b-button
-                  size="sm"
-                  variant="danger"
-                  @click="deleteRequest(data.item.id)"
-                  class="ml-1"
-                >
-                  Delete
-                </b-button>
-              </template>
-              <template v-else>
-                <span class="text-muted">No actions available</span>
-              </template>
-            </template>
-          </b-table>
-        </div>
+          <template #cell(actions)="data">
+            <div v-if="data.item.status === 'pending' && isAdmin" class="mg-row-actions">
+              <button type="button" class="mg-act-approve" @click="approveRequest(data.item)">
+                Approve
+              </button>
+              <button type="button" class="mg-act-reject" @click="rejectRequest(data.item)">
+                Reject
+              </button>
+            </div>
+            <div
+              v-else-if="!isAdmin && data.item.request_by === currentUserId && data.item.status === 'pending'"
+              class="mg-row-actions"
+            >
+              <button type="button" class="mg-act-edit" @click="openRequestModal(data.item.id)">
+                Edit
+              </button>
+              <button type="button" class="mg-act-reject" @click="deleteRequest(data.item.id)">
+                Delete
+              </button>
+            </div>
+            <span v-else class="mg-no-act">—</span>
+          </template>
+        </b-table>
+      </div>
 
         <div
           v-if="modalLoading"
@@ -497,14 +487,45 @@
       </b-modal>
 
       <!-- Image Preview Modal -->
-      <b-modal v-model="showImageModal" title="Payment Receipt" centered>
-        <div class="text-center">
-          <img :src="imagePreviewUrl" alt="Payment Receipt" class="img-fluid" />
+      <!-- Obsidian Payment Receipt Popup -->
+      <div v-if="showImageModal" class="mg-modal-overlay" @click.self="showImageModal = false">
+        <div class="mg-modal-card mg-receipt-modal">
+          <div class="mg-modal-head">
+            <div class="mg-modal-title-wrap">
+              <span class="mg-modal-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              </span>
+              <div>
+                <h3>Payment Receipt</h3>
+                <p>Verify transaction proof before approval</p>
+              </div>
+            </div>
+            <button type="button" class="mg-modal-close" @click="showImageModal = false">&times;</button>
+          </div>
+
+          <div class="mg-receipt-stage">
+            <img
+              v-if="imagePreviewUrl"
+              :src="imagePreviewUrl"
+              alt="Payment Receipt"
+              class="mg-receipt-img"
+              @error="$event.target.style.display = 'none'"
+            />
+            <div class="mg-receipt-fallback">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Receipt preview</span>
+            </div>
+          </div>
+
+          <div class="mg-modal-foot">
+            <button type="button" class="mg-btn-ghost-modal" @click="showImageModal = false">Close</button>
+            <button type="button" class="mg-btn-primary" @click="downloadImage">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Download Receipt</span>
+            </button>
+          </div>
         </div>
-        <template #modal-footer>
-          <b-button variant="primary" @click="downloadImage">Download</b-button>
-        </template>
-      </b-modal>
+      </div>
 
       <!-- Barcode Preview Modal -->
       <b-modal 
@@ -526,23 +547,40 @@
         </template>
       </b-modal>
 
-      <!-- Reject Reason Modal -->
-      <b-modal
-        v-model="showRejectModal"
-        title="Reject Request"
-        centered
-        @ok="confirmReject"
-      >
-        <b-form-group label="Reject Reason" label-for="rejectReason">
-          <b-form-textarea
-            id="rejectReason"
-            v-model="rejectReason"
-            rows="3"
-            required
-            placeholder="Please specify the reason for rejection..."
-          />
-        </b-form-group>
-      </b-modal>
+      <!-- Obsidian Reject Reason Popup -->
+      <div v-if="showRejectModal" class="mg-modal-overlay" @click.self="showRejectModal = false">
+        <div class="mg-modal-card mg-reject-modal">
+          <div class="mg-modal-head">
+            <div class="mg-modal-title-wrap">
+              <span class="mg-modal-badge is-rose">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>
+              </span>
+              <div>
+                <h3>Reject Fund Request</h3>
+                <p>Provide a clear reason for declining this deposit</p>
+              </div>
+            </div>
+            <button type="button" class="mg-modal-close" @click="showRejectModal = false">&times;</button>
+          </div>
+
+          <div class="mg-modal-body">
+            <label for="rejectReason" class="mg-modal-label">Rejection Reason</label>
+            <textarea
+              id="rejectReason"
+              v-model="rejectReason"
+              rows="3"
+              required
+              placeholder="e.g., UTR mismatch, unclear receipt, or amount discrepancy..."
+              class="mg-modal-textarea"
+            ></textarea>
+          </div>
+
+          <div class="mg-modal-foot">
+            <button type="button" class="mg-btn-ghost-modal" @click="showRejectModal = false">Cancel</button>
+            <button type="button" class="mg-btn-danger-modal" @click="confirmReject">Confirm Reject</button>
+          </div>
+        </div>
+      </div>
   </div>
 </template>
 
@@ -552,6 +590,21 @@ import axios from "@axios";
 import vSelect from "vue-select";
 import { ref, computed, onMounted } from "vue";
 import AdminMobileNav from '../../components/AdminMobileNav.vue';
+
+// Human-readable date in the user's local timezone, e.g. "10 Dec 2026, 11:37 am"
+const formatHumanDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+};
 
 export default {
   components: { 
@@ -582,7 +635,7 @@ export default {
           key: "created_at",
           label: "Request Date",
           sortable: true,
-          formatter: (value) => new Date(value).toLocaleString(),
+          formatter: (value) => formatHumanDate(value),
         },
         { key: "image_path", label: "Receipt" },
         { key: "actions", label: "Actions" },
@@ -638,7 +691,12 @@ export default {
           sortable: true,
           formatter: (value, key, item) => item.requester?.name || 'N/A'
         },
-        { key: "created_at", label: "Request Date", sortable: true },
+        {
+          key: "created_at",
+          label: "Request Date",
+          sortable: true,
+          formatter: (value) => formatHumanDate(value)
+        },
         { key: "image_path", label: "Receipt" },
         { key: "actions", label: "Actions" }
       ];
@@ -1067,6 +1125,601 @@ export default {
 </script>
 
 <style scoped>
+/* ===== Obsidian Institutional Overrides ===== */
+.mg-obsidian-screen {
+  min-height: 100vh;
+  background: #06080d !important;
+  color: #f8fafc;
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 28px 32px 64px !important;
+}
+
+.mg-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.mg-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #00e599;
+  margin-bottom: 6px;
+}
+
+.mg-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.mg-subtitle {
+  font-size: 14.5px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.mg-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mg-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #00e599;
+  color: #03150e;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-primary:hover:not(:disabled) {
+  background: #1ff0a8;
+  transform: translateY(-1px);
+}
+
+.mg-btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-refresh:hover:not(:disabled) {
+  border-color: #00e599;
+  color: #00e599;
+  background: rgba(0, 229, 153, 0.08);
+}
+
+.mg-success-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(0, 229, 153, 0.1);
+  border: 1px solid rgba(0, 229, 153, 0.3);
+  color: #00e599;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.mg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mg-kpi-card {
+  background: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.mg-kpi-card.is-accent {
+  border-color: rgba(0, 229, 153, 0.32);
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.07) 0%, #0c1018 100%);
+}
+
+.mg-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mg-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.mg-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.mg-kpi-icon.is-emerald-bg { background: rgba(0, 229, 153, 0.14); color: #00e599; }
+.mg-kpi-icon.is-rose-bg { background: rgba(244, 63, 94, 0.14); color: #fb7185; }
+
+.mg-mini-refresh {
+  background: transparent;
+  border: none;
+  color: #00e599;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.mg-kpi-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+
+.mg-kpi-val.is-emerald { color: #00e599; }
+.mg-kpi-val.is-amber-txt { color: #fbbf24; }
+.mg-kpi-val.is-rose { color: #fb7185; }
+
+.mg-kpi-hint {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.mg-table-shell {
+  background: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+  padding-bottom: 12px;
+}
+
+.mg-table-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mg-table-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-table-count {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.mg-state-box {
+  padding: 56px 24px;
+  text-align: center;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-state-box h4 {
+  color: #ffffff;
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.mg-state-box p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.mg-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #00e599;
+  border-radius: 50%;
+  animation: mgSpin 0.8s linear infinite;
+}
+
+.is-spinning {
+  animation: mgSpin 0.8s linear infinite;
+}
+
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
+}
+
+.mg-table-wrap :deep(table) {
+  width: 100%;
+  margin: 0;
+  color: #e2e8f0;
+  background: transparent;
+}
+
+.mg-table-wrap :deep(thead th) {
+  background: rgba(0, 0, 0, 0.3) !important;
+  color: #64748b !important;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 14px 20px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: none !important;
+}
+
+.mg-table-wrap :deep(tbody td) {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  padding: 15px 20px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  vertical-align: middle;
+  font-size: 14px;
+}
+
+.mg-table-wrap :deep(tbody tr:hover td) {
+  background: rgba(255, 255, 255, 0.025) !important;
+}
+
+.mg-amount-cell {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.mg-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mg-status-pill.is-pending { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.mg-status-pill.is-approved { background: rgba(0, 229, 153, 0.14); color: #00e599; }
+.mg-status-pill.is-rejected { background: rgba(244, 63, 94, 0.14); color: #fb7185; }
+
+.mg-reject-reason {
+  font-size: 12px;
+  color: #fda4af;
+  margin-top: 4px;
+}
+
+.mg-receipt-btn {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-receipt-btn:hover {
+  background: #38bdf8;
+  color: #031524;
+}
+
+.mg-row-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.mg-act-approve,
+.mg-act-reject,
+.mg-act-edit {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.mg-act-approve { background: #00e599; color: #03150e; }
+.mg-act-approve:hover { background: #1ff0a8; }
+
+.mg-act-reject {
+  background: rgba(244, 63, 94, 0.12);
+  color: #fb7185;
+  border-color: rgba(244, 63, 94, 0.3);
+}
+.mg-act-reject:hover { background: #f43f5e; color: #ffffff; }
+
+.mg-act-edit {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.mg-no-act {
+  color: #475569;
+}
+
+/* Obsidian Pagination & v-select polish */
+.mg-table-shell :deep(.showing_pagination_result) {
+  color: #94a3b8 !important;
+  font-size: 13px;
+}
+
+.mg-table-shell :deep(.vs__dropdown-toggle) {
+  background: #080b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 8px !important;
+  min-width: 72px;
+}
+
+.mg-table-shell :deep(.vs__selected),
+.mg-table-shell :deep(.vs__open-indicator) {
+  color: #ffffff !important;
+  fill: #94a3b8 !important;
+}
+
+.mg-table-shell :deep(.page-link) {
+  background: #080b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #cbd5e1 !important;
+  border-radius: 8px !important;
+  margin: 0 3px;
+}
+
+.mg-table-shell :deep(.page-item.active .page-link) {
+  background: #00e599 !important;
+  border-color: #00e599 !important;
+  color: #03150e !important;
+  font-weight: 700;
+}
+
+/* Custom Obsidian Popups (Receipt & Reject) */
+.mg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 4, 8, 0.82);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mg-modal-card {
+  width: 100%;
+  max-width: 540px;
+  background: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.mg-modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-modal-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 229, 153, 0.12);
+  border: 1px solid rgba(0, 229, 153, 0.28);
+  color: #00e599;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mg-modal-badge.is-rose {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.3);
+  color: #fb7185;
+}
+
+.mg-modal-head h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-modal-head p {
+  font-size: 12.5px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.mg-modal-close {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mg-modal-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.mg-receipt-stage {
+  position: relative;
+  min-height: 280px;
+  max-height: 62vh;
+  background: #06080d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: auto;
+}
+
+.mg-receipt-img {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 56vh;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  object-fit: contain;
+}
+
+.mg-receipt-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.mg-modal-body {
+  padding: 20px 22px;
+}
+
+.mg-modal-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.mg-modal-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #06080d;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+}
+
+.mg-modal-textarea:focus {
+  border-color: #f43f5e;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.14);
+}
+
+.mg-modal-foot {
+  padding: 15px 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.mg-btn-ghost-modal {
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mg-btn-ghost-modal:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.mg-btn-danger-modal {
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: #f43f5e;
+  border: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mg-btn-danger-modal:hover {
+  background: #e11d48;
+}
+
+@media (max-width: 768px) {
+  .mg-obsidian-screen {
+    padding: 18px 16px 84px !important;
+  }
+}
+
+
 /* Main Container */
 .money-request-screen {
   background-color: #0d0d1a;

@@ -133,6 +133,12 @@ Route::post('/truedata/subscribe-symbols', [MarketDataController::class, 'subscr
 Route::get('/truedata/live-data', [MarketDataController::class, 'getLiveDataFromPython']);
 Route::post('/truedata/trigger-fetch', [MarketDataController::class, 'triggerDataFetch']);
 
+// Market feed ingest (Python scripts push snapshots here; protected by X-Ingest-Token)
+Route::post('/market-data/ingest', [\App\Http\Controllers\MarketDataIngestController::class, 'store']);
+
+// Market history: GET /api/market-data/history/{symbol}?from=2026-12-10 09:15:00&to=...
+Route::get('/market-data/history/{symbol}', [MarketDataController::class, 'getSymbolHistory']);
+
 // Market data update routes
 Route::post('/truedata/update-market-data', [MarketDataController::class, 'updateMarketData']);
 Route::get('/truedata/market-stats', [MarketDataController::class, 'getMarketDataStats']);

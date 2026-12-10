@@ -1,264 +1,229 @@
 <template>
-  <div class="register-container">
-    <!-- Background with gradient -->
-    <div class="register-background">
-      <div class="background-pattern"></div>
+  <div class="mg-auth-page">
+    <!-- Ambient Background (Matches Home Page) -->
+    <div class="mg-bg" aria-hidden="true">
+      <div class="mg-grid"></div>
+      <div class="mg-glow mg-glow-1"></div>
+      <div class="mg-glow mg-glow-2"></div>
     </div>
 
-    <!-- Main register card -->
-    <div class="register-card">
-      <!-- Logo and header -->
-      <div class="register-header">
-        <div class="logo-container">
-          <div class="logo-image">
-            <img src="../assest/img/logo.png" alt="Macxgain Logo" class="logo" />
-          </div>
-          <h1 class="brand-name">Macxgain</h1>
-          <p class="tagline">Smart Trading Solutions</p>
-        </div>
-        <h2 class="welcome-text">Create Account</h2>
-        <p class="subtitle">Join thousands of successful traders</p>
-      </div>
+    <div class="mg-auth-shell">
+      <!-- Left Institutional Brand Panel -->
+      <aside class="mg-auth-aside">
+        <a href="/" class="mg-back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          Back to Home
+        </a>
 
-      <!-- Register form -->
-      <form @submit.prevent="handleRegister" class="register-form">
-        <!-- Name fields in row -->
-        <div class="form-group">
-          <div class="form-group">
-            <label for="name" class="form-label">
-              <i class="fas fa-user"></i>
-              Full Name
-            </label>
-            <div class="input-container">
-              <input
-                id="name"
-                type="text"
-                v-model="form.name"
-                required
-                placeholder="Full name"
-                class="form-input"
-                :class="{ 'error': errorMessage && !form.name }"
-              />
-              <i class="fas fa-user input-icon"></i>
+        <div class="mg-aside-body">
+          <a href="/" class="mg-brand">
+            <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
+            <span class="mg-brand-text">Macx<span>gain</span></span>
+          </a>
+
+          <div class="mg-pill">
+            <span class="mg-pulse-dot"></span>
+            <span>Open Free Account in 60 Seconds</span>
+          </div>
+
+          <h1 class="mg-aside-title">
+            Start trading with
+            <span class="mg-gradient-text">Institutional AI Edge</span>
+          </h1>
+          <p class="mg-aside-sub">
+            Join 50,000+ active Indian traders using Macxgain for real-time option chains, AI breakout alerts, and disciplined risk management.
+          </p>
+
+          <div class="mg-aside-features">
+            <div class="mg-af-item">
+              <span class="mg-af-icon">01</span>
+              <div>
+                <strong>Zero Hidden Platform Fees</strong>
+                <span>Start free with instant wallet onboarding</span>
+              </div>
+            </div>
+            <div class="mg-af-item">
+              <span class="mg-af-icon">02</span>
+              <div>
+                <strong>Real-Time NSE, F&amp;O &amp; MCX</strong>
+                <span>All major Indian segments in one terminal</span>
+              </div>
+            </div>
+            <div class="mg-af-item">
+              <span class="mg-af-icon">03</span>
+              <div>
+                <strong>24/7 Dedicated Trade Support</strong>
+                <span>Fast digital KYC &amp; smooth bank withdrawals</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Email field -->
-        <div class="form-group">
-          <label for="email" class="form-label">
-            <i class="fas fa-envelope"></i>
-            Email Address
-          </label>
-          <div class="input-container">
-            <input
-              id="email"
-              type="email"
-              v-model="form.email"
-              required
-              placeholder="Enter your email"
-              class="form-input"
-              :class="{ 'error': errorMessage && !form.email }"
-            />
-            <i class="fas fa-envelope input-icon"></i>
-          </div>
+        <div class="mg-aside-foot">
+          © {{ new Date().getFullYear() }} Macxgain • Institutional Trading Workspace
         </div>
+      </aside>
 
-        <!-- Phone field -->
-        <div class="form-group">
-          <label for="phone" class="form-label">
-            <i class="fas fa-phone"></i>
-            Phone Number
-          </label>
-          <div class="input-container">
-            <input
-              id="phone"
-              type="tel"
-              v-model="form.phone"
-              required
-              placeholder="Enter your phone"
-              class="form-input"
-              :class="{ 'error': errorMessage && !form.phone }"
-            />
-            <i class="fas fa-phone input-icon"></i>
+      <!-- Right Register Form Card -->
+      <main class="mg-auth-main">
+        <div class="mg-auth-card">
+          <div class="mg-mobile-brand">
+            <a href="/" class="mg-brand">
+              <img src="../assest/img/logo.png" alt="Macxgain" class="mg-logo" />
+              <span class="mg-brand-text">Macx<span>gain</span></span>
+            </a>
+            <a href="/" class="mg-back-link">← Home</a>
           </div>
-        </div>
 
-        <!-- Password field -->
-        <div class="form-group">
-          <label for="password" class="form-label">
-            <i class="fas fa-lock"></i>
-            Password
-          </label>
-          <div class="input-container">
-            <input
-              id="password"
-              :type="showPassword ? 'text' : 'password'"
-              v-model="form.password"
-              required
-              placeholder="Create password"
-              class="form-input"
-              :class="{ 'error': errorMessage && !form.password }"
-            />
-            <i class="fas fa-lock input-icon"></i>
-            <button
-              type="button"
-              @click="showPassword = !showPassword"
-              class="password-toggle"
-              :class="{ 'active': showPassword }"
-            >
-              <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+          <div class="mg-card-head">
+            <h2>Create your account</h2>
+            <p>Fill in your details to get started with Macxgain</p>
+          </div>
+
+          <form @submit.prevent="handleRegister" class="mg-form">
+            <!-- Full Name -->
+            <div class="mg-field">
+              <label for="name" class="mg-label">Full Name</label>
+              <div class="mg-input-wrap">
+                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input
+                  id="name"
+                  type="text"
+                  v-model="form.name"
+                  required
+                  autocomplete="name"
+                  placeholder="Enter your full name"
+                  class="mg-input"
+                  :class="{ 'is-error': errorMessage && !form.name }"
+                />
+              </div>
+            </div>
+
+            <!-- Email -->
+            <div class="mg-field">
+              <label for="email" class="mg-label">Email Address</label>
+              <div class="mg-input-wrap">
+                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <input
+                  id="email"
+                  type="email"
+                  v-model="form.email"
+                  required
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  class="mg-input"
+                  :class="{ 'is-error': errorMessage && !form.email }"
+                />
+              </div>
+            </div>
+
+            <!-- Phone -->
+            <div class="mg-field">
+              <label for="phone" class="mg-label">Phone Number</label>
+              <div class="mg-input-wrap">
+                <svg class="mg-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <input
+                  id="phone"
+                  type="tel"
+                  v-model="form.phone"
+                  required
+                  autocomplete="tel"
+                  placeholder="Enter your mobile number"
+                  class="mg-input"
+                  :class="{ 'is-error': errorMessage && !form.phone }"
+                />
+              </div>
+            </div>
+
+            <!-- Password Row -->
+            <div class="mg-field-row">
+              <div class="mg-field">
+                <label for="password" class="mg-label">Password</label>
+                <div class="mg-input-wrap">
+                  <svg class="mg-input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input
+                    id="password"
+                    :type="showPassword ? 'text' : 'password'"
+                    v-model="form.password"
+                    required
+                    autocomplete="new-password"
+                    placeholder="Min 6 chars"
+                    class="mg-input mg-input-has-right"
+                    :class="{ 'is-error': errorMessage && !form.password }"
+                  />
+                  <button
+                    type="button"
+                    @click="showPassword = !showPassword"
+                    class="mg-eye-btn"
+                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  >
+                    <svg v-if="!showPassword" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mg-field">
+                <label for="confirmPassword" class="mg-label">Confirm Password</label>
+                <div class="mg-input-wrap">
+                  <svg class="mg-input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input
+                    id="confirmPassword"
+                    :type="showConfirmPassword ? 'text' : 'password'"
+                    v-model="form.confirmPassword"
+                    required
+                    autocomplete="new-password"
+                    placeholder="Re-enter"
+                    class="mg-input mg-input-has-right"
+                    :class="{ 'is-error': errorMessage && !form.confirmPassword }"
+                  />
+                  <button
+                    type="button"
+                    @click="showConfirmPassword = !showConfirmPassword"
+                    class="mg-eye-btn"
+                    :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                  >
+                    <svg v-if="!showConfirmPassword" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Terms -->
+            <div class="mg-options">
+              <label class="mg-check">
+                <input type="checkbox" v-model="form.acceptTerms" required />
+                <span class="mg-check-box"></span>
+                <span class="mg-check-text">I agree to the <router-link to="/terms-and-conditions" class="mg-accent-link">Terms &amp; Conditions</router-link></span>
+              </label>
+            </div>
+
+            <!-- Error Banner -->
+            <div v-if="errorMessage" class="mg-error-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+              <span>{{ errorMessage }}</span>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="mg-submit-btn" :disabled="isLoading">
+              <span v-if="!isLoading" class="mg-btn-content">
+                Create Free Account
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </span>
+              <span v-else class="mg-btn-content">
+                <span class="mg-spinner"></span>
+                Creating Account...
+              </span>
             </button>
+          </form>
+
+          <div class="mg-card-footer">
+            <span>Already have an account?</span>
+            <router-link to="/login" class="mg-accent-link">Sign in →</router-link>
           </div>
         </div>
-
-        <!-- Confirm Password field -->
-        <div class="form-group">
-          <label for="confirmPassword" class="form-label">
-            <i class="fas fa-lock"></i>
-            Confirm Password
-          </label>
-          <div class="input-container">
-            <input
-              id="confirmPassword"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              v-model="form.confirmPassword"
-              required
-              placeholder="Confirm password"
-              class="form-input"
-              :class="{ 'error': errorMessage && !form.confirmPassword }"
-            />
-            <i class="fas fa-lock input-icon"></i>
-            <button
-              type="button"
-              @click="showConfirmPassword = !showConfirmPassword"
-              class="password-toggle"
-              :class="{ 'active': showConfirmPassword }"
-            >
-              <i :class="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Terms and conditions -->
-        <div class="form-options">
-          <label class="checkbox-container">
-            <input
-              type="checkbox"
-              v-model="form.acceptTerms"
-              class="checkbox-input"
-              required
-            />
-            <span class="checkmark"></span>
-            I agree to the <router-link to="#" class="terms-link">Terms & Conditions</router-link>
-          </label>
-        </div>
-
-        <!-- Error message -->
-        <div v-if="errorMessage" class="error-message">
-          <i class="fas fa-exclamation-circle"></i>
-          {{ errorMessage }}
-        </div>
-
-        <!-- Submit button -->
-        <button
-          type="submit"
-          class="register-button"
-          :disabled="isLoading"
-        >
-          <span v-if="!isLoading">
-            <i class="fas fa-user-plus"></i>
-            Create Account
-          </span>
-          <span v-else class="loading-spinner">
-            <i class="fas fa-spinner fa-spin"></i>
-            Creating Account...
-          </span>
-        </button>
-      </form>
-
-      <!-- Footer -->
-      <div class="register-footer">
-        <p>Already have an account? <router-link to="/login" class="login-link">Sign In</router-link></p>
-      </div>
-    </div>
-
-    <!-- Trading Background Elements -->
-    <div class="trading-background">
-      <!-- Animated Stock Charts -->
-      <div class="stock-chart chart-1">
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-      </div>
-      
-      <div class="stock-chart chart-2">
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-      </div>
-      
-      <div class="stock-chart chart-3">
-        <div class="candlestick up"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-        <div class="candlestick down"></div>
-        <div class="candlestick up"></div>
-      </div>
-
-      <!-- Trading Indicators -->
-      <div class="trading-indicators">
-        <div class="indicator">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-        <div class="indicator">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-        <div class="indicator">
-          <div class="line"></div>
-          <div class="dot"></div>
-        </div>
-      </div>
-      
-      <div class="price-tickers">
-        <div class="ticker">
-          <span class="symbol">AAPL</span>
-          <span class="price up">$185.42</span>
-          <span class="change up">+2.3%</span>
-        </div>
-        <div class="ticker">
-          <span class="symbol">TSLA</span>
-          <span class="price down">$248.50</span>
-          <span class="change down">-1.2%</span>
-        </div>
-        <div class="ticker">
-          <span class="symbol">NVDA</span>
-          <span class="price up">$485.09</span>
-          <span class="change up">+3.8%</span>
-        </div>
-      </div>
-      
-      <div class="floating-numbers">
-        <div class="number">+15.2%</div>
-        <div class="number">$2.4M</div>
-        <div class="number">+8.7%</div>
-        <div class="number">$1.8M</div>
-      </div>
+      </main>
     </div>
   </div>
 </template>
@@ -293,46 +258,41 @@ const validateForm = () => {
     errorMessage.value = 'Passwords do not match.'
     return false
   }
-  
-  // if (!form.value.acceptTerms) {
-  //   errorMessage.value = 'Please accept the Terms & Conditions.'
-  //   return false
-  // }
-  
+
   if (form.value.password.length < 6) {
     errorMessage.value = 'Password must be at least 6 characters long.'
     return false
   }
-  
+
   return true
 }
 
 // Register function
 const handleRegister = async () => {
   errorMessage.value = ''
-  
+
   if (!validateForm()) {
     return
   }
-  
+
   isLoading.value = true
-  
+
   try {
-    const response = await axios.post('/register', form.value)
-    
+    await axios.post('/register', form.value)
+
     toast.success('Account created successfully! Welcome to Macxgain.', {
       autoClose: 2000,
       position: "top-right"
     })
-    
+
     // Redirect to login page
     setTimeout(() => {
       router.push('/login')
     }, 1500)
-    
+
   } catch (error) {
     console.log('Registration error:', error.response?.data)
-    
+
     // Handle specific error types
     if (error.response?.data?.error_type === 'email_exists') {
       errorMessage.value = 'Email already registered. Please use a different email.'
@@ -366,572 +326,525 @@ const handleRegister = async () => {
 </script>
 
 <style scoped>
-/* Main container - matches login page */
-.register-container {
+.mg-auth-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --danger: #f43f5e;
+
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  padding: 20px;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Background with pattern - matches login page */
-.register-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  z-index: 1;
-}
-
-.background-pattern {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.02) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(0, 255, 136, 0.02) 0%, transparent 50%),
-    radial-gradient(circle at 40% 80%, rgba(0, 255, 136, 0.02) 0%, transparent 50%);
-}
-
-/* Main register card - matches login page */
-.register-card {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  max-width: 450px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 2.5rem;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-}
-
-/* Header - matches login page */
-.register-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.logo-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 1.5rem;
-}
-
-.logo {
-  width: 50px;
-  height: auto;
-}
-
-.brand-name {
-  font-size: 1.8rem;
-  font-weight: bold;
-  color: #00d4aa;
-  margin: 0;
-}
-
-.tagline {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.9rem;
-  margin: 0.25rem 0 0 0;
-}
-
-.welcome-text {
-  font-size: 1.8rem;
-  font-weight: bold;
-  color: white;
-  margin: 0.5rem 0;
-}
-
-.subtitle {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 1rem;
-  margin: 0;
-}
-
-/* Form styling - matches login page */
-.register-form {
-  width: 100%;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.form-group {
-  margin-bottom: 1.5rem;
-}
-
-.form-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: white;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  font-size: 14px;
-}
-
-.input-container {
-  position: relative;
-}
-
-.form-input {
-  width: 100%;
-  padding: 16px 16px 16px 48px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: white;
-  font-size: 16px;
-  transition: all 0.3s ease;
+.mg-auth-page *,
+.mg-auth-page *::before,
+.mg-auth-page *::after {
   box-sizing: border-box;
 }
 
-.form-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+/* Ambient Background */
+.mg-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.form-input:focus {
-  outline: none;
-  border-color: #00d4aa;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.form-input.error {
-  border-color: #e53e3e;
-  background: rgba(229, 62, 62, 0.1);
-}
-
-.input-icon {
+.mg-grid {
   position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 16px;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 35%, transparent 100%);
 }
 
-.password-toggle {
+.mg-glow {
   position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.6);
-  cursor: pointer;
-  font-size: 16px;
-  transition: color 0.3s ease;
-  padding: 4px;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.2;
 }
 
-.password-toggle:hover {
-  color: #00d4aa;
+.mg-glow-1 {
+  width: 540px;
+  height: 540px;
+  background: radial-gradient(circle, #00e599 0%, transparent 70%);
+  top: -180px;
+  left: -120px;
 }
 
-.password-toggle.active {
-  color: #00d4aa;
+.mg-glow-2 {
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+  bottom: -160px;
+  right: -120px;
+  opacity: 0.16;
 }
 
-/* Form options - matches login page */
-.form-options {
+/* Split Shell */
+.mg-auth-shell {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Left Brand Aside */
+.mg-auth-aside {
+  padding: 36px 56px;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid var(--border-subtle);
+  background: rgba(12, 16, 24, 0.45);
+}
+
+.mg-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  width: fit-content;
+  transition: color 0.2s ease;
+}
+
+.mg-back-link:hover {
+  color: var(--text-primary);
+}
+
+.mg-aside-body {
+  max-width: 460px;
+  margin: 32px 0;
+}
+
+.mg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+}
+
+.mg-logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.mg-brand-text {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.mg-brand-text span {
+  color: var(--accent);
+}
+
+.mg-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 229, 153, 0.08);
+  border: 1px solid rgba(0, 229, 153, 0.24);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 18px;
+  width: fit-content;
+}
+
+.mg-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.mg-aside-title {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+  color: #ffffff;
+}
+
+.mg-gradient-text {
+  display: block;
+  background: linear-gradient(95deg, #00e599 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mg-aside-sub {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  margin: 0 0 28px;
+}
+
+.mg-aside-features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mg-af-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mg-af-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(0, 229, 153, 0.1);
+  border: 1px solid rgba(0, 229, 153, 0.2);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mg-af-item strong {
+  display: block;
+  font-size: 14px;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.mg-af-item span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mg-aside-foot {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Right Main Card */
+.mg-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+.mg-auth-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 34px 36px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.mg-mobile-brand {
+  display: none;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  gap: 1rem;
+  margin-bottom: 22px;
 }
 
-.checkbox-container {
+.mg-mobile-brand .mg-brand {
+  margin-bottom: 0;
+}
+
+.mg-card-head {
+  margin-bottom: 24px;
+}
+
+.mg-card-head h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+  color: #ffffff;
+}
+
+.mg-card-head p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Form */
+.mg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.mg-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.mg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.mg-input-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  user-select: none;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
 }
 
-.checkbox-input {
+.mg-input-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mg-input {
+  width: 100%;
+  padding: 12px 14px 12px 40px;
+  background: #080b12;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  color: #ffffff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-input-has-right {
+  padding-right: 40px;
+}
+
+.mg-input::placeholder {
+  color: var(--text-muted);
+}
+
+.mg-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14);
+}
+
+.mg-input.is-error {
+  border-color: var(--danger);
+}
+
+.mg-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.2s ease;
+}
+
+.mg-eye-btn:hover {
+  color: var(--accent);
+}
+
+/* Checkbox */
+.mg-options {
+  margin-top: 2px;
+}
+
+.mg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #94a3b8 !important;
+  user-select: none;
+  position: relative;
+}
+
+.mg-check-text {
+  color: #94a3b8 !important;
+}
+
+.mg-check input {
   position: absolute;
   opacity: 0;
-  cursor: pointer;
-  height: 0;
   width: 0;
+  height: 0;
 }
 
-.checkmark {
-  height: 18px;
-  width: 18px;
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-  margin-right: 12px;
+.mg-check-box {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: #080b12;
+  border: 1px solid var(--border-strong);
+  display: inline-block;
   position: relative;
-  transition: all 0.3s ease;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
-.checkbox-container:hover .checkmark {
-  border-color: #00d4aa;
+.mg-check input:checked + .mg-check-box {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
-.checkbox-input:checked ~ .checkmark {
-  background-color: #00d4aa;
-  border-color: #00d4aa;
-}
-
-.checkmark:after {
+.mg-check input:checked + .mg-check-box::after {
   content: "";
   position: absolute;
-  display: none;
   left: 5px;
   top: 2px;
   width: 4px;
   height: 8px;
-  border: solid white;
+  border: solid #03150e;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
-.checkbox-input:checked ~ .checkmark:after {
-  display: block;
-}
-
-.terms-link {
-  color: #00d4aa;
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.3s ease;
-}
-
-.terms-link:hover {
-  color: #00b894;
-  text-decoration: underline;
-}
-
-/* Error message - matches login page */
-.error-message {
-  background: #fed7d7;
-  border: 1px solid #feb2b2;
-  color: #c53030;
-  padding: 12px 16px;
-  border-radius: 8px;
-  margin-bottom: 20px;
+/* Error */
+.mg-error-box {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: #fda4af;
+  font-size: 13.5px;
 }
 
-.error-message i {
-  margin-right: 8px;
-}
-
-/* Register button - matches login page */
-.register-button {
+/* Submit Button */
+.mg-submit-btn {
   width: 100%;
-  padding: 16px;
-  background: linear-gradient(135deg, #00d4aa, #00b894);
-  color: white;
+  padding: 13.5px 20px;
+  border-radius: 11px;
   border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
+  background: var(--accent);
+  color: #03150e;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 1.5rem;
+  box-shadow: 0 0 24px rgba(0, 229, 153, 0.22);
+  transition: all 0.2s ease;
+  margin-top: 4px;
 }
 
-.register-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-  transition: left 0.5s;
+.mg-submit-btn:hover:not(:disabled) {
+  background: #1ff0a8;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px rgba(0, 229, 153, 0.34);
 }
 
-.register-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 212, 170, 0.4);
-}
-
-.register-button:hover:not(:disabled)::before {
-  left: 100%;
-}
-
-.register-button:disabled {
-  opacity: 0.7;
+.mg-submit-btn:disabled {
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
-.loading-spinner {
-  display: flex;
+.mg-btn-content {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
-/* Footer - matches login page */
-.register-footer {
+.mg-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(3, 21, 14, 0.3);
+  border-top-color: #03150e;
+  border-radius: 50%;
+  animation: mgSpin 0.7s linear infinite;
+}
+
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Card Footer */
+.mg-card-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
   text-align: center;
-  color: #718096;
-  font-size: 14px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
 }
 
-.login-link {
-  color: #00d4aa;
-  text-decoration: none;
+.mg-accent-link {
+  color: var(--accent);
   font-weight: 600;
+  text-decoration: none;
 }
 
-.login-link:hover {
+.mg-accent-link:hover {
   text-decoration: underline;
 }
 
-/* Trading Background Elements - matches login page */
-.trading-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.stock-chart {
-  position: absolute;
-  display: flex;
-  gap: 2px;
-  opacity: 0.1;
-}
-
-.chart-1 {
-  top: 20%;
-  left: 10%;
-  animation: slideRight 25s linear infinite;
-}
-
-.chart-2 {
-  top: 60%;
-  right: 15%;
-  animation: slideLeft 30s linear infinite;
-}
-
-.chart-3 {
-  bottom: 20%;
-  left: 20%;
-  animation: slideRight 35s linear infinite;
-}
-
-.candlestick {
-  width: 4px;
-  border-radius: 1px;
-  animation: pulse 3s ease-in-out infinite;
-}
-
-.candlestick.up {
-  height: 20px;
-  background: #00d4aa;
-}
-
-.candlestick.down {
-  height: 15px;
-  background: #e53e3e;
-}
-
-.trading-indicators {
-  position: absolute;
-  top: 30%;
-  right: 20%;
-  opacity: 0.1;
-}
-
-.indicator {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.indicator .line {
-  width: 40px;
-  height: 2px;
-  background: #00d4aa;
-  margin-right: 8px;
-}
-
-.indicator .dot {
-  width: 6px;
-  height: 6px;
-  background: #00d4aa;
-  border-radius: 50%;
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.price-tickers {
-  position: absolute;
-  top: 15%;
-  right: 5%;
-  opacity: 0.15;
-}
-
-.ticker {
-  background: rgba(0, 212, 170, 0.1);
-  padding: 6px 10px;
-  border-radius: 4px;
-  margin-bottom: 6px;
-  display: flex;
-  gap: 6px;
-  font-size: 11px;
-  animation: slideLeft 20s linear infinite;
-}
-
-.ticker .symbol {
-  font-weight: bold;
-  color: #00d4aa;
-}
-
-.ticker .price.up {
-  color: #00d4aa;
-}
-
-.ticker .price.down {
-  color: #e53e3e;
-}
-
-.ticker .change.up {
-  color: #00d4aa;
-}
-
-.ticker .change.down {
-  color: #e53e3e;
-}
-
-.floating-numbers {
-  position: absolute;
-  top: 50%;
-  left: 5%;
-  opacity: 0.1;
-}
-
-.number {
-  font-size: 12px;
-  color: #00d4aa;
-  margin-bottom: 8px;
-  animation: floatUp 6s ease-in-out infinite;
-}
-
-/* Animations */
-@keyframes slideRight {
-  0% { transform: translateX(-100px); opacity: 0; }
-  10% { opacity: 0.1; }
-  90% { opacity: 0.1; }
-  100% { transform: translateX(calc(100vw + 100px)); opacity: 0; }
-}
-
-@keyframes slideLeft {
-  0% { transform: translateX(100px); opacity: 0; }
-  10% { opacity: 0.1; }
-  90% { opacity: 0.1; }
-  100% { transform: translateX(calc(-100vw - 100px)); opacity: 0; }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-@keyframes floatUp {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px); }
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .register-container {
-    padding: 15px;
-  }
-  
-  .register-card {
-    padding: 2rem;
-    max-width: 400px;
-  }
-  
-  .welcome-text {
-    font-size: 1.5rem;
-  }
-  
-  .form-row {
+/* Responsive */
+@media (max-width: 960px) {
+  .mg-auth-shell {
     grid-template-columns: 1fr;
-    gap: 0;
   }
-  
-  .brand-name {
-    font-size: 1.5rem;
+
+  .mg-auth-aside {
+    display: none;
+  }
+
+  .mg-mobile-brand {
+    display: flex;
+  }
+
+  .mg-auth-card {
+    padding: 28px 22px;
   }
 }
 
-@media (max-width: 480px) {
-  .register-card {
-    padding: 1.5rem;
-    border-radius: 15px;
-  }
-  
-  .welcome-text {
-    font-size: 1.3rem;
-  }
-  
-  .subtitle {
-    font-size: 0.9rem;
-  }
-  
-  .form-input {
-    padding: 14px 14px 14px 44px;
-    font-size: 15px;
-  }
-  
-  .input-icon {
-    left: 14px;
-    font-size: 14px;
-  }
-  
-  .password-toggle {
-    right: 14px;
-    font-size: 14px;
-  }
-  
-  .register-button {
-    padding: 14px;
-    font-size: 15px;
-  }
-  
-  .form-options {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+@media (max-width: 540px) {
+  .mg-field-row {
+    grid-template-columns: 1fr;
   }
 }
 </style>

@@ -2,6 +2,7 @@
 # Free Market Data Fetcher for Laravel (Replaces TrueData)
 
 import json
+from market_data_sink import publish_market_data
 import time
 import sys
 import requests
@@ -253,12 +254,10 @@ if __name__ == "__main__":
     data = fetch_live_data()
     if data:
         print(json.dumps(data, indent=2))
-        # Write data to JSON file
+        # Push data to Laravel (MySQL history + Redis latest)
         try:
-            with open('market_data.json', 'w') as f:
-                json.dump(data, f, indent=2)
-            print(f"Market data written to market_data.json", file=sys.stderr)
+            publish_market_data(data)
         except Exception as e:
-            print(f"Error writing data to JSON file: {e}", file=sys.stderr)
+            print(f"Error publishing data: {e}", file=sys.stderr)
     else:
         print("No data available", file=sys.stderr)

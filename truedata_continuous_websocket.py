@@ -2,6 +2,7 @@
 # TrueData Continuous WebSocket Real-Time Data Fetcher for Laravel
 
 import json
+from market_data_sink import publish_market_data
 import time
 import sys
 import signal
@@ -219,13 +220,11 @@ class TrueDataWebSocket:
             print(f"Error processing trade data: {e}", file=sys.stderr)
 
     def save_data(self):
-        """Save market data to JSON file"""
+        """Push market data to Laravel (MySQL history + Redis latest)"""
         try:
-            with open('market_data.json', 'w') as f:
-                json.dump(self.market_data, f, indent=2)
-            print(f"Data saved to market_data.json - {len(self.market_data)} symbols", file=sys.stderr)
+            publish_market_data(self.market_data)
         except Exception as e:
-            print(f"Error saving data: {e}", file=sys.stderr)
+            print(f"Error publishing data: {e}", file=sys.stderr)
 
     def run(self):
         """Main run loop"""

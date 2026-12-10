@@ -93,7 +93,10 @@
             {{ loading ? 'Loading...' : 'Refresh' }}
           </button>
           <button class="btn-export" @click="exportUsers">
-            <i class="fa-solid fa-download"></i> Export
+            <i class="fa-solid fa-file-excel"></i> Export Excel
+          </button>
+          <button class="btn-export btn-export-pdf" @click="exportUsersPDF">
+            <i class="fa-solid fa-file-pdf"></i> Export PDF
           </button>
         </div>
       </div>
@@ -181,11 +184,19 @@
               <button class="btn-action btn-edit" @click="editUser(user)" title="Edit User">
                 <i class="fa-solid fa-edit"></i>
               </button>
-              <button 
-                v-if="user.status === 'suspended'"
-                class="btn-action btn-activate" 
+              <button
+                v-if="user.status === 'active'"
+                class="btn-action btn-deactivate"
+                @click="toggleUserStatus(user, 'inactive')"
+                title="Set Inactive"
+              >
+                <i class="fa-solid fa-pause"></i>
+              </button>
+              <button
+                v-else
+                class="btn-action btn-activate"
                 @click="toggleUserStatus(user, 'active')"
-                title="Activate User"
+                title="Set Active"
               >
                 <i class="fa-solid fa-play"></i>
               </button>
@@ -1496,17 +1507,78 @@ const resetFilters = () => {
 }
 
 const exportUsers = () => {
-  const csvContent = generateCSV()
-  const blob = new Blob([csvContent], { type: 'text/csv' })
+  const csvContent = '\uFEFF' + generateCSV()
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'users_export.csv'
+  a.download = `macxgain_users_${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
   window.URL.revokeObjectURL(url)
 }
 
+const exportUsersPDF = () => {
+  const rows = filteredUsers.value.map(user => `
+    <tr>
+      <td>#${user.id}</td>
+      <td>${user.name || '—'}</td>
+      <td>${user.email || '—'}</td>
+      <td>${user.phone || 'N/A'}</td>
+      <td style="text-transform:uppercase">${user.role || 'user'}</td>
+      <td style="text-transform:uppercase">${user.status || 'active'}</td>
+      <td>${formatDate(user.created_at)}</td>
+    </tr>
+  `).join('')
+
+  const generatedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+  const win = window.open('', '_blank', 'width=1024,height=720')
+  if (!win) {
+    alert('Please allow popups to export PDF.')
+    return
+  }
+
+  win.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <title>MacXgain Users Report</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 28px; color: #0f172a; }
+          h1 { margin: 0 0 4px; font-size: 22px; }
+          .meta { color: #64748b; font-size: 12px; margin-bottom: 18px; }
+          table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+          th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+          th { background: #0f172a; color: #ffffff; font-weight: 600; }
+          tr:nth-child(even) { background: #f8fafc; }
+        </style>
+      </head>
+      <body>
+        <h1>MacXgain — Users Report</h1>
+        <div class="meta">Total Users: ${filteredUsers.value.length} &nbsp;|&nbsp; Generated (IST): ${generatedAt}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Joined Date</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </body>
+    </html>
+  `)
+  win.document.close()
+  win.focus()
+  setTimeout(() => win.print(), 250)
+}
+
 const generateCSV = () => {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const headers = ['ID', 'Name', 'Email', 'Phone', 'Role', 'Status', 'Joined Date']
   const rows = filteredUsers.value.map(user => [
     user.id,
@@ -1518,7 +1590,7 @@ const generateCSV = () => {
     formatDate(user.created_at)
   ])
   
-  return [headers, ...rows].map(row => row.join(',')).join('\n')
+  return [headers, ...rows].map(row => row.map(esc).join(',')).join('\n')
 }
 
 const getRoleClass = (role) => {
@@ -4149,4 +4221,503 @@ const handleClickOutside = (event, modalRef) => {
   }
 }
 
+/* ===== Obsidian Institutional Modal Polish (View / Edit / Add User) ===== */
+.modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2000 !important;
+  background: rgba(2, 4, 8, 0.86) !important;
+  backdrop-filter: blur(10px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+}
+
+.modal-overlay .modal-content {
+  background: #0c1018 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8) !important;
+  width: 100% !important;
+  max-width: 680px !important;
+  max-height: 88vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  color: #f8fafc !important;
+}
+
+.modal-overlay .modal-header {
+  padding: 18px 24px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #0c1018 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+}
+
+.modal-overlay .modal-header h3 {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  margin: 0 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.modal-overlay .close-btn,
+.modal-overlay .modal-close {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #94a3b8 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  font-size: 18px !important;
+}
+
+.modal-overlay .close-btn:hover,
+.modal-overlay .modal-close:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.modal-overlay .modal-body {
+  padding: 22px 24px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  max-height: none !important;
+}
+
+.modal-overlay .form-row,
+.modal-overlay .form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 16px !important;
+  margin-bottom: 16px !important;
+}
+
+.modal-overlay .form-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin-bottom: 0 !important;
+}
+
+.modal-overlay .form-group label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #cbd5e1 !important;
+  margin: 0 !important;
+}
+
+.modal-overlay .form-group input,
+.modal-overlay .form-group select,
+.modal-overlay .form-group textarea {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 42px !important;
+  line-height: 1.4 !important;
+  padding: 10px 13px !important;
+  background: #080b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+.modal-overlay .form-group select option {
+  background: #0c1018 !important;
+  color: #ffffff !important;
+}
+
+.modal-overlay .form-group input:focus,
+.modal-overlay .form-group select:focus,
+.modal-overlay .form-group textarea:focus {
+  border-color: #00e599 !important;
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14) !important;
+}
+
+.modal-overlay .modal-footer,
+.modal-overlay .form-actions {
+  padding: 16px 24px !important;
+  margin: 18px -24px -22px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #080b12 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex-shrink: 0 !important;
+}
+
+.modal-overlay .btn-cancel,
+.modal-overlay .btn-secondary {
+  padding: 10px 18px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #e2e8f0 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.modal-overlay .btn-submit,
+.modal-overlay .btn-save,
+.modal-overlay .btn-primary {
+  padding: 10px 20px !important;
+  border-radius: 10px !important;
+  background: #00e599 !important;
+  color: #03150e !important;
+  border: none !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+/* View Modal Sections */
+.modal-overlay .bank-details-section,
+.modal-overlay .kyc-details-section,
+.modal-overlay .user-detail-section,
+.modal-overlay .detail-card {
+  background: #080b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+  margin-bottom: 14px !important;
+}
+
+@media (max-width: 640px) {
+  .modal-overlay .form-row,
+  .modal-overlay .form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ===== Obsidian Institutional Page Polish (/admin/user-management) ===== */
+.user-management-screen {
+  background: #06080d !important;
+  color: #f8fafc !important;
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+  padding: 28px 32px 72px !important;
+  min-height: 100vh !important;
+}
+
+.user-management-screen .page-header,
+.user-management-screen .header-section {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 0 22px !important;
+  margin-bottom: 0 !important;
+}
+
+.user-management-screen .page-title {
+  font-size: clamp(24px, 3vw, 32px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: none !important;
+}
+
+.user-management-screen .page-subtitle {
+  color: #94a3b8 !important;
+  font-size: 14.5px !important;
+}
+
+/* KPI Stat Cards */
+.user-management-screen .stats-grid,
+.user-management-screen .stats-cards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 16px !important;
+  margin-bottom: 22px !important;
+}
+
+.user-management-screen .stat-card {
+  background: #0c1018 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 14px !important;
+  padding: 20px 22px !important;
+  box-shadow: none !important;
+}
+
+.user-management-screen .stat-number,
+.user-management-screen .stat-value {
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* Search & Filter Bar */
+.user-management-screen .search-filter-section,
+.user-management-screen .controls-section,
+.user-management-screen .filters-bar {
+  background: #0c1018 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  margin-bottom: 22px !important;
+}
+
+.user-management-screen .search-input,
+.user-management-screen .filter-select {
+  background: #080b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  color: #ffffff !important;
+  min-height: 40px !important;
+}
+
+.user-management-screen .search-input:focus,
+.user-management-screen .filter-select:focus {
+  border-color: #00e599 !important;
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14) !important;
+}
+
+/* Users Table Container */
+.user-management-screen .users-table-section,
+.user-management-screen .table-container {
+  background: #0c1018 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.user-management-screen .section-header,
+.user-management-screen .table-header-bar {
+  padding: 18px 22px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+
+.user-management-screen .table-header {
+  background: #080b12 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #64748b !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+.user-management-screen .table-row {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  transition: background 0.18s ease !important;
+}
+
+.user-management-screen .table-row:hover {
+  background: rgba(255, 255, 255, 0.025) !important;
+  transform: none !important;
+}
+
+/* Keep action buttons on one clean horizontal line */
+.user-management-screen .actions-cell,
+.user-management-screen .action-buttons {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.user-management-screen .action-btn,
+.user-management-screen .btn-action {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.user-management-screen .btn-deactivate {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  color: #fbbf24 !important;
+}
+
+.user-management-screen .btn-deactivate:hover {
+  background: #fbbf24 !important;
+  color: #1c1002 !important;
+}
+
+.user-management-screen .btn-activate {
+  background: rgba(0, 229, 153, 0.14) !important;
+  border: 1px solid rgba(0, 229, 153, 0.35) !important;
+  color: #00e599 !important;
+}
+
+.user-management-screen .btn-activate:hover {
+  background: #00e599 !important;
+  color: #03150e !important;
+}
+
+.user-management-screen .btn-add,
+.user-management-screen .add-user-btn {
+  background: #00e599 !important;
+  color: #03150e !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  padding: 10px 18px !important;
+}
+
+.user-management-screen .btn-export,
+.user-management-screen .export-btn {
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  color: #38bdf8 !important;
+  border-radius: 9px !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.user-management-screen .btn-export:hover,
+.user-management-screen .export-btn:hover {
+  background: #38bdf8 !important;
+  color: #031524 !important;
+}
+
+.user-management-screen .btn-export-pdf {
+  background: rgba(244, 63, 94, 0.12) !important;
+  border-color: rgba(244, 63, 94, 0.32) !important;
+  color: #fb7185 !important;
+}
+
+.user-management-screen .btn-export-pdf:hover {
+  background: #f43f5e !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .user-management-screen {
+    padding: 18px 16px 88px !important;
+  }
+}
+
+/* ===== Users List header: single clean row, buttons inline ===== */
+.user-management-screen .users-container {
+  background: #0c1018 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+.user-management-screen .users-container .table-header {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 12px !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 18px 22px !important;
+  margin: 0 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: inherit !important;
+  color: #f8fafc !important;
+}
+
+.user-management-screen .users-container .table-header h3 {
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 !important;
+}
+
+.user-management-screen .table-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.user-management-screen .table-actions button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+}
+
+.user-management-screen .table-actions .btn-refresh {
+  background: rgba(0, 229, 153, 0.12) !important;
+  border: 1px solid rgba(0, 229, 153, 0.3) !important;
+  color: #00e599 !important;
+}
+
+.user-management-screen .table-actions .btn-refresh:hover:not(:disabled) {
+  background: #00e599 !important;
+  color: #03150e !important;
+}
+
+.user-management-screen .table-actions .btn-export {
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  color: #38bdf8 !important;
+}
+
+.user-management-screen .table-actions .btn-export:hover {
+  background: #38bdf8 !important;
+  color: #031524 !important;
+}
+
+.user-management-screen .table-actions .btn-export-pdf {
+  background: rgba(244, 63, 94, 0.12) !important;
+  border: 1px solid rgba(244, 63, 94, 0.32) !important;
+  color: #fb7185 !important;
+}
+
+.user-management-screen .table-actions .btn-export-pdf:hover {
+  background: #f43f5e !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 640px) {
+  .user-management-screen .users-container .table-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .user-management-screen .table-actions {
+    justify-content: flex-start !important;
+  }
+}
+
 </style>
+

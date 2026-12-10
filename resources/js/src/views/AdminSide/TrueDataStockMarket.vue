@@ -1,362 +1,283 @@
 <template>
-  <div class="stock-market-screen">
+  <div class="mg-sm-page">
     <!-- Header -->
-    <div class="page-header">
-      <div class="header-content">
-        <div class="header-left">
-          <button class="back-btn" @click="navigateTo('/admin/dashboard')">
-            <i class="fas fa-arrow-left"></i>
-          </button>
-          <div class="header-info">
-            <h1 class="page-title">📈 Stock Market</h1>
-            <p class="page-subtitle">
-              {{ dataSourceMessage || (marketStatus === 'OPEN' ? '🔥 Live market data powered by TrueData Python Script' : '📊 Last available data (Market Closed)') }}
-            </p>
-          </div>
+    <div class="mg-sm-head">
+      <div class="mg-sm-head-left">
+        <button type="button" class="mg-back-btn" @click="navigateTo('/admin/dashboard')" title="Back to Dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div>
+          <div class="mg-eyebrow">ADMIN • LIVE MARKET FEED</div>
+          <h1 class="mg-title">Stock Market</h1>
+          <p class="mg-subtitle">
+            {{ dataSourceMessage || (marketStatus === 'OPEN' ? 'Live market feed powered by TrueData' : 'Last available market snapshot (Market Closed)') }}
+          </p>
         </div>
-        <div class="header-right">
-          <div class="market-status" :class="marketStatusClass">
-            <div class="status-indicator"></div>
-            <span>{{ marketStatusText }}</span>
-          </div>
-          
-          <button 
-            @click="triggerDataFetch" 
-            :disabled="loading"
-            class="fetch-btn"
-            :title="isMarketLive ? 'Fetch fresh live data from Python script' : 'Market closed - Historical data cached'"
-          >
-            <i class="fas fa-download" :class="{ 'fa-spin': loading }"></i>
-            {{ loading ? 'Fetching...' : (isMarketLive ? 'Fetch Live Data' : 'Historical Data') }}
-          </button>
-          
-          <button 
-            @click="refreshData" 
-            :disabled="loading"
-            class="refresh-btn"
-            title="Refresh current data"
-          >
-            <i class="fas fa-sync-alt" :class="{ 'fa-spin': isRefreshing }"></i>
-            {{ isRefreshing ? 'Refreshing...' : 'Refresh' }}
-          </button>
-          
-          <div v-if="isRefreshing" class="refresh-indicator">
-            <i class="fas fa-circle-notch fa-spin"></i>
-            <span>Auto-refreshing data...</span>
-          </div>
-          
-          <div class="market-info">
-            <div class="market-status">
-              <span class="status-dot" :class="getMarketStatusClass()"></span>
-              <span class="status-text">{{ getMarketStatusText() }}</span>
-            </div>
-            <div class="trading-hours">{{ marketInfo.trading_hours }}</div>
-            <div class="trading-days">{{ marketInfo.trading_days }}</div>
-            <div class="next-session" v-if="marketInfo.next_session && marketStatus === 'CLOSED'">
-              <i class="fas fa-clock"></i> {{ marketInfo.next_session }}
-            </div>
-          </div>
-          <div class="last-updated">
-            <span v-if="marketStatus === 'OPEN'">Last updated: {{ lastUpdated }}</span>
-            <span v-else>Last trading data: {{ lastUpdated }}</span>
-          </div>
+      </div>
+
+      <div class="mg-sm-head-right">
+        <div class="mg-status-chip" :class="marketStatus === 'OPEN' ? 'is-live' : 'is-closed'">
+          <span class="mg-pulse-dot"></span>
+          <span>{{ marketStatusText }}</span>
         </div>
+
+        <button
+          type="button"
+          @click="triggerDataFetch"
+          :disabled="loading"
+          class="mg-btn-primary"
+          :title="isMarketLive ? 'Fetch fresh live data' : 'Market closed - Historical data cached'"
+        >
+          <span>{{ loading ? 'Fetching...' : (isMarketLive ? 'Fetch Live Data' : 'Historical Data') }}</span>
+        </button>
+
+        <button
+          type="button"
+          @click="refreshData"
+          :disabled="loading"
+          class="mg-btn-ghost"
+          title="Refresh current data"
+        >
+          <svg :class="{ 'is-spinning': isRefreshing }" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>{{ isRefreshing ? 'Refreshing...' : 'Refresh' }}</span>
+        </button>
       </div>
     </div>
 
-    <!-- Connection Status -->
-    <div class="connection-status" :class="connectionStatusClass">
-      <div class="status-indicator"></div>
-      <span>{{ connectionStatusText }}</span>
-      <button v-if="!isConnected" class="reconnect-btn" @click="reconnect" :disabled="reconnecting">
-        <i class="fas fa-sync-alt" :class="{ 'fa-spin': reconnecting }"></i>
-        Reconnect
-      </button>
+    <!-- Session & Connection Strip -->
+    <div class="mg-meta-strip">
+      <div class="mg-meta-item">
+        <span class="mg-conn-dot" :class="isConnected ? 'is-online' : 'is-offline'"></span>
+        <span>{{ connectionStatusText }}</span>
+        <button v-if="!isConnected" type="button" class="mg-mini-btn" @click="reconnect" :disabled="reconnecting">
+          {{ reconnecting ? 'Reconnecting...' : 'Reconnect' }}
+        </button>
+      </div>
+      <div class="mg-meta-sep"></div>
+      <div class="mg-meta-item" v-if="marketInfo.trading_hours">
+        <span class="mg-meta-lbl">Hours:</span>
+        <strong class="mg-mono">{{ marketInfo.trading_hours }}</strong>
+      </div>
+      <div class="mg-meta-item" v-if="marketInfo.trading_days">
+        <span class="mg-meta-lbl">Days:</span>
+        <strong>{{ marketInfo.trading_days }}</strong>
+      </div>
+      <div class="mg-meta-item" v-if="marketInfo.next_session && marketStatus === 'CLOSED'">
+        <span class="mg-meta-lbl">Next:</span>
+        <strong class="mg-amber">{{ marketInfo.next_session }}</strong>
+      </div>
+      <div class="mg-meta-item mg-ml-auto">
+        <span class="mg-meta-lbl">{{ marketStatus === 'OPEN' ? 'Updated:' : 'Last data:' }}</span>
+        <strong class="mg-mono">{{ lastUpdated || '—' }}</strong>
+      </div>
     </div>
 
     <!-- Market Indices -->
-    <div class="indices-section">
-      <h2 class="section-title">Market Indices</h2>
-      <div class="indices-grid">
-        <div 
-          v-for="index in marketIndices" 
+    <div v-if="marketIndices.length > 0" class="mg-section">
+      <div class="mg-section-title">Market Indices</div>
+      <div class="mg-indices-grid">
+        <div
+          v-for="index in marketIndices"
           :key="index.symbol"
-          class="index-card"
-          :class="{ 'positive': index.change > 0, 'negative': index.change < 0 }"
+          class="mg-index-card"
+          :class="{ 'is-up': index.change > 0, 'is-down': index.change < 0 }"
         >
-          <div class="index-name">{{ index.symbol }}</div>
-          <div class="index-price">₹{{ formatNumber(index.last) }}</div>
-          <div class="index-change">
-            <span class="change-value">{{ index.change > 0 ? '+' : '' }}{{ formatNumber(index.change) }}</span>
-            <span class="change-percent">({{ index.change_percent > 0 ? '+' : '' }}{{ index.change_percent?.toFixed(2) }}%)</span>
+          <div class="mg-idx-name">{{ index.symbol }}</div>
+          <div class="mg-idx-price mg-mono">₹{{ formatNumber(index.last) }}</div>
+          <div class="mg-idx-change mg-mono" :class="{ 'is-up': index.change > 0, 'is-down': index.change < 0 }">
+            <span>{{ index.change > 0 ? '+' : '' }}{{ formatNumber(index.change) }}</span>
+            <span>({{ index.change_percent > 0 ? '+' : '' }}{{ index.change_percent?.toFixed(2) }}%)</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="main-content">
-      <!-- Live Stocks Section -->
-      <div class="stocks-section">
-        <div class="section-header">
-          <div class="section-title">
-            <i class="fas fa-chart-line"></i>
-            <h3>Live Stock Prices</h3>
-            <span class="stock-count">({{ filteredStocks.length }} stocks)</span>
+    <!-- Live Stocks Panel -->
+    <div class="mg-panel">
+      <div class="mg-panel-head">
+        <div class="mg-panel-title-wrap">
+          <h2>Live Stock Prices</h2>
+          <span class="mg-count-pill">{{ filteredStocks.length }} stocks</span>
+        </div>
+
+        <div class="mg-toolbar">
+          <div class="mg-search-wrap">
+            <svg class="mg-search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Search or add symbol (e.g. RELIANCE)..."
+              class="mg-search-input"
+              @keyup.enter="searchAndAddStock"
+            />
+            <button
+              type="button"
+              class="mg-add-sym-btn"
+              @click="searchAndAddStock"
+              :disabled="loading || !searchQuery.trim()"
+              title="Search and add stock"
+            >
+              +
+            </button>
           </div>
-          <button class="refresh-btn" @click="refreshStockData" :disabled="loading">
-            <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
+
+          <select v-model="sortBy" class="mg-select">
+            <option value="symbol">Sort: Symbol</option>
+            <option value="last">Sort: Price</option>
+            <option value="change_percent">Sort: Change %</option>
+            <option value="volume">Sort: Volume</option>
+          </select>
+
+          <button type="button" class="mg-btn-ghost is-sm" @click="refreshStockData" :disabled="loading">
             Refresh
           </button>
         </div>
+      </div>
 
-        <!-- Filters Section -->
-        <div class="filters-section">
-          <div class="filter-group">
-            <label class="filter-label">Search:</label>
-            <div class="search-input-wrapper">
-              <i class="fas fa-search search-icon"></i>
-              <input 
-                v-model="searchQuery" 
-                type="text" 
-                placeholder="Search stocks..."
-                class="filter-input"
-                @keyup.enter="searchAndAddStock"
-              >
-              <button 
-                class="search-btn" 
-                @click="searchAndAddStock"
-                :disabled="loading || !searchQuery.trim()"
-                title="Search and add stock"
-              >
-                <i class="fas fa-plus"></i>
-              </button>
+      <!-- Stocks Grid -->
+      <div v-if="filteredStocks.length > 0" class="mg-stocks-grid">
+        <div
+          v-for="stock in filteredStocks"
+          :key="stock.symbol"
+          class="mg-stock-card"
+          :class="{
+            'is-up': stock.change > 0,
+            'is-down': stock.change < 0,
+            'is-clickable': hasOptions(stock.symbol)
+          }"
+          @click="hasOptions(stock.symbol) ? showOptionsModal(stock.symbol, stock) : showNoOptionsMessage(stock.symbol)"
+        >
+          <div class="mg-sc-top">
+            <div>
+              <div class="mg-sc-symbol">{{ stock.symbol }}</div>
+              <div class="mg-sc-vol mg-mono">Vol: {{ formatNumber(stock.volume) }}</div>
+            </div>
+            <div class="mg-sc-price-col">
+              <div class="mg-sc-price mg-mono">₹{{ formatNumber(stock.last) }}</div>
+              <div class="mg-sc-chg mg-mono" :class="{ 'is-up': stock.change > 0, 'is-down': stock.change < 0 }">
+                {{ stock.change > 0 ? '+' : '' }}{{ formatNumber(stock.change) }}
+                ({{ stock.change_percent > 0 ? '+' : '' }}{{ stock.change_percent?.toFixed(2) }}%)
+              </div>
             </div>
           </div>
-          
-          <div class="filter-group">
-            <label class="filter-label">Sort by:</label>
-            <select v-model="sortBy" class="filter-select">
-              <option value="symbol">Symbol</option>
-              <option value="last">Price</option>
-              <option value="change_percent">Change %</option>
-              <option value="volume">Volume</option>
-            </select>
-          </div>
-        </div>
 
-        <!-- Stocks Grid -->
-        <div class="stocks-grid" v-if="filteredStocks.length > 0">
-          <div 
-            v-for="stock in filteredStocks" 
-            :key="stock.symbol"
-            class="stock-card"
-            :class="{ 'positive': stock.change > 0, 'negative': stock.change < 0, 'no-options': !hasOptions(stock.symbol) }"
-            @click="hasOptions(stock.symbol) ? showOptionsModal(stock.symbol, stock) : showNoOptionsMessage(stock.symbol)"
-            :style="{ cursor: hasOptions(stock.symbol) ? 'pointer' : 'not-allowed' }"
-          >
-            <div class="stock-header">
-              <div class="stock-symbol">{{ stock.symbol }}</div>
-              <div class="stock-price">₹{{ formatNumber(stock.last) }}</div>
-            </div>
-            <div class="stock-details">
-              <div class="stock-change">
-                <span class="change-value">{{ stock.change > 0 ? '+' : '' }}{{ formatNumber(stock.change) }}</span>
-                <span class="change-percent">({{ stock.change_percent > 0 ? '+' : '' }}{{ stock.change_percent?.toFixed(2) }}%)</span>
-              </div>
-              <div class="stock-volume">Vol: {{ formatNumber(stock.volume) }}</div>
-            </div>
-            <div class="stock-ohlc">
-              <div class="ohlc-item">
-                <span class="ohlc-label">O:</span>
-                <span class="ohlc-value">₹{{ formatNumber(stock.open) }}</span>
-              </div>
-              <div class="ohlc-item">
-                <span class="ohlc-label">H:</span>
-                <span class="ohlc-value">₹{{ formatNumber(stock.high) }}</span>
-              </div>
-              <div class="ohlc-item">
-                <span class="ohlc-label">L:</span>
-                <span class="ohlc-value">₹{{ formatNumber(stock.low) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Empty State -->
-        <div v-if="filteredStocks.length === 0" class="empty-state">
-          <div class="empty-state-icon">
-            <i class="fas fa-chart-line"></i>
-          </div>
-          <div class="empty-state-title">No Market Data Available</div>
-          <div class="empty-state-message">
-            Market is currently closed. Real-time data will be available during trading hours:<br>
-            <strong>9:00 AM - 3:30 PM IST (Monday to Friday)</strong>
-          </div>
-          <div class="empty-state-actions">
-            <button @click="loadMarketData" class="retry-btn">
-              <i class="fas fa-sync-alt"></i>
-              Try Again
-            </button>
+          <div class="mg-sc-ohlc mg-mono">
+            <div><span>O</span><strong>₹{{ formatNumber(stock.open) }}</strong></div>
+            <div><span>H</span><strong>₹{{ formatNumber(stock.high) }}</strong></div>
+            <div><span>L</span><strong>₹{{ formatNumber(stock.low) }}</strong></div>
           </div>
         </div>
       </div>
+
+      <!-- Empty State -->
+      <div v-else class="mg-empty-state">
+        <div class="mg-empty-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </div>
+        <h3>No Market Data Available</h3>
+        <p>
+          Market is currently closed. Real-time data is available during trading hours:
+          <strong>9:00 AM – 3:30 PM IST (Mon–Fri)</strong>
+        </p>
+        <button type="button" @click="loadMarketData" class="mg-btn-primary">
+          Try Again
+        </button>
+      </div>
     </div>
   </div>
-  
+
   <!-- Toast Notifications -->
-  <div class="toast-container">
-    <div 
-      v-for="toast in toasts" 
+  <div class="mg-toast-stack">
+    <div
+      v-for="toast in toasts"
       :key="toast.id"
-      :class="['toast', toast.type]"
+      :class="['mg-toast', toast.type]"
       @click="removeToast(toast.id)"
     >
-      <div class="toast-icon">
-        <i :class="toast.icon"></i>
+      <div>
+        <div class="mg-toast-title">{{ toast.title }}</div>
+        <div class="mg-toast-msg">{{ toast.message }}</div>
       </div>
-      <div class="toast-content">
-        <div class="toast-title">{{ toast.title }}</div>
-        <div class="toast-message">{{ toast.message }}</div>
-      </div>
-      <button class="toast-close" @click.stop="removeToast(toast.id)">
-        <i class="fas fa-times"></i>
-      </button>
+      <button type="button" class="mg-toast-x" @click.stop="removeToast(toast.id)">&times;</button>
     </div>
   </div>
 
-  <!-- Options Modal -->
-  <div v-if="showOptions" class="options-modal-overlay" @click="closeOptionsModal">
-    <div class="options-modal" @click.stop>
-      <div class="options-header">
-        <div class="options-title">
-          <h3>{{ selectedStock?.symbol }} Options</h3>
-          <span v-if="dataSource" class="data-source-badge">{{ dataSource }}</span>
+  <!-- Options Chain Modal -->
+  <div v-if="showOptions" class="mg-modal-overlay" @click.self="closeOptionsModal">
+    <div class="mg-modal-card">
+      <div class="mg-modal-head">
+        <div>
+          <span class="mg-modal-eyebrow">OPTIONS CHAIN</span>
+          <div class="mg-modal-title-row">
+            <h3>{{ selectedStock?.symbol }} Options</h3>
+            <span v-if="dataSource" class="mg-source-pill">{{ dataSource }}</span>
+          </div>
         </div>
-        <div class="header-actions">
-          <div class="expiry-selector" v-if="availableExpiries.length > 1">
-            <label>Expiry:</label>
-            <select 
-              v-model="selectedExpiry" 
-              @change="loadOptionsWithNewExpiry"
-              class="expiry-dropdown"
-            >
-              <option v-for="expiry in availableExpiries" :key="expiry.value" :value="expiry.value">
-                {{ expiry.label }}
-              </option>
-            </select>
-          </div>
-          <div class="search-container">
-            <input 
-              v-model="optionsSearchQuery" 
-              type="text" 
-              placeholder="Search by strike price..."
-              class="options-search"
-              @input="filterOptions"
-            >
-            <i class="fas fa-search search-icon"></i>
-          </div>
-          <span class="esc-hint">Press ESC to close</span>
-          <button @click="closeOptionsModal" class="close-btn">
-            <i class="fas fa-times"></i>
-          </button>
+
+        <div class="mg-modal-controls">
+          <select
+            v-if="availableExpiries.length > 1"
+            v-model="selectedExpiry"
+            @change="loadOptionsWithNewExpiry"
+            class="mg-select is-sm"
+          >
+            <option v-for="expiry in availableExpiries" :key="expiry.value" :value="expiry.value">
+              {{ expiry.label }}
+            </option>
+          </select>
+
+          <input
+            v-model="optionsSearchQuery"
+            type="text"
+            placeholder="Search strike..."
+            class="mg-strike-search"
+            @input="filterOptions"
+          />
+
+          <span class="mg-esc-hint">ESC</span>
+          <button type="button" @click="closeOptionsModal" class="mg-modal-close">&times;</button>
         </div>
       </div>
-      
-      <div class="options-content">
-        <!-- Loading Indicator -->
-        <div v-if="loadingOptions" class="options-loading">
-          <div class="loading-spinner">
-            <i class="fas fa-circle-notch fa-spin"></i>
-          </div>
-          <p>Loading options data...</p>
+
+      <div class="mg-modal-body">
+        <div v-if="loadingOptions" class="mg-opt-loading">
+          <div class="mg-spinner"></div>
+          <p>Loading options chain...</p>
         </div>
-        
-        <!-- Angel One Style Options Table -->
-        <div v-else class="angel-options-container">
-          <div class="options-table">
-            <div class="options-header">
-              <div class="header-cell call-section">
-                <div class="section-label">CALL</div>
-                <div class="sub-headers">
-                  <div class="sub-header">LTP Chng%</div>
-                  <div class="sub-header">Call LTP</div>
+
+        <div v-else class="mg-chain-wrap">
+          <div class="mg-chain-head">
+            <div class="mg-ch-call">CALL (Chng% / LTP)</div>
+            <div class="mg-ch-strike">STRIKE</div>
+            <div class="mg-ch-put">PUT (LTP / Chng%)</div>
+          </div>
+
+          <div class="mg-chain-body">
+            <div v-for="strike in filteredStrikes" :key="strike" class="mg-chain-row">
+              <!-- Call -->
+              <div class="mg-ch-cell is-call">
+                <div class="mg-ch-nums mg-mono">
+                  <span class="mg-ch-chg" :class="getChangeClass(getCallChange(strike))">{{ getCallChange(strike) }}</span>
+                  <strong class="mg-ch-ltp">₹{{ getCallLTP(strike) }}</strong>
+                </div>
+                <div class="mg-ch-btns" v-if="getCallOption(strike)">
+                  <button type="button" class="mg-ord-btn is-buy" @click="openTradeModal(selectedStock, 'CALL', 'BUY', getCallOption(strike))" title="Buy Call">B</button>
+                  <button type="button" class="mg-ord-btn is-sell" @click="openTradeModal(selectedStock, 'CALL', 'SELL', getCallOption(strike))" title="Sell Call">S</button>
                 </div>
               </div>
-              <div class="header-cell strike-section">
-                <div class="section-label">Strike Price</div>
-              </div>
-              <div class="header-cell put-section">
-                <div class="section-label">PUT</div>
-                <div class="sub-headers">
-                  <div class="sub-header">Put LTP</div>
-                  <div class="sub-header">LTP Chng%</div>
+
+              <!-- Strike -->
+              <div class="mg-ch-cell is-strike mg-mono">{{ strike }}</div>
+
+              <!-- Put -->
+              <div class="mg-ch-cell is-put">
+                <div class="mg-ch-btns" v-if="getPutOption(strike)">
+                  <button type="button" class="mg-ord-btn is-buy" @click="openTradeModal(selectedStock, 'PUT', 'BUY', getPutOption(strike))" title="Buy Put">B</button>
+                  <button type="button" class="mg-ord-btn is-sell" @click="openTradeModal(selectedStock, 'PUT', 'SELL', getPutOption(strike))" title="Sell Put">S</button>
                 </div>
-              </div>
-            </div>
-            <div class="options-body">
-              <div 
-                v-for="strike in filteredStrikes" 
-                :key="strike"
-                class="option-row"
-              >
-                <!-- Call Section with Action Buttons -->
-                <div class="cell call-section">
-                  <div class="call-ltp-with-actions">
-                    <div class="call-change" :class="getChangeClass(getCallChange(strike))">
-                      {{ getCallChange(strike) }}
-                    </div>
-                    <div class="call-ltp">
-                      ₹{{ getCallLTP(strike) }}
-                    </div>
-                  </div>
-                  <div class="action-buttons" v-if="getCallOption(strike)">
-                    <button 
-                      class="action-btn buy-btn" 
-                      @click="openTradeModal(selectedStock, 'CALL', 'BUY', getCallOption(strike))"
-                      :title="'Buy Call'"
-                    >
-                      B
-                    </button>
-                    <button 
-                      class="action-btn sell-btn" 
-                      @click="openTradeModal(selectedStock, 'CALL', 'SELL', getCallOption(strike))"
-                      :title="'Sell Call'"
-                    >
-                      S
-                    </button>
-                  </div>
-                </div>
-                <!-- Strike Price -->
-                <div class="cell strike-section">
-                  <div class="strike-price">{{ strike }}</div>
-                </div>
-                <!-- Put Section with Action Buttons -->
-                <div class="cell put-section">
-                  <div class="put-ltp-with-actions">
-                    <div class="put-ltp">
-                      ₹{{ getPutLTP(strike) }}
-                    </div>
-                    <div class="put-change" :class="getChangeClass(getPutChange(strike))">
-                      {{ getPutChange(strike) }}
-                    </div>
-                  </div>
-                  <div class="action-buttons" v-if="getPutOption(strike)">
-                    <button 
-                      class="action-btn buy-btn" 
-                      @click="openTradeModal(selectedStock, 'PUT', 'BUY', getPutOption(strike))"
-                      :title="'Buy Put'"
-                    >
-                      B
-                    </button>
-                    <button 
-                      class="action-btn sell-btn" 
-                      @click="openTradeModal(selectedStock, 'PUT', 'SELL', getPutOption(strike))"
-                      :title="'Sell Put'"
-                    >
-                      S
-                    </button>
-                  </div>
+                <div class="mg-ch-nums mg-mono">
+                  <strong class="mg-ch-ltp">₹{{ getPutLTP(strike) }}</strong>
+                  <span class="mg-ch-chg" :class="getChangeClass(getPutChange(strike))">{{ getPutChange(strike) }}</span>
                 </div>
               </div>
             </div>
@@ -505,9 +426,8 @@ export default {
   mounted() {
     // Initialize with closed status
     this.marketStatus = 'CLOSED';
-    this.loadMarketData();
-    // Auto-refresh every 10 seconds when market is open
-    this.startAutoRefresh();
+    // Connect to live WebSocket feed (no HTTP polling!)
+    this.connectMarketWebSocket();
     // Fetch valid option symbols
     this.fetchValidOptionSymbols();
     
@@ -516,14 +436,126 @@ export default {
   },
   beforeUnmount() {
     this.stopAutoRefresh();
+    this.disconnectMarketWebSocket();
     // Remove ESC key listener
     document.removeEventListener('keydown', this.handleKeyPress);
   },
   methods: {
-    async loadMarketData() {
-      this.loading = true;
-      this.isRefreshing = true;
-      console.log('📊 Loading live market data at:', new Date().toLocaleTimeString());
+    connectMarketWebSocket() {
+      this.disconnectMarketWebSocket();
+      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsUrl = `${proto}://${window.location.hostname}:6001`;
+      this.loading = this.liveStocks.length === 0;
+
+      try {
+        const ws = new WebSocket(wsUrl);
+        this.marketWs = ws;
+
+        ws.onopen = () => {
+          this.connectionStatus.is_connected = true;
+          this.reconnecting = false;
+          this.loading = false;
+          this.isRefreshing = false;
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            if ((payload.type === 'market_snapshot' || payload.type === 'market_update') && payload.data) {
+              this.applyMarketPayload(payload);
+            }
+          } catch (err) {
+            console.error('[WS] Failed to parse message:', err);
+          }
+        };
+
+        ws.onclose = () => {
+          this.connectionStatus.is_connected = false;
+          // Auto-reconnect after 3 seconds
+          this.wsReconnectTimer = setTimeout(() => {
+            this.connectMarketWebSocket();
+          }, 3000);
+        };
+
+        ws.onerror = () => {
+          this.connectionStatus.is_connected = false;
+        };
+      } catch (err) {
+        console.error('[WS] Connection error:', err);
+        this.loadMarketData();
+      }
+    },
+
+    disconnectMarketWebSocket() {
+      if (this.wsReconnectTimer) {
+        clearTimeout(this.wsReconnectTimer);
+        this.wsReconnectTimer = null;
+      }
+      if (this.marketWs) {
+        this.marketWs.onclose = null;
+        this.marketWs.close();
+        this.marketWs = null;
+      }
+    },
+
+    applyMarketPayload(payload) {
+      const liveData = payload.data || {};
+      if (!Object.keys(liveData).length) return;
+
+      if (payload.market_status?.status) {
+        this.marketStatus = payload.market_status.status;
+      }
+      if (typeof payload.is_market_live === 'boolean') {
+        this.isMarketLive = payload.is_market_live;
+      }
+      if (payload.data_type) {
+        this.dataType = payload.data_type;
+      }
+      if (payload.data_source) {
+        this.dataSourceMessage = payload.data_source;
+      }
+
+      this.marketInfo = {
+        trading_hours: '9:15 AM - 3:30 PM IST',
+        trading_days: 'Monday to Friday',
+        next_session: payload.market_status?.next_open || ''
+      };
+
+      this.liveStocks = this.formatStockData(liveData);
+      this.connectionStatus.cached_data_count = Object.keys(liveData).length;
+      this.connectionStatus.is_connected = true;
+
+      const majorIndices = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'FINNIFTY', 'NIFTY MIDCAP'];
+      this.marketIndices = majorIndices
+        .filter(symbol => liveData[symbol])
+        .map(symbol => {
+          const index = liveData[symbol];
+          return {
+            symbol: index.symbol,
+            last: index.ltp || 0,
+            change: index.change || 0,
+            change_percent: index.change_percent || 0,
+            volume: index.volume || 0,
+            high: index.high || 0,
+            low: index.low || 0,
+            open: index.open || 0,
+            prev_close: index.prev_close || 0,
+            timestamp: index.timestamp || new Date().toISOString()
+          };
+        });
+
+      this.lastUpdated = payload.last_update
+        ? new Date(payload.last_update).toLocaleTimeString('en-IN')
+        : new Date().toLocaleTimeString('en-IN');
+      this.loading = false;
+      this.isRefreshing = false;
+    },
+    async loadMarketData(silent = false) {
+      // Silent = background auto-refresh: no spinner, no toast every 5 seconds
+      if (!silent) {
+        this.loading = true;
+        this.isRefreshing = true;
+      }
       
       try {
         const token = localStorage.getItem('access_token');
@@ -591,7 +623,9 @@ export default {
            console.log('Market indices processed:', this.marketIndices);
            
            this.lastUpdated = liveResponse.data.last_update || new Date().toLocaleTimeString();
-           this.showSuccess(`Live market data loaded! ${Object.keys(liveData).length} symbols updated`);
+           if (!silent) {
+             this.showSuccess(`Live market data loaded! ${Object.keys(liveData).length} symbols updated`);
+           }
            
          } else {
            // No live data available (market closed or API issue)
@@ -626,6 +660,7 @@ export default {
         this.showError('Failed to load market data. Please try again.');
       } finally {
         this.loading = false;
+        this.isRefreshing = false;
       }
     },
 
@@ -767,8 +802,7 @@ export default {
 
     startAutoRefresh() {
       this.autoRefreshInterval = setInterval(() => {
-        console.log('🔄 Auto-refresh triggered at:', new Date().toLocaleTimeString(), 'Market status:', this.marketStatus);
-        this.loadMarketData();
+        this.loadMarketData(true);
       }, 5000); // 5 seconds for real-time updates
     },
 
@@ -1399,6 +1433,750 @@ export default {
 };
 </script>
 
+<style scoped>
+/* ===== Obsidian Institutional Trading Terminal ===== */
+.mg-sm-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --bg-deep: #080b12;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --cyan: #38bdf8;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 26px 32px 72px;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mg-sm-page *,
+.mg-sm-page *::before,
+.mg-sm-page *::after {
+  box-sizing: border-box;
+}
+
+.mg-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-amber { color: var(--amber); }
+.mg-ml-auto { margin-left: auto; }
+
+/* Header */
+.mg-sm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.mg-sm-head-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mg-back-btn {
+  width: 38px;
+  height: 38px;
+  margin-top: 4px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mg-back-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mg-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.mg-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.mg-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mg-sm-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mg-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mg-status-chip.is-live {
+  background: rgba(0, 229, 153, 0.14);
+  border: 1px solid rgba(0, 229, 153, 0.35);
+  color: var(--accent);
+}
+
+.mg-status-chip.is-closed {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--amber);
+}
+
+.mg-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mg-btn-primary {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #03150e;
+  border: none;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mg-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mg-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-strong);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mg-btn-ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mg-btn-ghost.is-sm {
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+.is-spinning {
+  animation: mgSpin 0.8s linear infinite;
+}
+
+@keyframes mgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Meta Strip */
+.mg-meta-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 11px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+}
+
+.mg-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mg-meta-lbl {
+  color: var(--text-muted);
+}
+
+.mg-meta-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+}
+
+.mg-conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.mg-conn-dot.is-online { background: var(--accent); box-shadow: 0 0 8px rgba(0, 229, 153, 0.6); }
+.mg-conn-dot.is-offline { background: var(--rose); }
+
+.mg-mini-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Indices */
+.mg-section {
+  margin-bottom: 24px;
+}
+
+.mg-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.mg-indices-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.mg-index-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--text-muted);
+  border-radius: 12px;
+  padding: 15px 18px;
+}
+
+.mg-index-card.is-up { border-left-color: var(--accent); }
+.mg-index-card.is-down { border-left-color: var(--rose); }
+
+.mg-idx-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.mg-idx-price {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.mg-idx-change {
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.mg-idx-change.is-up,
+.mg-sc-chg.is-up { color: var(--accent); }
+.mg-idx-change.is-down,
+.mg-sc-chg.is-down { color: var(--rose); }
+
+/* Main Panel */
+.mg-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.mg-panel-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.mg-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-panel-title-wrap h2 {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-count-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 229, 153, 0.12);
+  color: var(--accent);
+}
+
+.mg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mg-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.mg-search-ic {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mg-search-input {
+  width: 260px;
+  padding: 8px 36px 8px 34px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+.mg-search-input:focus {
+  border-color: var(--accent);
+}
+
+.mg-add-sym-btn {
+  position: absolute;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #03150e;
+  border: none;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mg-add-sym-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mg-select {
+  padding: 8px 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  outline: none;
+}
+
+/* Stocks Grid */
+.mg-stocks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  padding: 20px;
+}
+
+.mg-stock-card {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.mg-stock-card.is-clickable {
+  cursor: pointer;
+}
+
+.mg-stock-card.is-clickable:hover {
+  border-color: rgba(0, 229, 153, 0.45);
+  transform: translateY(-2px);
+}
+
+.mg-sc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mg-sc-symbol {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.mg-sc-vol {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mg-sc-price-col {
+  text-align: right;
+}
+
+.mg-sc-price {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mg-sc-chg {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mg-sc-ohlc {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11.5px;
+}
+
+.mg-sc-ohlc span {
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.mg-sc-ohlc strong {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+/* Empty State */
+.mg-empty-state {
+  padding: 64px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-empty-state h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.mg-empty-state p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+  max-width: 440px;
+  line-height: 1.6;
+}
+
+/* Options Chain Modal */
+.mg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 4, 8, 0.85);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mg-modal-card {
+  width: 100%;
+  max-width: 920px;
+  max-height: 88vh;
+  background: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f8fafc;
+}
+
+.mg-modal-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mg-modal-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #00e599;
+  margin-bottom: 2px;
+}
+
+.mg-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-modal-title-row h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.mg-source-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+}
+
+.mg-modal-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-strike-search {
+  width: 150px;
+  padding: 7px 10px;
+  background: #080b12;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.mg-esc-hint {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #94a3b8;
+}
+
+.mg-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.mg-modal-body {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.mg-opt-loading {
+  padding: 60px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #94a3b8;
+}
+
+.mg-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #00e599;
+  border-radius: 50%;
+  animation: mgSpin 0.75s linear infinite;
+}
+
+.mg-chain-head {
+  display: grid;
+  grid-template-columns: 1fr 120px 1fr;
+  padding: 11px 18px;
+  background: #080b12;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mg-ch-strike { text-align: center; }
+.mg-ch-put { text-align: right; }
+
+.mg-chain-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 1fr;
+  align-items: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.mg-chain-row:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.mg-ch-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-ch-cell.is-call { justify-content: space-between; }
+.mg-ch-cell.is-strike { justify-content: center; font-weight: 800; color: #fbbf24; font-size: 13.5px; }
+.mg-ch-cell.is-put { justify-content: space-between; }
+
+.mg-ch-nums {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.mg-ch-ltp { color: #ffffff; }
+.mg-ch-chg { font-size: 12px; color: #94a3b8; }
+
+.mg-ch-btns {
+  display: flex;
+  gap: 5px;
+}
+
+.mg-ord-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mg-ord-btn.is-buy { background: #00e599; color: #03150e; }
+.mg-ord-btn.is-sell { background: #f43f5e; color: #ffffff; }
+
+/* Toasts */
+.mg-toast-stack {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 260px;
+  max-width: 380px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.mg-toast-title { font-size: 13px; font-weight: 700; }
+.mg-toast-msg { font-size: 12px; color: #94a3b8; }
+.mg-toast-x { background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; }
+
+@media (max-width: 768px) {
+  .mg-sm-page { padding: 18px 16px 88px; }
+  .mg-search-input { width: 100%; }
+  .mg-stocks-grid { grid-template-columns: 1fr; }
+}
+</style>
+<!-- Legacy styles below -->
 <style scoped>
 /* Modern Stock Market UI - Matching Withdrawal Request Style */
 .stock-market-screen {

@@ -53,4 +53,7 @@ return [
         'redirect' => env('O365_REDIRECT_URI'),
     ],
 
+    'market_ingest' => [
+        'token' => env('MARKET_INGEST_TOKEN'),
+    ],
 ];

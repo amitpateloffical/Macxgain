@@ -39,7 +39,7 @@ class FetchMarketDataJob implements ShouldQueue
             $isMarketLive = $marketStatusService->isMarketLive();
             $marketStatus = $isMarketLive ? 'OPEN' : 'CLOSED';
             
-            // Try to get data from market_data.json first (most recent)
+            // Try the latest feed snapshot (Redis/MySQL) first
             $webSocketData = $this->getDataFromWebSocketDaemon();
             
             if (!empty($webSocketData)) {
@@ -116,45 +116,21 @@ class FetchMarketDataJob implements ShouldQueue
     private function getDataFromWebSocketDaemon(): array
     {
         try {
-            // Check if market_data.json file exists and is recent (less than 30 seconds old)
-            $jsonFile = base_path('market_data.json');
-            
-            if (file_exists($jsonFile)) {
-                $fileTime = filemtime($jsonFile);
-                $currentTime = time();
-                
-                // Only use file if it's reasonably fresh (less than 300 seconds old)
-                if (($currentTime - $fileTime) < 300) {
-                    $jsonContent = file_get_contents($jsonFile);
-                    $webSocketData = json_decode($jsonContent, true);
-                    
-                    if (!empty($webSocketData) && is_array($webSocketData)) {
-                        // Convert WebSocket data format to our expected format
-                        $marketData = [];
-                        foreach ($webSocketData as $symbol => $data) {
-                            $marketData[$symbol] = [
-                                'symbol' => $data['symbol'] ?? $symbol,
-                                'ltp' => $data['ltp'] ?? 0,
-                                'high' => $data['high'] ?? 0,
-                                'low' => $data['low'] ?? 0,
-                                'open' => $data['open'] ?? 0,
-                                'prev_close' => $data['prev_close'] ?? 0,
-                                'change' => $data['change'] ?? 0,
-                                'change_percent' => $data['change_percent'] ?? 0,
-                                'volume' => $data['volume'] ?? 0,
-                                'timestamp' => $data['timestamp'] ?? now()->toISOString(),
-                                'data_source' => $data['data_source'] ?? ($data['source'] ?? 'TrueData WebSocket Live')
-                            ];
-                        }
-                        
-                        Log::info('FetchMarketDataJob: Retrieved ' . count($marketData) . ' symbols from WebSocket JSON file');
-                        return $marketData;
-                    }
-                } else {
-                    Log::info('FetchMarketDataJob: JSON file is too old (' . ($currentTime - $fileTime) . ' seconds)');
-                }
+            // Latest feed snapshot from Redis (falls back to MySQL). Only use it if fresh (<300s).
+            $latest = MarketData::getLatestSnapshot();
+            if (empty($latest)) {
+                return [];
             }
-            
+
+            $newest = collect($latest)->pluck('timestamp')->filter()
+                ->map(fn ($ts) => \Carbon\Carbon::parse($ts)->timestamp)->max();
+
+            if ($newest && (time() - $newest) < 300) {
+                Log::info('FetchMarketDataJob: Retrieved ' . count($latest) . ' symbols from latest snapshot (Redis/DB)');
+                return $latest;
+            }
+
+            Log::info('FetchMarketDataJob: latest snapshot is stale or empty');
             return [];
         } catch (\Exception $e) {
             Log::error('FetchMarketDataJob: Error getting WebSocket data - ' . $e->getMessage());
@@ -212,38 +188,6 @@ class FetchMarketDataJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             Log::error('ParsePythonOutput Error: ' . $e->getMessage());
-        }
-
-        // As a final fallback, if still empty, try reading market_data.json directly
-        if (empty($marketData)) {
-            try {
-                $jsonFile = base_path('market_data.json');
-                if (file_exists($jsonFile)) {
-                    $content = file_get_contents($jsonFile);
-                    $fileData = json_decode($content, true);
-                    if (is_array($fileData)) {
-                        foreach ($fileData as $symbol => $data) {
-                            if (is_array($data)) {
-                                $marketData[$symbol] = [
-                                    'symbol' => $data['symbol'] ?? $symbol,
-                                    'ltp' => $data['ltp'] ?? 0,
-                                    'high' => $data['high'] ?? 0,
-                                    'low' => $data['low'] ?? 0,
-                                    'open' => $data['open'] ?? 0,
-                                    'prev_close' => $data['prev_close'] ?? 0,
-                                    'change' => $data['change'] ?? 0,
-                                    'change_percent' => $data['change_percent'] ?? 0,
-                                    'volume' => $data['volume'] ?? 0,
-                                    'timestamp' => $data['timestamp'] ?? now()->toISOString(),
-                                    'data_source' => $data['data_source'] ?? ($data['source'] ?? 'TrueData Real WebSocket')
-                                ];
-                            }
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                Log::error('ParsePythonOutput Fallback Error: ' . $e->getMessage());
-            }
         }
 
         return $marketData;

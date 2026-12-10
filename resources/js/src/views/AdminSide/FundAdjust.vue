@@ -1,261 +1,344 @@
 <template>
-  <div class="fund-adjust-screen">
-    <!-- Floating Particles -->
-    <div class="floating-particles">
-      <div class="particle" v-for="i in 20" :key="i" :style="{ 
-        left: Math.random() * 100 + '%', 
-        animationDelay: Math.random() * 20 + 's',
-        animationDuration: (Math.random() * 10 + 10) + 's'
-      }"></div>
+  <div class="mg-fa-page">
+    <!-- Page Header -->
+    <div class="mg-fa-head">
+      <div>
+        <div class="mg-eyebrow">ADMIN • WALLET CONTROL</div>
+        <h1 class="mg-title">Fund Adjust</h1>
+        <p class="mg-subtitle">Set or correct trader wallet balances with a full audit trail</p>
+      </div>
+      <button class="mg-btn-primary" type="button" @click="openRecentAdjustmentsModal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Recent Adjustments</span>
+      </button>
     </div>
 
-    <!-- Header Section -->
-    <div class="page-header">
-      <div class="header-content">
-        <h1 class="page-title">⚖️ Fund Adjust</h1>
-        <p class="page-subtitle">Adjust user wallet balances and manage funds</p>
-      </div>
-      <div class="header-actions">
-        <button 
-          class="btn-recent-adjustments" 
-          @click="openRecentAdjustmentsModal"
-        >
-          📊 Recent Adjustments
-        </button>
-      </div>
-    </div>
-
-    <!-- User List Section -->
-    <div class="users-section">
-      <h3 class="section-title">Select User to Adjust Balance</h3>
-      <div v-if="loading" class="loading-state">
-        <i class="fa-solid fa-spinner fa-spin"></i>
-        Loading users...
-      </div>
-      <div v-else-if="error" class="error-state">
-        <i class="fa-solid fa-exclamation-triangle"></i>
-        {{ error }}
-      </div>
-      <div v-else class="users-grid">
-        <div 
-          v-for="user in users" 
-          :key="user.id"
-          class="user-card"
-          :class="{ 'selected': selectedUser && selectedUser.id === user.id }"
-          @click="selectUser(user)"
-        >
-          <div class="user-avatar">
-            <img 
-              v-if="user.profile_photo && user.profile_photo.trim() !== '' && getProfileImageUrl(user.profile_photo)"
-              :src="getProfileImageUrl(user.profile_photo)" 
-              :alt="user.name" 
-              @error="handleProfileImageError($event, user.name)"
-            />
-            <div 
-              v-else
-              class="avatar-fallback"
-            >
-              {{ user.name ? user.name.charAt(0).toUpperCase() : '👤' }}
-            </div>
-          </div>
-          <div class="user-info">
-            <div class="user-id">ID: {{ user.id }}</div>
-            <h4 class="user-name">{{ user.name }}</h4>
-            <p class="user-email">{{ user.email }}</p>
-            <div class="user-balance">₹{{ user.total_balance || '0.00' }}</div>
-          </div>
+    <!-- KPI Cards -->
+    <div class="mg-kpi-grid">
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Trader Accounts</span>
+          <span class="mg-kpi-icon is-cyan">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
         </div>
+        <div class="mg-kpi-val">{{ users.length }}</div>
+        <div class="mg-kpi-hint">Eligible for adjustment</div>
       </div>
+
+      <div class="mg-kpi-card is-accent">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Total Wallet Balance</span>
+          <span class="mg-kpi-icon is-emerald">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          </span>
+        </div>
+        <div class="mg-kpi-val is-emerald">₹{{ formatMoney(totalBalance) }}</div>
+        <div class="mg-kpi-hint">Across all trader wallets</div>
+      </div>
+
+      <div class="mg-kpi-card">
+        <div class="mg-kpi-top">
+          <span class="mg-kpi-label">Recent Adjustments</span>
+          <span class="mg-kpi-icon is-amber">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+        <div class="mg-kpi-val is-amber-txt">{{ recentAdjustments.length }}</div>
+        <div class="mg-kpi-hint">Logged admin changes</div>
+      </div>
+    </div>
+
+    <!-- Search Toolbar -->
+    <div class="mg-toolbar">
+      <div class="mg-search-wrap">
+        <svg class="mg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input
+          v-model="searchQuery"
+          type="text"
+          class="mg-search-input"
+          placeholder="Search by name, email, phone, or ID (e.g. #12)..."
+        />
+        <button v-if="searchQuery" type="button" class="mg-clear-btn" @click="searchQuery = ''" aria-label="Clear search">&times;</button>
+      </div>
+      <div class="mg-results-count">
+        Showing <strong>{{ filteredUsers.length }}</strong> of <strong>{{ users.length }}</strong> users
+      </div>
+    </div>
+
+    <!-- User Grid -->
+    <div v-if="loading" class="mg-state-box">
+      <div class="mg-spinner"></div>
+      <p>Loading trader accounts...</p>
+    </div>
+
+    <div v-else-if="error" class="mg-state-box is-error">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+      <p>{{ error }}</p>
+      <button type="button" class="mg-btn-ghost" @click="fetchUsers">Try again</button>
+    </div>
+
+    <div v-else-if="filteredUsers.length === 0" class="mg-state-box">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <p v-if="searchQuery">No users match "<strong>{{ searchQuery }}</strong>"</p>
+      <p v-else>No trader accounts found</p>
+    </div>
+
+    <div v-else class="mg-users-grid">
+      <button
+        v-for="user in filteredUsers"
+        :key="user.id"
+        type="button"
+        class="mg-user-card"
+        :class="{ 'is-selected': selectedUser && selectedUser.id === user.id }"
+        @click="selectUser(user)"
+      >
+        <div class="mg-user-top">
+          <div class="mg-avatar">
+            <img
+              v-if="hasPhoto(user)"
+              class="mg-avatar-img"
+              :src="getProfileImageUrl(user.profile_photo)"
+              :alt="user.name"
+              @error="hideImage"
+            />
+            <span class="mg-avatar-init">{{ initial(user.name) }}</span>
+          </div>
+          <span class="mg-id-chip">#{{ user.id }}</span>
+        </div>
+
+        <div class="mg-user-info">
+          <h4 class="mg-user-name">{{ user.name || 'Unnamed user' }}</h4>
+          <p class="mg-user-email">{{ user.email }}</p>
+        </div>
+
+        <div class="mg-user-foot">
+          <div>
+            <span class="mg-bal-label">Wallet Balance</span>
+            <span class="mg-bal-value">₹{{ formatMoney(user.total_balance) }}</span>
+          </div>
+          <span class="mg-adjust-cta">Adjust →</span>
+        </div>
+      </button>
     </div>
 
     <!-- Balance Update Modal -->
-    <div v-if="showBalanceModal" class="modal-overlay" @click="closeBalanceModal">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h3>Update Balance - {{ selectedUser?.name }}</h3>
-          <button class="close-btn" @click="closeBalanceModal">&times;</button>
-        </div>
-        
-        <div class="modal-body">
-          <div class="user-info-section">
-            <div class="user-avatar-large">
-              <img 
-                v-if="selectedUser?.profile_photo && selectedUser.profile_photo.trim() !== '' && getProfileImageUrl(selectedUser.profile_photo)"
-                :src="getProfileImageUrl(selectedUser.profile_photo)" 
-                :alt="selectedUser?.name" 
-                @error="handleProfileImageError($event, selectedUser?.name)"
-              />
-              <div 
-                v-else
-                class="avatar-fallback-large"
-              >
-                {{ selectedUser?.name ? selectedUser.name.charAt(0).toUpperCase() : '👤' }}
-              </div>
+    <div v-if="showBalanceModal" class="mg-modal-overlay" @click.self="closeBalanceModal">
+      <div class="mg-modal-card" role="dialog" aria-modal="true">
+        <div class="mg-modal-head">
+          <div class="mg-modal-title-wrap">
+            <span class="mg-modal-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/></svg>
+            </span>
+            <div>
+              <h3>Adjust Wallet Balance</h3>
+              <p>Sets the wallet to the exact amount you enter</p>
             </div>
-            <div class="user-details">
-              <h4 class="user-name">{{ selectedUser?.name }}</h4>
-              <p class="user-email">{{ selectedUser?.email }}</p>
-              <p class="user-id">ID: {{ selectedUser?.id }}</p>
+          </div>
+          <button type="button" class="mg-modal-close" @click="closeBalanceModal" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="mg-modal-body">
+          <!-- Target user -->
+          <div class="mg-target-user">
+            <div class="mg-avatar is-lg">
+              <img
+                v-if="selectedUser && hasPhoto(selectedUser)"
+                class="mg-avatar-img"
+                :src="getProfileImageUrl(selectedUser.profile_photo)"
+                :alt="selectedUser?.name"
+                @error="hideImage"
+              />
+              <span class="mg-avatar-init">{{ initial(selectedUser?.name) }}</span>
+            </div>
+            <div class="mg-target-meta">
+              <h4>{{ selectedUser?.name }}</h4>
+              <p>{{ selectedUser?.email }}</p>
+              <span class="mg-id-chip">ID #{{ selectedUser?.id }}</span>
             </div>
           </div>
 
-          <div class="balance-fields">
-            <div class="form-group">
-              <label class="form-label">Current Balance (Locked)</label>
-              <input 
-                type="text" 
-                :value="selectedUser?.total_balance || '0.00'"
-                class="form-input locked-field"
-                readonly
-                disabled
-              />
-              <small class="field-note">This field cannot be changed</small>
+          <div class="mg-field-grid">
+            <div class="mg-field">
+              <label class="mg-label">Current Balance</label>
+              <div class="mg-locked">₹{{ formatMoney(selectedUser?.total_balance) }}</div>
+              <small class="mg-note">Read-only</small>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Updated Balance (₹)</label>
-              <input 
-                type="number" 
-                v-model="updatedBalance" 
-                class="form-input"
-                placeholder="Enter new balance amount"
+            <div class="mg-field">
+              <label class="mg-label" for="newBalance">New Balance (₹)</label>
+              <input
+                id="newBalance"
+                ref="balanceInput"
+                v-model="updatedBalance"
+                type="number"
                 min="0"
                 step="0.01"
+                placeholder="Enter new balance"
+                class="mg-input"
                 @input="calculateAdjustment"
-                ref="balanceInput"
               />
-              <small class="field-note">Enter the new balance amount</small>
+              <small class="mg-note">Must differ from the current balance</small>
             </div>
           </div>
 
-          <div class="adjustment-preview" v-if="adjustmentAmount !== 0">
-            <div class="preview-item">
-              <span class="preview-label">Adjustment Amount:</span>
-              <span class="preview-value" :class="adjustmentAmount > 0 ? 'positive' : 'negative'">
-                {{ adjustmentAmount > 0 ? '+' : '' }}₹{{ Math.abs(adjustmentAmount).toFixed(2) }}
-              </span>
+          <div v-if="adjustmentAmount !== 0" class="mg-preview" :class="adjustmentAmount > 0 ? 'is-pos' : 'is-neg'">
+            <div class="mg-preview-row">
+              <span>Adjustment</span>
+              <strong>{{ adjustmentAmount > 0 ? '+' : '−' }}₹{{ formatMoney(Math.abs(adjustmentAmount)) }}</strong>
             </div>
-            <div class="preview-item">
-              <span class="preview-label">New Balance:</span>
-              <span class="preview-value">₹{{ updatedBalance || '0.00' }}</span>
+            <div class="mg-preview-row">
+              <span>New balance</span>
+              <strong>₹{{ formatMoney(updatedBalance) }}</strong>
             </div>
           </div>
         </div>
 
-        <div class="modal-actions">
-          <button class="btn-secondary" @click="closeBalanceModal">Cancel</button>
-          <button 
-            class="btn-primary" 
-            @click="submitAdjustment"
+        <div class="mg-modal-foot">
+          <button type="button" class="mg-btn-ghost" @click="closeBalanceModal">Cancel</button>
+          <button
+            type="button"
+            class="mg-btn-primary"
             :disabled="!isFormValid || submitting"
+            @click="submitAdjustment"
           >
-            <i class="fa-solid fa-check" :class="{ 'fa-spin': submitting }"></i>
-            {{ submitting ? 'Updating...' : 'Update Balance' }}
+            <span v-if="submitting" class="mg-spinner-sm"></span>
+            <span>{{ submitting ? 'Updating...' : 'Update Balance' }}</span>
           </button>
         </div>
       </div>
     </div>
-
 
     <!-- Recent Adjustments Modal -->
-    <div v-if="showRecentAdjustmentsModal" class="modal-overlay" @click="closeRecentAdjustmentsModal" @keydown.esc="closeRecentAdjustmentsModal">
-      <div class="modal-content recent-adjustments-modal" @click.stop>
-        <div class="modal-header">
-          <h3>📊 Recent Adjustments</h3>
-          <button class="close-btn" @click="closeRecentAdjustmentsModal">&times;</button>
+    <div v-if="showRecentAdjustmentsModal" class="mg-modal-overlay" @click.self="closeRecentAdjustmentsModal">
+      <div class="mg-modal-card is-wide" role="dialog" aria-modal="true">
+        <div class="mg-modal-head">
+          <div class="mg-modal-title-wrap">
+            <span class="mg-modal-badge is-amber">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <div>
+              <h3>Recent Adjustments</h3>
+              <p>Audit log of admin wallet changes</p>
+            </div>
+          </div>
+          <button type="button" class="mg-modal-close" @click="closeRecentAdjustmentsModal" aria-label="Close">&times;</button>
         </div>
-        
-        <div class="modal-body">
-          <div v-if="loadingRecentAdjustments" class="loading-state">
-            <i class="fa-solid fa-spinner fa-spin"></i>
+
+        <!-- Modal toolbar: search + type filter -->
+        <div class="mg-modal-toolbar">
+          <div class="mg-search-wrap is-compact">
+            <svg class="mg-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              v-model="adjSearch"
+              type="text"
+              class="mg-search-input"
+              placeholder="Search user, email, ID, or note..."
+            />
+          </div>
+          <div class="mg-pill-group">
+            <button
+              v-for="opt in adjTypeOptions"
+              :key="opt.value"
+              type="button"
+              class="mg-pill"
+              :class="{ 'is-active': adjTypeFilter === opt.value }"
+              @click="adjTypeFilter = opt.value"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="mg-modal-body is-scroll">
+          <div v-if="loadingRecentAdjustments" class="mg-state-box">
+            <div class="mg-spinner"></div>
             <p>Loading recent adjustments...</p>
           </div>
-          
-          <div v-else-if="recentAdjustments.length === 0" class="no-adjustments">
-            <i class="fa-solid fa-info-circle"></i>
+
+          <div v-else-if="recentAdjustments.length === 0" class="mg-state-box">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
             <p>No recent adjustments found</p>
           </div>
-          
-          <div v-else class="adjustments-list">
-            <div 
-              v-for="adjustment in recentAdjustments" 
-              :key="adjustment.id"
-              class="adjustment-item"
-            >
-              <div class="adjustment-header">
-                <div class="user-info">
-                  <div class="user-avatar-small">
-                    <img 
-                      v-if="adjustment.user?.profile_photo && adjustment.user.profile_photo.trim() !== ''"
-                      :src="getProfileImageUrl(adjustment.user.profile_photo)" 
-                      :alt="adjustment.user?.name"
-                      @error="handleProfileImageError($event, adjustment.user?.name)"
+
+          <div v-else-if="filteredAdjustments.length === 0" class="mg-state-box">
+            <p>No adjustments match your filters</p>
+          </div>
+
+          <div v-else class="mg-adj-list">
+            <div v-for="adj in filteredAdjustments" :key="adj.id" class="mg-adj-item">
+              <div class="mg-adj-top">
+                <div class="mg-adj-user">
+                  <div class="mg-avatar is-sm">
+                    <img
+                      v-if="adj.user && hasPhoto(adj.user)"
+                      class="mg-avatar-img"
+                      :src="getProfileImageUrl(adj.user.profile_photo)"
+                      :alt="adj.user?.name"
+                      @error="hideImage"
                     />
-                    <div v-else class="avatar-fallback-small">
-                      {{ adjustment.user?.name ? adjustment.user.name.charAt(0).toUpperCase() : '👤' }}
-                    </div>
+                    <span class="mg-avatar-init">{{ initial(adj.user?.name) }}</span>
                   </div>
-                  <div class="user-details">
-                    <h4 class="user-name">{{ adjustment.user?.name || 'Unknown User' }}</h4>
-                    <p class="user-id">ID: {{ adjustment.user?.id || 'N/A' }}</p>
+                  <div>
+                    <h4 class="mg-adj-name">{{ adj.user?.name || 'Unknown user' }}</h4>
+                    <span class="mg-id-chip">ID #{{ adj.user?.id ?? 'N/A' }}</span>
                   </div>
                 </div>
-                <div class="adjustment-type" :class="getAdjustmentTypeClass(adjustment.adjustment_type)">
-                  {{ adjustment.adjustment_type === 'add' ? '+' : adjustment.adjustment_type === 'subtract' ? '-' : 'Set' }}
-                </div>
+                <span class="mg-type-badge" :class="'is-' + adj.adjustment_type">
+                  {{ typeSymbol(adj.adjustment_type) }} {{ typeLabel(adj.adjustment_type) }}
+                </span>
               </div>
-              
-              <div class="adjustment-details">
-                <div class="amount-section">
-                  <span class="amount-label">Amount:</span>
-                  <span class="amount-value">₹{{ adjustment.amount }}</span>
+
+              <div class="mg-adj-grid">
+                <div>
+                  <span class="mg-adj-label">Amount</span>
+                  <span class="mg-adj-value">₹{{ formatMoney(adj.amount) }}</span>
                 </div>
-                <div class="balance-section">
-                  <span class="balance-label">New Balance:</span>
-                  <span class="balance-value">₹{{ adjustment.running_balance }}</span>
+                <div>
+                  <span class="mg-adj-label">New Balance</span>
+                  <span class="mg-adj-value is-emerald">₹{{ formatMoney(adj.running_balance) }}</span>
                 </div>
-                <div class="description-section">
-                  <span class="description-label">Description:</span>
-                  <span class="description-value">{{ adjustment.description || 'Balance adjustment by admin' }}</span>
+                <div class="is-wide">
+                  <span class="mg-adj-label">Note</span>
+                  <span class="mg-adj-note">{{ adj.description || 'Balance adjustment by admin' }}</span>
                 </div>
-                <div class="timestamp-section">
-                  <span class="timestamp-label">Date:</span>
-                  <span class="timestamp-value">{{ formatDate(adjustment.created_at) }}</span>
+                <div>
+                  <span class="mg-adj-label">Date</span>
+                  <span class="mg-adj-date">{{ formatHumanDate(adj.created_at) }}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        
-        <div class="modal-footer">
-          <button class="btn-secondary" @click="closeRecentAdjustmentsModal">
-            Close
-          </button>
+
+        <div class="mg-modal-foot">
+          <span class="mg-foot-count">
+            Showing {{ filteredAdjustments.length }} of {{ recentAdjustments.length }}
+          </span>
+          <button type="button" class="mg-btn-ghost" @click="closeRecentAdjustmentsModal">Close</button>
         </div>
       </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div v-if="showToast" class="toast-notification">
-      <div class="toast-content">
-        <i class="fa-solid fa-check-circle"></i>
+    <!-- Toast -->
+    <transition name="mg-toast">
+      <div v-if="showToast" class="mg-toast" :class="'is-' + toastType" role="status">
+        <svg v-if="toastType === 'success'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         <span>{{ toastMessage }}</span>
       </div>
-    </div>
+    </transition>
 
-    <!-- Mobile Navigation Component -->
+    <!-- Mobile Navigation (mobile only) -->
     <AdminMobileNav />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import AdminMobileNav from '../../components/AdminMobileNav.vue'
 
-const router = useRouter()
-
-// Reactive Data
+// ---------- State ----------
 const users = ref([])
 const selectedUser = ref(null)
 const updatedBalance = ref('')
@@ -263,57 +346,143 @@ const adjustmentAmount = ref(0)
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref(null)
-const recentAdjustments = ref([])
-const showBalanceModal = ref(false)
-const balanceInput = ref(null)
-const showRecentAdjustmentsModal = ref(false)
-const loadingRecentAdjustments = ref(false)
-const toastMessage = ref('')
-const showToast = ref(false)
 
-// Computed Properties
+const recentAdjustments = ref([])
+const loadingRecentAdjustments = ref(false)
+
+const showBalanceModal = ref(false)
+const showRecentAdjustmentsModal = ref(false)
+const balanceInput = ref(null)
+
+const searchQuery = ref('')
+const adjSearch = ref('')
+const adjTypeFilter = ref('all')
+const adjTypeOptions = [
+  { value: 'all', label: 'All' },
+  { value: 'add', label: 'Add' },
+  { value: 'subtract', label: 'Subtract' },
+  { value: 'set', label: 'Set' },
+]
+
+const toastMessage = ref('')
+const toastType = ref('success')
+const showToast = ref(false)
+let toastTimer = null
+
+// ---------- Helpers ----------
+const API_BASE = window.location.origin
+
+const authHeaders = () => {
+  const token = localStorage.getItem('access_token')
+  if (!token) throw new Error('No access token found. Please login again.')
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
+}
+
+const formatMoney = (value) => {
+  const n = parseFloat(value)
+  if (isNaN(n)) return '0.00'
+  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+const formatHumanDate = (value) => {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (isNaN(d.getTime())) return value
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  })
+}
+
+const initial = (name) => (name ? String(name).trim().charAt(0).toUpperCase() : '?')
+
+const hasPhoto = (u) => !!(u && u.profile_photo && String(u.profile_photo).trim() !== '')
+
+const getProfileImageUrl = (path) => {
+  if (!path) return ''
+  if (String(path).startsWith('http')) return path
+  return `${API_BASE}/${path}`
+}
+
+const hideImage = (event) => {
+  event.target.style.display = 'none'
+}
+
+const typeLabel = (t) => ({ add: 'Add', subtract: 'Subtract', set: 'Set' }[t] || t)
+const typeSymbol = (t) => ({ add: '+', subtract: '−', set: '=' }[t] || '')
+
+const showToastNotification = (message, type = 'success') => {
+  toastMessage.value = message
+  toastType.value = type
+  showToast.value = true
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    showToast.value = false
+  }, 3000)
+}
+
+// ---------- Computed ----------
 const isFormValid = computed(() => {
-  return updatedBalance.value && 
-         parseFloat(updatedBalance.value) >= 0 && 
-         parseFloat(updatedBalance.value) !== parseFloat(selectedUser.value?.total_balance || 0)
+  return (
+    updatedBalance.value !== '' &&
+    parseFloat(updatedBalance.value) >= 0 &&
+    parseFloat(updatedBalance.value) !== parseFloat(selectedUser.value?.total_balance || 0)
+  )
 })
 
-// Methods
+const totalBalance = computed(() =>
+  users.value.reduce((sum, u) => sum + (parseFloat(u.total_balance) || 0), 0)
+)
+
+const filteredUsers = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase().replace(/^#/, '')
+  if (!q) return users.value
+  return users.value.filter((u) =>
+    [u.name, u.email, u.phone, String(u.id)].some((f) =>
+      String(f ?? '').toLowerCase().includes(q)
+    )
+  )
+})
+
+const filteredAdjustments = computed(() => {
+  let list = recentAdjustments.value
+  if (adjTypeFilter.value !== 'all') {
+    list = list.filter((a) => a.adjustment_type === adjTypeFilter.value)
+  }
+  const q = adjSearch.value.trim().toLowerCase().replace(/^#/, '')
+  if (q) {
+    list = list.filter((a) =>
+      [a.user?.name, a.user?.email, String(a.user?.id ?? ''), a.description].some((f) =>
+        String(f ?? '').toLowerCase().includes(q)
+      )
+    )
+  }
+  return list
+})
+
+// ---------- API ----------
 const fetchUsers = async () => {
   loading.value = true
   error.value = null
   try {
-    const token = localStorage.getItem('access_token')
-    if (!token) {
-      throw new Error('No access token found. Please login again.')
-    }
-
-    const response = await fetch(`${window.location.origin}/api/users`, {
+    const response = await fetch(`${API_BASE}/api/users`, {
       method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
+      headers: authHeaders(),
     })
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch users')
-    }
+    if (!response.ok) throw new Error('Failed to fetch users')
 
     const result = await response.json()
-    
     if (result.success && result.data) {
-      // Filter out admin users, only show regular users
-      users.value = result.data
-        .filter(user => !user.is_admin)
-        .map(user => {
-          console.log(`User ${user.name} profile_image:`, user.profile_image)
-          return {
-            ...user,
-            // Don't set avatar here, let template handle it
-          }
-        })
+      // Only regular users (admins are excluded)
+      users.value = result.data.filter((u) => !u.is_admin)
     } else {
       throw new Error(result.message || 'Failed to fetch users')
     }
@@ -325,80 +494,73 @@ const fetchUsers = async () => {
   }
 }
 
+const fetchRecentAdjustments = async () => {
+  try {
+    const response = await fetch(`${API_BASE}/api/admin/fund-adjustments`, {
+      method: 'GET',
+      headers: authHeaders(),
+    })
+    if (response.ok) {
+      const result = await response.json()
+      if (result.success) recentAdjustments.value = result.data || []
+    }
+  } catch (err) {
+    console.error('Error fetching recent adjustments:', err)
+  }
+}
+
+const submitAdjustment = async () => {
+  if (!isFormValid.value || !selectedUser.value) return
+
+  submitting.value = true
+  try {
+    const response = await fetch(`${API_BASE}/api/admin/fund-adjust`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        user_id: selectedUser.value.id,
+        type: 'set',
+        amount: parseFloat(updatedBalance.value),
+        reason: 'Balance adjustment by admin',
+      }),
+    })
+    if (!response.ok) throw new Error('Failed to update balance')
+
+    const result = await response.json()
+    if (!result.success) throw new Error(result.message || 'Failed to update balance')
+
+    const newBalance = parseFloat(updatedBalance.value)
+    showToastNotification(`Balance updated. New balance: ₹${formatMoney(newBalance)}`, 'success')
+
+    // Sync local state
+    const idx = users.value.findIndex((u) => u.id === selectedUser.value.id)
+    if (idx !== -1) users.value[idx].total_balance = newBalance
+
+    closeBalanceModal()
+    fetchRecentAdjustments()
+  } catch (err) {
+    console.error('Error updating balance:', err)
+    showToastNotification(`Error updating balance: ${err.message}`, 'error')
+  } finally {
+    submitting.value = false
+  }
+}
+
+// ---------- UI actions ----------
 const selectUser = (user) => {
   selectedUser.value = user
   updatedBalance.value = user.total_balance || '0.00'
   adjustmentAmount.value = 0
   showBalanceModal.value = true
-  
-  // Focus on the balance input after modal opens
-  setTimeout(() => {
-    if (balanceInput.value) {
-      balanceInput.value.focus()
-    }
-  }, 100)
+  setTimeout(() => balanceInput.value?.focus(), 100)
 }
 
 const calculateAdjustment = () => {
-  if (selectedUser.value && updatedBalance.value) {
-    const currentBalance = parseFloat(selectedUser.value.total_balance || 0)
-    const newBalance = parseFloat(updatedBalance.value)
-    adjustmentAmount.value = newBalance - currentBalance
-  }
-}
-
-const submitAdjustment = async () => {
-  if (!isFormValid.value) return
-  
-  submitting.value = true
-  try {
-    const token = localStorage.getItem('access_token')
-    if (!token) {
-      throw new Error('No access token found. Please login again.')
-    }
-
-    const response = await fetch(`${window.location.origin}/api/admin/fund-adjust`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        user_id: selectedUser.value.id,
-        type: 'set', // Always set the balance to the new value
-        amount: parseFloat(updatedBalance.value),
-        reason: 'Balance adjustment by admin'
-      })
-    })
-
-    if (!response.ok) {
-      throw new Error('Failed to update balance')
-    }
-
-    const result = await response.json()
-    
-    if (result.success) {
-      // Show success toast
-      showToastNotification(`Balance updated successfully! New balance: ₹${updatedBalance.value}`, 'success')
-      
-      // Update the user's balance in the local state
-      selectedUser.value.total_balance = parseFloat(updatedBalance.value)
-      // Update the user in the users list
-      const userIndex = users.value.findIndex(u => u.id === selectedUser.value.id)
-      if (userIndex !== -1) {
-        users.value[userIndex].total_balance = parseFloat(updatedBalance.value)
-      }
-      closeBalanceModal()
-      fetchRecentAdjustments()
-    } else {
-      throw new Error(result.message || 'Failed to update balance')
-    }
-  } catch (error) {
-    console.error('Error updating balance:', error)
-    showToastNotification(`Error updating balance: ${error.message}`, 'error')
-  } finally {
-    submitting.value = false
+  if (selectedUser.value && updatedBalance.value !== '') {
+    const current = parseFloat(selectedUser.value.total_balance || 0)
+    adjustmentAmount.value = parseFloat(updatedBalance.value) - current
+  } else {
+    adjustmentAmount.value = 0
   }
 }
 
@@ -413,7 +575,6 @@ const openRecentAdjustmentsModal = async () => {
   showRecentAdjustmentsModal.value = true
   loadingRecentAdjustments.value = true
   try {
-    // Fetch fresh data when opening modal
     await fetchRecentAdjustments()
   } finally {
     loadingRecentAdjustments.value = false
@@ -424,1268 +585,928 @@ const closeRecentAdjustmentsModal = () => {
   showRecentAdjustmentsModal.value = false
 }
 
-const showToastNotification = (message, type = 'success') => {
-  toastMessage.value = message
-  showToast.value = true
-  
-  setTimeout(() => {
-    showToast.value = false
-  }, 3000)
+// Esc closes any open modal
+const onKeydown = (e) => {
+  if (e.key !== 'Escape') return
+  if (showBalanceModal.value) closeBalanceModal()
+  if (showRecentAdjustmentsModal.value) closeRecentAdjustmentsModal()
 }
 
-const clearForm = () => {
-  selectedUser.value = null
-  updatedBalance.value = ''
-  adjustmentAmount.value = 0
-  showBalanceModal.value = false
-}
-
-const fetchRecentAdjustments = async () => {
-  try {
-    const token = localStorage.getItem('access_token')
-    if (!token) return
-
-    const response = await fetch(`${window.location.origin}/api/admin/fund-adjustments`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
-    })
-
-    if (response.ok) {
-      const result = await response.json()
-      if (result.success) {
-        recentAdjustments.value = result.data || []
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching recent adjustments:', error)
-  }
-}
-
-const getProfileImageUrl = (profileImage) => {
-  console.log('getProfileImageUrl called with:', profileImage)
-  // Only return URL if we have a valid profile image
-  if (!profileImage || profileImage === '' || profileImage === null) {
-    console.log('No valid profile image, returning null')
-    return null
-  }
-  
-  if (profileImage.startsWith('http')) {
-    console.log('Profile image is already a full URL:', profileImage)
-    return profileImage
-  }
-  
-  // Only return local URL if profile image exists
-  const url = `${window.location.origin}/${profileImage}`
-  console.log('Constructed local URL:', url)
-  return url
-}
-
-const handleProfileImageError = (event, userName) => {
-  console.log('Image load error for user:', userName)
-  // Hide the image and show a fallback div instead
-  event.target.style.display = 'none'
-  const fallbackDiv = event.target.nextElementSibling
-  if (fallbackDiv) {
-    fallbackDiv.style.display = 'flex'
-  }
-  // Prevent any further image loading attempts
-  event.preventDefault()
-  return false
-}
-
-const getAdjustmentTypeClass = (type) => {
-  switch (type) {
-    case 'add': return 'type-add'
-    case 'subtract': return 'type-subtract'
-    case 'set': return 'type-set'
-    default: return ''
-  }
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return 'N/A'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  })
-}
-
-const getAdjustmentTypeText = (type) => {
-  switch (type) {
-    case 'add': return '+ Add'
-    case 'subtract': return '- Subtract'
-    case 'set': return '= Set'
-    default: return type
-  }
-}
-
-
-// Lifecycle
+// ---------- Lifecycle ----------
 onMounted(() => {
   fetchUsers()
   fetchRecentAdjustments()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  clearTimeout(toastTimer)
 })
 </script>
 
 <style scoped>
-/* Mobile-First Responsive Design */
-.fund-adjust-screen {
-  background: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);
-  background-attachment: fixed;
-  color: white;
+/* ================= Obsidian Institutional Theme ================= */
+.mg-fa-page {
+  --bg-base: #06080d;
+  --bg-surface: #0c1018;
+  --bg-deep: #080b12;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #00e599;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --cyan: #38bdf8;
+
   min-height: 100vh;
-  padding: 20px;
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Fira Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 28px 32px 72px;
   box-sizing: border-box;
-  position: relative;
+  -webkit-font-smoothing: antialiased;
 }
 
-.fund-adjust-screen::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: 
-    radial-gradient(circle at 20% 80%, rgba(0, 255, 128, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(0, 255, 128, 0.05) 0%, transparent 50%),
-    radial-gradient(circle at 40% 40%, rgba(0, 255, 128, 0.03) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 0;
+.mg-fa-page *,
+.mg-fa-page *::before,
+.mg-fa-page *::after {
+  box-sizing: border-box;
 }
 
-/* Floating Particles */
-.floating-particles {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
+/* Header */
+.mg-fa-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 26px;
 }
 
-.particle {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  background: rgba(0, 255, 128, 0.6);
-  border-radius: 50%;
-  animation: float linear infinite;
-  box-shadow: 0 0 10px rgba(0, 255, 128, 0.5);
+.mg-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 6px;
 }
 
-@keyframes float {
-  0% {
-    transform: translateY(100vh) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-100px) rotate(360deg);
-    opacity: 0;
-  }
+.mg-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+  color: #ffffff;
 }
 
-.page-header {
-  margin-bottom: 32px;
-  text-align: left;
-  width: 100%;
+.mg-subtitle {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Buttons */
+.mg-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #03150e;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-primary:hover:not(:disabled) {
+  background: #1ff0a8;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 229, 153, 0.3);
+}
+
+.mg-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mg-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-strong);
+  color: #cbd5e1;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+/* KPI cards */
+.mg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.mg-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.mg-kpi-card.is-accent {
+  border-color: rgba(0, 229, 153, 0.32);
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.07) 0%, var(--bg-surface) 100%);
+}
+
+.mg-kpi-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 20px;
-  background: linear-gradient(145deg, rgba(0, 255, 128, 0.05), rgba(0, 255, 128, 0.02));
-  border: 1px solid rgba(0, 255, 128, 0.1);
-  border-radius: 20px;
-  padding: 24px 32px;
-  backdrop-filter: blur(10px);
-  position: relative;
-  z-index: 1;
-  box-shadow: 0 8px 32px rgba(0, 255, 128, 0.1);
-}
-
-.page-title {
-  font-size: 28px;
-  font-weight: 800;
-  color: #00ff80;
-  margin: 0 0 8px 0;
-  line-height: 1.2;
-  text-shadow: 0 0 20px rgba(0, 255, 128, 0.3);
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.page-subtitle {
-  font-size: 16px;
-  color: #b0b0b0;
-  margin: 0;
-  line-height: 1.4;
-  font-weight: 400;
-}
-
-.header-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.btn-recent-adjustments {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  color: #000;
-  border: none;
-  padding: 14px 24px;
-  border-radius: 30px;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 6px 20px rgba(0, 255, 128, 0.4);
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-recent-adjustments::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s;
-}
-
-.btn-recent-adjustments:hover::before {
-  left: 100%;
-}
-
-.btn-recent-adjustments:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 10px 25px rgba(0, 255, 128, 0.5);
-  background: linear-gradient(135deg, #00cc66, #00ff80);
-}
-
-/* Users Section */
-.users-section {
-  margin-bottom: 32px;
-  position: relative;
-  z-index: 1;
-}
-
-.section-title {
-  color: #00ff80;
-  font-size: 22px;
-  margin: 0 0 20px 0;
-  font-weight: 700;
-  text-align: center;
-  text-shadow: 0 0 15px rgba(0, 255, 128, 0.3);
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.loading-state,
-.error-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: #9ca3af;
-}
-
-.loading-state i,
-.error-state i {
-  font-size: 24px;
   margin-bottom: 12px;
-  display: block;
 }
 
-.error-state {
-  color: #ff6b6b;
+.mg-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
-.users-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-  padding: 0 10px;
+.mg-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.user-card {
-  background: linear-gradient(145deg, rgba(16, 16, 34, 0.8), rgba(13, 13, 26, 0.9));
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  border-radius: 20px;
-  padding: 28px;
+.mg-kpi-icon.is-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+.mg-kpi-icon.is-emerald { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-kpi-icon.is-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+
+.mg-kpi-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+
+.mg-kpi-val.is-emerald { color: var(--accent); }
+.mg-kpi-val.is-amber-txt { color: var(--amber); }
+
+.mg-kpi-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Toolbar + search */
+.mg-toolbar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mg-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+  max-width: 520px;
+}
+
+.mg-search-wrap.is-compact {
+  min-width: 220px;
+  max-width: none;
+}
+
+.mg-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mg-search-input {
+  width: 100%;
+  padding: 10px 36px 10px 38px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.mg-search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.12);
+}
+
+.mg-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.mg-clear-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.mg-results-count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mg-results-count strong {
+  color: #ffffff;
+}
+
+/* State boxes */
+.mg-state-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  min-height: 260px;
-  justify-content: space-between;
-  gap: 18px;
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  gap: 12px;
 }
 
-.user-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.05), transparent);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
+.mg-state-box p {
+  margin: 0;
+  font-size: 14px;
 }
 
-.user-card:hover::before {
-  opacity: 1;
+.mg-state-box.is-error {
+  border-color: rgba(244, 63, 94, 0.3);
+  color: #fda4af;
 }
 
-.user-card:hover {
-  border-color: #00ff80;
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 20px 40px rgba(0, 255, 128, 0.3);
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(11, 11, 22, 0.95));
-}
-
-.user-card.selected {
-  border-color: #00ff80;
-  background: linear-gradient(145deg, #0f172a, #0b0b16);
-  box-shadow: 0 6px 16px rgba(0, 255, 128, 0.3);
-}
-
-.user-avatar {
-  width: 80px;
-  height: 80px;
+.mg-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent);
   border-radius: 50%;
-  border: 3px solid #00ff80;
-  overflow: hidden;
-  flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(0, 255, 128, 0.4);
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  position: relative;
+  animation: mgSpin 0.8s linear infinite;
 }
 
-.user-avatar::before {
-  content: '';
-  position: absolute;
-  top: -3px;
-  left: -3px;
-  right: -3px;
-  bottom: -3px;
+.mg-spinner-sm {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(3, 21, 14, 0.3);
+  border-top-color: #03150e;
   border-radius: 50%;
-  background: linear-gradient(45deg, #00ff80, #00cc66, #00ff80);
-  z-index: -1;
-  animation: rotate 3s linear infinite;
+  animation: mgSpin 0.7s linear infinite;
 }
 
-@keyframes rotate {
-  from { transform: rotate(0deg); }
+@keyframes mgSpin {
   to { transform: rotate(360deg); }
 }
 
-.user-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  color: #000;
-  font-size: 24px;
-  font-weight: bold;
-  border-radius: 50%;
-}
-
-.user-card:hover .user-avatar {
-  transform: scale(1.1);
-  box-shadow: 0 6px 16px rgba(0, 255, 128, 0.5);
-}
-
-.user-info {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.user-id {
-  color: #00ff80;
-  font-size: 12px;
-  font-weight: 600;
-  background: rgba(0, 255, 128, 0.1);
-  padding: 4px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  display: inline-block;
-  align-self: center;
-  margin-bottom: 4px;
-}
-
-.user-name {
-  margin: 0;
-  color: white;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-  word-break: break-word;
-  margin-bottom: 4px;
-}
-
-.user-email {
-  margin: 0;
-  color: #9ca3af;
-  font-size: 14px;
-  word-break: break-all;
-  line-height: 1.3;
-  margin-bottom: 8px;
-  flex: 1;
-}
-
-.user-balance {
-  margin: 0;
-  color: #00ff80;
-  font-size: 20px;
-  font-weight: 900;
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.2), rgba(0, 255, 128, 0.1));
-  padding: 12px 20px;
-  border-radius: 30px;
-  border: 2px solid rgba(0, 255, 128, 0.5);
-  display: inline-block;
-  align-self: center;
-  box-shadow: 0 4px 15px rgba(0, 255, 128, 0.3);
-  text-shadow: 0 0 10px rgba(0, 255, 128, 0.5);
+/* Avatars */
+.mg-avatar {
   position: relative;
-  overflow: hidden;
-}
-
-.user-balance::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.6s;
-}
-
-.user-card:hover .user-balance::before {
-  left: 100%;
-}
-
-/* User Selection */
-.user-selection {
-  margin-bottom: 24px;
-}
-
-.selected-user-card {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.user-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 3px solid #00ff80;
-  object-fit: cover;
-}
-
-.user-details h3 {
-  margin: 0 0 4px 0;
-  color: white;
-  font-size: 18px;
-}
-
-.user-details p {
-  margin: 0;
-  color: #9ca3af;
-  font-size: 14px;
-}
-
-.current-balance {
-  text-align: right;
-}
-
-.balance-label {
-  display: block;
-  color: #9ca3af;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.balance-amount {
-  color: #00ff80;
-  font-size: 24px;
-  font-weight: bold;
-}
-
-/* Adjustment Form */
-.adjustment-form {
-  margin-bottom: 32px;
-}
-
-.form-container {
-  background: linear-gradient(145deg, #101022, #0d0d1a);
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  border-radius: 12px;
-  padding: 24px;
-}
-
-.form-title {
-  color: #00ff80;
-  font-size: 20px;
-  margin: 0 0 20px 0;
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-label {
-  display: block;
-  color: #e5e7eb;
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 8px;
-}
-
-.form-select,
-.form-input,
-.form-textarea {
-  width: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  border-radius: 8px;
-  padding: 12px;
-  color: white;
-  font-size: 16px;
-  outline: none;
-  transition: border-color 0.3s ease;
-}
-
-.form-select:focus,
-.form-input:focus,
-.form-textarea:focus {
-  border-color: #00ff80;
-}
-
-.form-textarea {
-  resize: vertical;
-  min-height: 80px;
-}
-
-/* Balance Fields */
-.balance-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.locked-field {
-  background: rgba(0, 0, 0, 0.5) !important;
-  color: #6b7280 !important;
-  cursor: not-allowed !important;
-  border-color: #374151 !important;
-}
-
-.field-note {
-  display: block;
-  color: #6b7280;
-  font-size: 12px;
-  margin-top: 4px;
-}
-
-/* Adjustment Preview */
-.adjustment-preview {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 20px;
-}
-
-.preview-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.preview-item:last-child {
-  margin-bottom: 0;
-}
-
-.preview-label {
-  color: #9ca3af;
-  font-size: 14px;
-}
-
-.preview-value {
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.preview-value.positive {
-  color: #00ff80;
-}
-
-.preview-value.negative {
-  color: #ff6b6b;
-}
-
-.form-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 24px;
-}
-
-.btn-primary,
-.btn-secondary {
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.btn-primary {
-  background: linear-gradient(145deg, #00ff80, #00cc66);
-  color: #000;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(145deg, #00cc66, #00ff80);
-  transform: translateY(-2px);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.btn-secondary {
-  background: transparent;
-  color: #9ca3af;
-  border: 1px solid #6b7280;
-}
-
-.btn-secondary:hover {
-  background: rgba(107, 114, 128, 0.1);
-  color: white;
-}
-
-/* Modal Styles */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 229, 153, 0.12);
+  border: 1px solid rgba(0, 229, 153, 0.25);
+  color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.modal-content {
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  border-radius: 16px;
-  width: 100%;
-  max-width: 500px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(0, 255, 128, 0.2);
-}
-
-.modal-header h3 {
-  margin: 0;
-  color: #00ff80;
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  color: #9ca3af;
-  font-size: 24px;
-  cursor: pointer;
-  padding: 0;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.3s ease;
-}
-
-.close-btn:hover {
-  background: rgba(255, 77, 77, 0.2);
-  color: #ff4d4d;
-}
-
-.modal-body {
-  padding: 24px;
-}
-
-.user-info-section {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding: 16px;
-  background: rgba(0, 255, 128, 0.05);
-  border-radius: 12px;
-  border: 1px solid rgba(0, 255, 128, 0.1);
-}
-
-.user-avatar-large {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 3px solid #00ff80;
   overflow: hidden;
   flex-shrink: 0;
 }
 
-.user-avatar-large img {
+.mg-avatar.is-lg { width: 52px; height: 52px; border-radius: 14px; }
+.mg-avatar.is-sm { width: 38px; height: 38px; border-radius: 10px; }
+
+.mg-avatar-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  z-index: 1;
 }
 
-.avatar-fallback-large {
-  width: 100%;
-  height: 100%;
+.mg-avatar-init {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.mg-id-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 8px;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+/* User grid */
+.mg-users-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.mg-user-card {
+  appearance: none;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-user-card:hover {
+  border-color: rgba(0, 229, 153, 0.35);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.mg-user-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mg-user-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mg-user-info {
+  min-width: 0;
+}
+
+.mg-user-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-user-email {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+  word-break: break-all;
+}
+
+.mg-user-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mg-bal-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.mg-bal-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mg-adjust-cta {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Modal base */
+.mg-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(2, 4, 8, 0.82);
+  backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  color: #000;
-  font-size: 32px;
-  font-weight: bold;
-  border-radius: 50%;
+  padding: 20px;
 }
 
-.user-details h4 {
-  margin: 0 0 4px 0;
-  color: white;
-  font-size: 18px;
+.mg-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.mg-modal-card.is-wide {
+  max-width: 820px;
+}
+
+.mg-modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-modal-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 229, 153, 0.12);
+  border: 1px solid rgba(0, 229, 153, 0.28);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mg-modal-badge.is-amber {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: var(--amber);
+}
+
+.mg-modal-head h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-modal-head p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.mg-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mg-modal-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.mg-modal-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.mg-modal-body.is-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.mg-modal-foot {
+  padding: 15px 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.mg-foot-count {
+  margin-right: auto;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Balance modal internals */
+.mg-target-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(0, 229, 153, 0.05);
+  border: 1px solid rgba(0, 229, 153, 0.15);
+  margin-bottom: 20px;
+}
+
+.mg-target-meta h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 2px;
+}
+
+.mg-target-meta p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0 0 6px;
+  word-break: break-all;
+}
+
+.mg-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.mg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.mg-locked {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
   font-weight: 600;
 }
 
-.user-details p {
-  margin: 0;
-  color: #9ca3af;
-  font-size: 14px;
+.mg-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
-.modal-actions {
+.mg-input {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.14);
+}
+
+.mg-preview {
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid;
+}
+
+.mg-preview.is-pos {
+  background: rgba(0, 229, 153, 0.08);
+  border-color: rgba(0, 229, 153, 0.3);
+}
+
+.mg-preview.is-neg {
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+.mg-preview-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.mg-preview-row strong {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.mg-preview.is-pos .mg-preview-row:first-child strong { color: var(--accent); }
+.mg-preview.is-neg .mg-preview-row:first-child strong { color: var(--rose); }
+
+/* Recent adjustments modal internals */
+.mg-modal-toolbar {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   gap: 12px;
-  justify-content: flex-end;
-  padding: 20px 24px;
-  border-top: 1px solid rgba(0, 255, 128, 0.2);
+  align-items: center;
+  flex-wrap: wrap;
 }
 
-/* Responsive Design */
+.mg-pill-group {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.mg-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mg-pill:hover {
+  color: #ffffff;
+}
+
+.mg-pill.is-active {
+  background: var(--accent);
+  color: #03150e;
+}
+
+.mg-adj-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mg-adj-item {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px 18px;
+  transition: border-color 0.2s ease;
+}
+
+.mg-adj-item:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.mg-adj-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mg-adj-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mg-adj-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 4px;
+}
+
+.mg-type-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.mg-type-badge.is-add { background: rgba(0, 229, 153, 0.14); color: var(--accent); }
+.mg-type-badge.is-subtract { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+.mg-type-badge.is-set { background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+
+.mg-adj-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+
+.mg-adj-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-adj-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+.mg-adj-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mg-adj-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mg-adj-value.is-emerald { color: var(--accent); }
+
+.mg-adj-note {
+  font-size: 13.5px;
+  color: #cbd5e1;
+  word-break: break-word;
+}
+
+.mg-adj-date {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Toast */
+.mg-toast {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 260px;
+  max-width: 420px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.mg-toast.is-success {
+  background: rgba(6, 22, 16, 0.96);
+  border: 1px solid rgba(0, 229, 153, 0.4);
+  color: var(--accent);
+}
+
+.mg-toast.is-error {
+  background: rgba(30, 8, 14, 0.96);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+
+.mg-toast-enter-active,
+.mg-toast-leave-active {
+  transition: all 0.25s ease;
+}
+
+.mg-toast-enter-from,
+.mg-toast-leave-to {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+/* Responsive */
 @media (max-width: 768px) {
-  .users-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 16px;
-    padding: 0 5px;
+  .mg-fa-page {
+    padding: 18px 16px 88px;
   }
-  
-  .balance-fields {
+
+  .mg-field-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
-  
-  .user-card {
-    min-height: 220px;
-    padding: 20px;
-    gap: 12px;
+
+  .mg-users-grid {
+    grid-template-columns: 1fr;
   }
-  
-  .user-avatar {
-    width: 65px;
-    height: 65px;
+
+  .mg-search-wrap {
+    min-width: 100%;
+    max-width: none;
   }
-  
-  .user-name {
-    font-size: 16px;
+
+  .mg-toast {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    top: 14px;
   }
-  
-  .user-email {
-    font-size: 13px;
+
+  .mg-modal-foot {
+    flex-wrap: wrap;
   }
-  
-  .user-balance {
-    font-size: 16px;
-    padding: 6px 12px;
-  }
-  
-  .user-id {
-    font-size: 11px;
-    padding: 3px 6px;
-  }
-  
-  .form-actions {
-    flex-direction: column;
+
+  .mg-foot-count {
+    width: 100%;
+    margin-right: 0;
   }
 }
 
 @media (max-width: 480px) {
-  .users-grid {
+  .mg-adj-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 0;
-  }
-  
-  .user-card {
-    min-height: 200px;
-    padding: 16px;
-    gap: 10px;
-  }
-  
-  .user-avatar {
-    width: 60px;
-    height: 60px;
-  }
-  
-  .user-name {
-    font-size: 15px;
-  }
-  
-  .user-email {
-    font-size: 12px;
-  }
-  
-  .user-balance {
-    font-size: 15px;
-    padding: 5px 10px;
-  }
-  
-  .user-id {
-    font-size: 10px;
-    padding: 2px 5px;
-  }
-  
-  .btn-primary,
-  .btn-secondary {
-    width: 100%;
-    justify-content: center;
-  }
-  
-  .modal-content {
-    margin: 10px;
-    max-height: 95vh;
-  }
-  
-  .modal-header {
-    padding: 16px 20px;
-  }
-  
-  .modal-body {
-    padding: 20px;
-  }
-  
-  .modal-actions {
-    padding: 16px 20px;
-    flex-direction: column;
-  }
-  
-  .user-info-section {
-    flex-direction: column;
-    text-align: center;
-    gap: 12px;
-  }
-}
-
-@media (min-width: 768px) {
-  .fund-adjust-screen {
-    padding: 24px;
-  }
-  
-  .page-title {
-    font-size: 32px;
-  }
-  
-  .selected-user-card {
-    flex-direction: row;
-  }
-  
-  .form-actions {
-    justify-content: flex-start;
-  }
-}
-
-@media (min-width: 1024px) {
-  .fund-adjust-screen {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-  
-  .users-grid {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 24px;
-  }
-  
-  .user-card {
-    min-height: 260px;
-    padding: 28px;
-  }
-  
-  .user-avatar {
-    width: 85px;
-    height: 85px;
-  }
-  
-  .user-name {
-    font-size: 20px;
-  }
-  
-  .user-email {
-    font-size: 15px;
-  }
-  
-  .user-balance {
-    font-size: 20px;
-    padding: 10px 20px;
-  }
-  
-  .user-id {
-    font-size: 13px;
-    padding: 5px 10px;
-  }
-}
-
-/* Recent Adjustments Modal */
-.recent-adjustments-modal {
-  max-width: 800px;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.loading-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: #9ca3af;
-}
-
-.loading-state i {
-  font-size: 48px;
-  margin-bottom: 16px;
-  color: #00ff80;
-}
-
-.no-adjustments {
-  text-align: center;
-  padding: 40px 20px;
-  color: #9ca3af;
-}
-
-.no-adjustments i {
-  font-size: 48px;
-  margin-bottom: 16px;
-  color: #6b7280;
-}
-
-.adjustments-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.adjustment-item {
-  background: linear-gradient(145deg, #1a1a2e, #16213e);
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  border-radius: 12px;
-  padding: 20px;
-  transition: all 0.3s ease;
-}
-
-.adjustment-item:hover {
-  border-color: rgba(0, 255, 128, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 255, 128, 0.1);
-}
-
-.adjustment-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.user-avatar-small {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 2px solid #00ff80;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.user-avatar-small img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-fallback-small {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  color: #000;
-  font-size: 16px;
-  font-weight: bold;
-  border-radius: 50%;
-}
-
-.user-details h4 {
-  margin: 0 0 4px 0;
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.user-details p {
-  margin: 0;
-  color: #9ca3af;
-  font-size: 12px;
-}
-
-.adjustment-type {
-  font-size: 24px;
-  font-weight: bold;
-  padding: 8px 12px;
-  border-radius: 8px;
-  min-width: 40px;
-  text-align: center;
-}
-
-.type-add {
-  background: rgba(34, 197, 94, 0.2);
-  color: #22c55e;
-  border: 1px solid rgba(34, 197, 94, 0.3);
-}
-
-.type-subtract {
-  background: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-
-.type-set {
-  background: rgba(59, 130, 246, 0.2);
-  color: #3b82f6;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-  font-size: 14px;
-  padding: 6px 10px;
-}
-
-.adjustment-details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.amount-section,
-.balance-section,
-.description-section,
-.timestamp-section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.amount-label,
-.balance-label,
-.description-label,
-.timestamp-label {
-  font-size: 12px;
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-.amount-value,
-.balance-value {
-  font-size: 16px;
-  font-weight: 700;
-  color: #00ff80;
-}
-
-.description-value {
-  font-size: 14px;
-  color: #e5e7eb;
-  word-break: break-word;
-}
-
-.timestamp-value {
-  font-size: 14px;
-  color: #9ca3af;
-  font-family: 'Courier New', monospace;
-}
-
-/* Responsive for Recent Adjustments Modal */
-@media (max-width: 768px) {
-  .recent-adjustments-modal {
-    max-width: 95vw;
-    margin: 20px;
-  }
-  
-  .adjustment-details {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  
-  .adjustment-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .user-info {
-    width: 100%;
-  }
-  
-  .adjustment-type {
-    align-self: flex-end;
-  }
-}
-
-/* Toast Notification */
-.toast-notification {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 9999;
-  animation: slideInRight 0.3s ease-out;
-}
-
-.toast-content {
-  background: linear-gradient(135deg, #00ff80, #00cc66);
-  color: #000;
-  padding: 16px 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 255, 128, 0.3);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  min-width: 300px;
-  max-width: 400px;
-}
-
-.toast-content i {
-  font-size: 20px;
-  color: #000;
-}
-
-@keyframes slideInRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-/* Responsive Toast */
-@media (max-width: 768px) {
-  .toast-notification {
-    top: 10px;
-    right: 10px;
-    left: 10px;
-  }
-  
-  .toast-content {
-    min-width: auto;
-    max-width: none;
   }
 }
 </style>

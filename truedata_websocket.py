@@ -2,6 +2,7 @@
 # TrueData WebSocket Real-Time Data Fetcher for Laravel
 
 import json
+from market_data_sink import publish_market_data
 import time
 import sys
 from websocket._core import create_connection
@@ -238,11 +239,9 @@ def fetch_live_data():
         
         # Write data to JSON file for Laravel to read
         try:
-            with open('market_data.json', 'w') as f:
-                json.dump(market_data, f, indent=2)
-            print(f"Data written to market_data.json", file=sys.stderr)
+            publish_market_data(market_data)
         except Exception as e:
-            print(f"Error writing to JSON file: {e}", file=sys.stderr)
+            print(f"Error publishing market data: {e}", file=sys.stderr)
         
     except Exception as e:
         print(f"WebSocket error: {e}", file=sys.stderr)
@@ -302,21 +301,13 @@ if __name__ == "__main__":
     data = fetch_live_data()
     if data:
         print(json.dumps(data, indent=2))
-        # Write real data to JSON file
+        # Push real data to Laravel (MySQL + Redis)
         try:
-            with open('market_data.json', 'w') as f:
-                json.dump(data, f, indent=2)
-            print(f"Real data written to market_data.json", file=sys.stderr)
+            publish_market_data(data)
         except Exception as e:
-            print(f"Error writing real data to JSON file: {e}", file=sys.stderr)
+            print(f"Error publishing real data: {e}", file=sys.stderr)
     else:
-        # Generate fallback data if connection fails
+        # Generate fallback data if connection fails (printed only, NOT stored - it is not real)
         fallback_data = generate_fallback_data()
         print(json.dumps(fallback_data, indent=2))
-        # Write fallback data to JSON file
-        try:
-            with open('market_data.json', 'w') as f:
-                json.dump(fallback_data, f, indent=2)
-            print(f"Fallback data written to market_data.json", file=sys.stderr)
-        except Exception as e:
-            print(f"Error writing fallback data to JSON file: {e}", file=sys.stderr)
+        print("Fallback data generated - not stored in database", file=sys.stderr)

@@ -25,18 +25,15 @@ class TrueDataController extends Controller
     }
 
     /**
-     * Get underlying price from local market_data.json (acts as ~1m delayed source)
+     * Get underlying price from the latest market snapshot (Redis -> MySQL)
      */
     private function getUnderlyingFromMarketData(string $symbol): ?float
     {
         try {
-            $path = base_path('market_data.json');
-            if (!file_exists($path)) { return null; }
-            $json = file_get_contents($path);
-            $data = json_decode($json, true);
-            if (!is_array($data)) { return null; }
+            $data = MarketData::getLatestSnapshot();
+            if (empty($data)) { return null; }
 
-            // Map symbol names used by options to keys in market_data.json
+            // Map symbol names used by options to snapshot keys
             $map = [
                 'NIFTY' => 'NIFTY 50',
                 'NIFTY 50' => 'NIFTY 50',
@@ -49,7 +46,7 @@ class TrueDataController extends Controller
             }
             return null;
         } catch (\Exception $e) {
-            \Log::warning('Failed reading market_data.json: ' . $e->getMessage());
+            \Log::warning('Failed reading latest market snapshot: ' . $e->getMessage());
             return null;
         }
     }
@@ -496,12 +493,10 @@ class TrueDataController extends Controller
                 }
             }
             
-            // If WebSocket JSON has more symbols than DB, prefer it and backfill DB
+            // If the Redis/MySQL latest snapshot has more symbols than the DB rows, prefer it
             try {
-                $jsonPath = base_path('market_data.json');
-                if (file_exists($jsonPath)) {
-                    $jsonContent = file_get_contents($jsonPath);
-                    $fileData = json_decode($jsonContent, true) ?: [];
+                {
+                    $fileData = MarketData::getLatestSnapshot();
                     if (is_array($fileData) && count($fileData) > count($liveData)) {
                         $formatted = [];
                         foreach ($fileData as $symbol => $data) {
@@ -535,12 +530,10 @@ class TrueDataController extends Controller
                 \Log::warning('Using JSON fallback failed: ' . $e->getMessage());
             }
 
-            // Merge SENSEX from local market_data.json if missing or zeroed in DB
+            // Merge SENSEX from the latest snapshot if missing or zeroed in DB
             try {
-                $jsonPath = base_path('market_data.json');
-                if (file_exists($jsonPath)) {
-                    $jsonContent = file_get_contents($jsonPath);
-                    $fileData = json_decode($jsonContent, true);
+                {
+                    $fileData = MarketData::getLatestSnapshot();
                     if (is_array($fileData) && isset($fileData['SENSEX'])) {
                         $sx = $fileData['SENSEX'];
                         $sensexValid = is_array($sx) && isset($sx['ltp']) && (float)$sx['ltp'] > 0;
