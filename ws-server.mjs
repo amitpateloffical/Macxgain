@@ -49,8 +49,11 @@ sub.psubscribe('*market_data:updates', (err) => {
 sub.on('pmessage', (_pattern, _channel, message) => {
   try {
     const parsed = JSON.parse(message);
-    lastSnapshot = parsed;
-    broadcast({ type: 'market_update', ...parsed });
+    lastSnapshot = {
+      ...(lastSnapshot || {}),
+      ...parsed,
+    };
+    broadcast({ type: 'market_update', ...lastSnapshot });
   } catch (err) {
     console.error('[WS] Bad Redis payload:', err.message);
   }

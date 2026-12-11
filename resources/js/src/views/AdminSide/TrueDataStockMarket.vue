@@ -460,6 +460,12 @@ export default {
           this.reconnecting = false;
           this.loading = false;
           this.isRefreshing = false;
+          // Request a fresh snapshot from Laravel so market_status is never stale
+          try {
+            ws.send(JSON.stringify({ type: 'refresh' }));
+          } catch (e) {
+            // ignore
+          }
         };
 
         ws.onmessage = (event) => {
@@ -506,11 +512,16 @@ export default {
       const liveData = payload.data || {};
       if (!Object.keys(liveData).length) return;
 
+      const firstItem = Object.values(liveData)[0];
       if (payload.market_status?.status) {
         this.marketStatus = payload.market_status.status;
+      } else if (firstItem?.market_status) {
+        this.marketStatus = firstItem.market_status;
       }
       if (typeof payload.is_market_live === 'boolean') {
         this.isMarketLive = payload.is_market_live;
+      } else if (typeof firstItem?.is_live === 'boolean') {
+        this.isMarketLive = firstItem.is_live;
       }
       if (payload.data_type) {
         this.dataType = payload.data_type;
