@@ -363,7 +363,7 @@ export default {
         };
         
         const mappedSymbol = symbolMap[symbol] || symbol;
-        return this.validOptionSymbols.includes(mappedSymbol);
+        return this.validOptionSymbols.includes(symbol) || this.validOptionSymbols.includes(mappedSymbol);
       };
     },
     marketStatusText() {
