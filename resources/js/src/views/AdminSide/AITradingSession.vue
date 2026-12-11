@@ -2656,42 +2656,50 @@ export default {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
-/* Stock Purchase Modal - scoped dark theme overrides (beats global light-theme.css !important rules) */
+/* Stock Purchase Modal - scoped overrides matching AI Trading Session dark palette
+   (#0d0d1a page, rgba(255,255,255,.05) cards, #00ff88 buy/profit, #ff4444 sell/loss).
+   Beats global light-theme.css !important rules via higher specificity. */
 .modal-overlay .stock-purchase-modal {
-  background: linear-gradient(145deg, #1a1a2e, #16213e) !important;
-  border: 2px solid rgba(255, 193, 7, 0.3) !important;
+  background: linear-gradient(145deg, #0d0d1a, #14142b) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   color: #e2e8f0 !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-header,
 .modal-overlay .stock-purchase-modal .modal-footer {
-  background: #16213e !important;
-  border-color: rgba(255, 193, 7, 0.2) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-title {
-  color: #f8fafc !important;
+  color: #ffffff !important;
 }
 .modal-overlay .stock-purchase-modal .close-btn {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
 }
 .modal-overlay .stock-purchase-modal .close-btn:hover {
-  background: rgba(255, 255, 255, 0.2) !important;
-  color: #ffffff !important;
+  background: rgba(255, 68, 68, 0.2) !important;
+  color: #ff4444 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body {
   background: transparent !important;
 }
+.modal-overlay .stock-purchase-modal .modal-body .purchase-info,
+.modal-overlay .stock-purchase-modal .modal-body .purchase-summary {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
 .modal-overlay .stock-purchase-modal .modal-body .info-row span:first-child,
 .modal-overlay .stock-purchase-modal .modal-body .summary-row span:first-child {
-  color: #cbd5e1 !important;
+  color: #94a3b8 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .info-row span:last-child,
 .modal-overlay .stock-purchase-modal .modal-body .summary-row span:last-child {
-  color: #f8fafc !important;
+  color: #ffffff !important;
   font-weight: 600;
 }
 .modal-overlay .stock-purchase-modal .modal-body .info-row {
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .summary-row.insufficient span:last-child {
   color: #ff4444 !important;
@@ -2702,40 +2710,56 @@ export default {
 .modal-overlay .stock-purchase-modal .modal-body .total-amount {
   color: #00ff88 !important;
 }
+.modal-overlay .stock-purchase-modal .modal-body .action-badge.buy {
+  background: rgba(0, 255, 136, 0.15) !important;
+  color: #00ff88 !important;
+}
+.modal-overlay .stock-purchase-modal .modal-body .action-badge.sell {
+  background: rgba(255, 68, 68, 0.15) !important;
+  color: #ff4444 !important;
+}
 .modal-overlay .stock-purchase-modal .modal-body .quantity-label {
   color: #00ff88 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .price-label {
-  color: #ffc107 !important;
+  color: #94a3b8 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .quantity-input,
 .modal-overlay .stock-purchase-modal .modal-body .price-input {
-  background: rgba(255, 193, 7, 0.1) !important;
-  border: 1px solid rgba(255, 193, 7, 0.3) !important;
-  color: #ffc107 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .quantity-input:focus,
 .modal-overlay .stock-purchase-modal .modal-body .price-input:focus {
-  background: rgba(255, 193, 7, 0.15) !important;
-  border-color: rgba(255, 193, 7, 0.6) !important;
+  background: rgba(0, 255, 136, 0.06) !important;
+  border-color: rgba(0, 255, 136, 0.5) !important;
+  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .qty-btn {
-  background: rgba(255, 193, 7, 0.15) !important;
-  border: 1px solid rgba(255, 193, 7, 0.3) !important;
-  color: #ffc107 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .qty-btn:hover {
-  background: rgba(255, 193, 7, 0.25) !important;
-}
-.modal-overlay .stock-purchase-modal .modal-body .purchase-info,
-.modal-overlay .stock-purchase-modal .modal-body .purchase-summary {
-  background: rgba(255, 193, 7, 0.05) !important;
-  border: 1px solid rgba(255, 193, 7, 0.2) !important;
+  background: rgba(0, 255, 136, 0.15) !important;
+  border-color: rgba(0, 255, 136, 0.4) !important;
+  color: #00ff88 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-footer .btn-secondary {
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+.modal-overlay .stock-purchase-modal .modal-footer .btn-primary {
+  background: linear-gradient(135deg, #00c853, #00ff88) !important;
+  color: #0d0d1a !important;
+  border: none !important;
+  font-weight: 700;
+}
+.modal-overlay .stock-purchase-modal .modal-footer .btn-primary:disabled {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #64748b !important;
 }
 
 /* Stock Purchase Modal */
