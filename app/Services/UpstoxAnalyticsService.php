@@ -90,19 +90,88 @@ class UpstoxAnalyticsService
     ];
 
     /**
-     * Canonical list of primary symbols (no duplicate aliases) for batch market quotes.
+     * Canonical list of primary symbols (indices + up to 250 NSE F&O / EQ stocks)
+     * for a single fast Upstox V3 batch quote call (limit 500 keys/request).
      */
-    public function getDefaultMarketSymbols(): array
+    public function getDefaultMarketSymbols(int $limit = 250): array
     {
         $seenKeys = [];
         $symbols = [];
+
         foreach (self::INSTRUMENT_MAP as $sym => $key) {
             if (!isset($seenKeys[$key])) {
                 $seenKeys[$key] = true;
                 $symbols[] = $sym;
             }
         }
+
+        // Supplement with additional NSE EQ stocks from Upstox official instruments file (cached 24h)
+        foreach ($this->getDynamicNseEquityMap() as $sym => $key) {
+            if (count($symbols) >= $limit) {
+                break;
+            }
+            if (!isset($seenKeys[$key])) {
+                $seenKeys[$key] = true;
+                $symbols[] = $sym;
+            }
+        }
+
         return $symbols;
+    }
+
+    /**
+     * Loads and caches (24h) the full NSE_EQ trading_symbol => instrument_key map
+     * from Upstox's official S3 instruments file (~2,000+ NSE stocks).
+     */
+    public function getDynamicNseEquityMap(): array
+    {
+        return Cache::remember('upstox_nse_eq_instrument_map_v1', 86400, function () {
+            $cacheFile = storage_path('app/upstox_nse_eq_map.json');
+
+            if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 86400) {
+                $decoded = json_decode((string) file_get_contents($cacheFile), true);
+                if (is_array($decoded) && !empty($decoded)) {
+                    return $decoded;
+                }
+            }
+
+            try {
+                $response = Http::timeout(20)->get('https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz');
+                if (!$response->successful()) {
+                    return [];
+                }
+
+                $json = @gzdecode($response->body());
+                if (!$json) {
+                    return [];
+                }
+
+                $rows = json_decode($json, true);
+                if (!is_array($rows)) {
+                    return [];
+                }
+
+                $map = [];
+                foreach ($rows as $row) {
+                    if (($row['segment'] ?? '') === 'NSE_EQ' && ($row['instrument_type'] ?? '') === 'EQ') {
+                        $sym = strtoupper(trim((string) ($row['trading_symbol'] ?? '')));
+                        $key = (string) ($row['instrument_key'] ?? '');
+                        if ($sym !== '' && $key !== '' && !isset($map[$sym])) {
+                            $map[$sym] = $key;
+                        }
+                    }
+                }
+
+                if (!empty($map)) {
+                    @file_put_contents($cacheFile, json_encode($map));
+                }
+
+                return $map;
+            } catch (\Throwable $e) {
+                Log::warning('UpstoxAnalyticsService: Failed to load NSE instruments map', ['error' => $e->getMessage()]);
+                return [];
+            }
+        });
     }
 
     public function __construct()
@@ -129,7 +198,12 @@ class UpstoxAnalyticsService
         }
 
         $upper = strtoupper($trimmed);
-        return self::INSTRUMENT_MAP[$upper] ?? null;
+        if (isset(self::INSTRUMENT_MAP[$upper])) {
+            return self::INSTRUMENT_MAP[$upper];
+        }
+
+        $dynamicMap = $this->getDynamicNseEquityMap();
+        return $dynamicMap[$upper] ?? null;
     }
 
     private function headers(): array
