@@ -157,14 +157,14 @@ class UpstoxAnalyticsService
                     'year_high' => isset($item['year_high']) ? (float) $item['year_high'] : null,
                     'year_low' => isset($item['year_low']) ? (float) $item['year_low'] : null,
                     'timestamp' => now()->toISOString(),
-                    'source' => 'Upstox API V3',
+                    'source' => 'Live Market Feed',
                 ];
             }
 
             return [
                 'success' => true,
                 'data' => $quotes,
-                'source' => 'Upstox API V3',
+                'source' => 'Live Market Feed',
                 'timestamp' => now()->toISOString(),
             ];
         } catch (\Throwable $e) {
@@ -281,7 +281,7 @@ class UpstoxAnalyticsService
                 'data' => $processed,
                 'expiry' => $resolvedExpiry,
                 'underlying_spot_price' => $spotPrice,
-                'source' => 'Upstox API (Real-time)',
+                'source' => 'Live Market Feed',
                 'is_real_data' => true,
                 'timestamp' => now()->toISOString(),
             ];
@@ -425,7 +425,7 @@ class UpstoxAnalyticsService
                 'unit' => $unit,
                 'interval' => $interval,
                 'data' => $this->normalizeCandles($rawCandles),
-                'source' => 'Upstox API V3',
+                'source' => 'Live Market Feed',
             ];
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => $e->getMessage(), 'data' => []];
@@ -480,7 +480,7 @@ class UpstoxAnalyticsService
                 'from_date' => $from,
                 'to_date' => $to,
                 'data' => $this->normalizeCandles($rawCandles),
-                'source' => 'Upstox API V3',
+                'source' => 'Live Market Feed',
             ];
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => $e->getMessage(), 'data' => []];

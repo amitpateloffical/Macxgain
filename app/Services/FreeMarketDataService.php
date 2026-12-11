@@ -156,7 +156,7 @@ class FreeMarketDataService
                 if (!empty($upstoxRes['success']) && !empty($upstoxRes['data'])) {
                     $upstoxRes['is_cached'] = false;
                     $upstoxRes['market_status'] = 'CLOSED';
-                    $upstoxRes['message'] = 'Market is closed - showing last closing option chain from Upstox';
+                    $upstoxRes['message'] = 'Market is closed - showing last closing option chain';
                     Cache::put($lastRealDataKey, $upstoxRes, 86400);
                     Cache::put($cacheKey, $upstoxRes, $this->delayedCacheTimeout);
                     return $upstoxRes;
