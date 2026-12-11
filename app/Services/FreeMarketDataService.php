@@ -149,6 +149,20 @@ class FreeMarketDataService
                 }
             }
             
+            // Market closed: if Upstox Analytics Token is configured, fetch closing option chain once and cache for 24h
+            $upstoxClosed = app(\App\Services\UpstoxAnalyticsService::class);
+            if ($upstoxClosed->isConfigured()) {
+                $upstoxRes = $upstoxClosed->getOptionChain($symbol);
+                if (!empty($upstoxRes['success']) && !empty($upstoxRes['data'])) {
+                    $upstoxRes['is_cached'] = false;
+                    $upstoxRes['market_status'] = 'CLOSED';
+                    $upstoxRes['message'] = 'Market is closed - showing last closing option chain from Upstox';
+                    Cache::put($lastRealDataKey, $upstoxRes, 86400);
+                    Cache::put($cacheKey, $upstoxRes, $this->delayedCacheTimeout);
+                    return $upstoxRes;
+                }
+            }
+
             // Market closed: never call NSE for option chain; only serve stored data (handled above)
             if (!app(\App\Services\MarketStatusService::class)->externalFetchAllowed()) {
                 return [
