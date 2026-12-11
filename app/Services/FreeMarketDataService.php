@@ -340,8 +340,8 @@ class FreeMarketDataService
                         $result['is_real_data'] = true;
                         $result['timestamp'] = now()->toISOString();
                         
-                        // Cache the result (short cache during market hours)
-                        Cache::put($cacheKey, $result, $this->delayedCacheTimeout);
+                        // Cache the result (5s during market hours for live option chain)
+                        Cache::put($cacheKey, $result, $this->cacheTimeout);
                         
                         // Also store in persistent cache for when market closes (24 hour cache)
                         Cache::put($lastRealDataKey, $result, 86400);

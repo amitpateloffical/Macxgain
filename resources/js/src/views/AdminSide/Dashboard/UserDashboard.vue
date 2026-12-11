@@ -351,7 +351,7 @@
                       @click="row.ce && (selectedOption = row.ce)"
                     >
                       <template v-if="row.ce">
-                        <strong>₹{{ Number(row.ce.ltp || 0).toFixed(2) }}</strong>
+                        <strong>{{ fmtLtp(row.ce) }}</strong>
                         <small :class="Number(row.ce.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
                           {{ Number(row.ce.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.ce.change_percent || 0).toFixed(1) }}%
                         </small>
@@ -377,7 +377,7 @@
                       @click="row.pe && (selectedOption = row.pe)"
                     >
                       <template v-if="row.pe">
-                        <strong>₹{{ Number(row.pe.ltp || 0).toFixed(2) }}</strong>
+                        <strong>{{ fmtLtp(row.pe) }}</strong>
                         <small :class="Number(row.pe.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
                           {{ Number(row.pe.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.pe.change_percent || 0).toFixed(1) }}%
                         </small>
@@ -386,6 +386,12 @@
                     </button>
                   </div>
                 </div>
+              </div>
+
+              <!-- Live status line -->
+              <div class="gt-moc-live">
+                <span v-if="optionsMarketOpen" class="gt-moc-live-on"><i class="fas fa-circle"></i> LIVE · {{ optionsLastUpdated }}</span>
+                <span v-else class="gt-moc-live-off">Market closed · closing prices</span>
               </div>
 
               <!-- Selected Contract Pill -->
@@ -426,7 +432,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import axios from "@axios";
 import CandlestickChart from "@/components/CandlestickChart.vue";
 
@@ -466,7 +472,73 @@ const openTradeSheet = (stock) => {
 };
 
 const closeTradeSheet = () => {
+  stopOptionsPoll();
   tradeStock.value = null;
+};
+
+/* ---------- Live Option Chain (5s refresh while market is OPEN) ---------- */
+const optionsMarketOpen = ref(false);
+const optionsLastUpdated = ref('');
+let optionsPollTimer = null;
+
+const stopOptionsPoll = () => {
+  if (optionsPollTimer) {
+    clearInterval(optionsPollTimer);
+    optionsPollTimer = null;
+  }
+};
+
+const fmtLtp = (opt) => {
+  const v = Number(opt?.ltp || 0);
+  return v > 0 ? `₹${v.toFixed(2)}` : '—';
+};
+
+const scrollToAtm = async () => {
+  await nextTick();
+  const el = document.querySelector('.gt-moc-row.is-atm');
+  if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
+const fetchOptionChain = async ({ silent = false } = {}) => {
+  if (!tradeStock.value) return;
+  if (!silent) optionsLoading.value = true;
+  try {
+    const res = await axios.get(`/truedata/options/chain/${encodeURIComponent(tradeStock.value.symbol)}`);
+    const raw = res.data?.data || res.data?.options || res.data?.chain || [];
+    const list = Array.isArray(raw) ? raw : [];
+
+    // Keep the user's currently selected contract (by strike + type) across refreshes
+    const prev = selectedOption.value;
+    const prevKey = prev ? `${prev.strike_price ?? prev.strike}-${(prev.option_type ?? prev.type ?? '').toUpperCase()}` : null;
+
+    optionChain.value = list;
+    optionsMarketOpen.value = (res.data?.market_status || '').toUpperCase() === 'OPEN';
+    optionsLastUpdated.value = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    if (prevKey) {
+      selectedOption.value = list.find(
+        (o) => `${o.strike_price ?? o.strike}-${(o.option_type ?? o.type ?? '').toUpperCase()}` === prevKey
+      ) || selectedOption.value;
+    } else {
+      const atmRow = optionChainRows.value.find((r) => r.isAtm) || optionChainRows.value[0];
+      selectedOption.value = atmRow?.ce || atmRow?.pe || list[0] || null;
+      scrollToAtm();
+    }
+  } catch (e) {
+    if (!silent) optionChain.value = [];
+  } finally {
+    if (!silent) optionsLoading.value = false;
+  }
+};
+
+const startOptionsPoll = () => {
+  stopOptionsPoll();
+  // Only poll during market hours; closed-market data is static
+  optionsPollTimer = setInterval(() => {
+    if (tradeMode.value === 'options' && optionsMarketOpen.value && tradeStock.value) {
+      fetchOptionChain({ silent: true });
+    }
+  }, 5000);
 };
 
 const optionChainRows = computed(() => {
@@ -515,21 +587,17 @@ const optionChainRows = computed(() => {
 const switchToOptions = async () => {
   tradeMode.value = 'options';
   tradeError.value = '';
-  if (!tradeStock.value || optionChain.value.length) return;
-  optionsLoading.value = true;
-  try {
-    const res = await axios.get(`/truedata/options/chain/${encodeURIComponent(tradeStock.value.symbol)}`);
-    const raw = res.data?.data || res.data?.options || res.data?.chain || [];
-    const list = Array.isArray(raw) ? raw : [];
-    optionChain.value = list;
-    const atmRow = optionChainRows.value.find((r) => r.isAtm) || optionChainRows.value[0];
-    selectedOption.value = atmRow?.ce || atmRow?.pe || list[0] || null;
-  } catch (e) {
-    optionChain.value = [];
-  } finally {
-    optionsLoading.value = false;
-  }
+  if (!tradeStock.value) return;
+  selectedOption.value = null;
+  await fetchOptionChain();
+  if (optionsMarketOpen.value) startOptionsPoll();
 };
+
+watch(tradeMode, (mode) => {
+  if (mode !== 'options') stopOptionsPoll();
+});
+
+onUnmounted(() => stopOptionsPoll());
 
 const submitEquityOrder = async () => {
   const userId = getLoggedInUserId();
@@ -2142,5 +2210,29 @@ onUnmounted(() => {
   font-size: 14px;
   color: #2563eb;
   font-variant-numeric: tabular-nums;
+}
+.gt-moc-live {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+}
+.gt-moc-live-on {
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gt-moc-live-on i {
+  font-size: 7px;
+  color: #22c55e;
+  animation: gtPulse 1.2s ease-in-out infinite;
+}
+.gt-moc-live-off {
+  color: #64748b;
+}
+@keyframes gtPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 </style>
