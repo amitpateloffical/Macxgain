@@ -724,8 +724,9 @@ export default {
   methods: {
     connectMarketWebSocket() {
       this.disconnectMarketWebSocket();
-      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      const wsUrl = `${proto}://${window.location.hostname}:6001`;
+      const wsUrl = window.location.protocol === 'https:'
+        ? `wss://${window.location.host}/ws`
+        : `ws://${window.location.hostname}:6001`;
       try {
         const ws = new WebSocket(wsUrl);
         this.marketWs = ws;

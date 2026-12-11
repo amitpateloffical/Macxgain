@@ -755,8 +755,9 @@ const connectMarketWebSocket = () => {
     try { marketWs.close(); } catch (_) {}
     marketWs = null;
   }
-  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const wsUrl = `${proto}://${window.location.hostname}:6001`;
+  const wsUrl = window.location.protocol === 'https:'
+    ? `wss://${window.location.host}/ws`
+    : `ws://${window.location.hostname}:6001`;
   try {
     marketWs = new WebSocket(wsUrl);
     marketWs.onmessage = (event) => {

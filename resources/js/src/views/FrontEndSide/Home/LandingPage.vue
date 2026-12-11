@@ -708,8 +708,9 @@ export default {
     },
     connectLiveWebSocket() {
       try {
-        const proto = window.location.protocol === "https:" ? "wss" : "ws";
-        const url = `${proto}://${window.location.hostname}:6001`;
+        const url = window.location.protocol === "https:"
+          ? `wss://${window.location.host}/ws`
+          : `ws://${window.location.hostname}:6001`;
         this.ws = new WebSocket(url);
         this.ws.onmessage = (evt) => {
           try {

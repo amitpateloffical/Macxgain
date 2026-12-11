@@ -1930,8 +1930,9 @@ const connectMarketsWebSocket = () => {
   if (marketWsReconnect) { clearTimeout(marketWsReconnect); marketWsReconnect = null; }
   if (marketWs) { marketWs.onclose = null; marketWs.close(); marketWs = null; }
 
-  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const wsUrl = `${proto}://${window.location.hostname}:6001`;
+  const wsUrl = window.location.protocol === 'https:'
+    ? `wss://${window.location.host}/ws`
+    : `ws://${window.location.hostname}:6001`;
   try {
     marketWs = new WebSocket(wsUrl);
     marketWs.onmessage = (event) => {
