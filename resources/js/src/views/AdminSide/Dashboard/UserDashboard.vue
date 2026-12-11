@@ -325,24 +325,78 @@
               No active option contracts for {{ tradeStock.symbol }}. Switch to <strong>Equity</strong> to trade shares.
             </div>
             <template v-else>
-              <div class="gt-ts-opt-list">
-                <button
-                  v-for="(opt, idx) in optionChain.slice(0, 12)"
-                  :key="idx"
-                  type="button"
-                  class="gt-ts-opt-row"
-                  :class="{ active: selectedOption === opt }"
-                  @click="selectedOption = opt"
-                >
-                  <span class="gt-ts-opt-type" :class="(opt.option_type || opt.type || 'CALL').toLowerCase()">
-                    {{ (opt.option_type || opt.type || 'CALL').toUpperCase() }}
-                  </span>
-                  <span class="gt-ts-opt-strike">₹{{ Number(opt.strike_price || opt.strike || 0).toLocaleString('en-IN') }}</span>
-                  <strong class="gt-ts-opt-ltp">₹{{ Number(opt.ltp || opt.last_price || opt.price || 0).toFixed(2) }}</strong>
-                </button>
+              <!-- Angel One / Groww Mobile Style 3-Column Option Chain (ATM Centered) -->
+              <div class="gt-moc-wrap">
+                <div class="gt-moc-head">
+                  <span class="is-call">CALL LTP</span>
+                  <span class="is-strike">STRIKE</span>
+                  <span class="is-put">PUT LTP</span>
+                </div>
+                <div class="gt-moc-body">
+                  <div
+                    v-for="row in optionChainRows"
+                    :key="row.strike"
+                    class="gt-moc-row"
+                    :class="{ 'is-atm': row.isAtm }"
+                  >
+                    <!-- CALL Cell -->
+                    <button
+                      type="button"
+                      class="gt-moc-cell is-call"
+                      :class="{
+                        'is-itm': row.ceItm,
+                        'is-selected': row.ce && selectedOption === row.ce
+                      }"
+                      :disabled="!row.ce"
+                      @click="row.ce && (selectedOption = row.ce)"
+                    >
+                      <template v-if="row.ce">
+                        <strong>₹{{ Number(row.ce.ltp || 0).toFixed(2) }}</strong>
+                        <small :class="Number(row.ce.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
+                          {{ Number(row.ce.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.ce.change_percent || 0).toFixed(1) }}%
+                        </small>
+                      </template>
+                      <span v-else class="gt-moc-na">—</span>
+                    </button>
+
+                    <!-- STRIKE Cell -->
+                    <div class="gt-moc-strike">
+                      <span>{{ Number(row.strike).toLocaleString('en-IN') }}</span>
+                      <small v-if="row.isAtm" class="gt-moc-atm-tag">ATM</small>
+                    </div>
+
+                    <!-- PUT Cell -->
+                    <button
+                      type="button"
+                      class="gt-moc-cell is-put"
+                      :class="{
+                        'is-itm': row.peItm,
+                        'is-selected': row.pe && selectedOption === row.pe
+                      }"
+                      :disabled="!row.pe"
+                      @click="row.pe && (selectedOption = row.pe)"
+                    >
+                      <template v-if="row.pe">
+                        <strong>₹{{ Number(row.pe.ltp || 0).toFixed(2) }}</strong>
+                        <small :class="Number(row.pe.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
+                          {{ Number(row.pe.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.pe.change_percent || 0).toFixed(1) }}%
+                        </small>
+                      </template>
+                      <span v-else class="gt-moc-na">—</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div v-if="selectedOption" class="gt-ts-field" style="margin-top:10px;">
+              <!-- Selected Contract Pill -->
+              <div v-if="selectedOption" class="gt-moc-picked">
+                <span>
+                  <strong>{{ Number(selectedOption.strike_price || selectedOption.strike || 0).toLocaleString('en-IN') }} {{ (selectedOption.option_type || selectedOption.type || 'CE').toUpperCase() }}</strong>
+                </span>
+                <strong class="gt-moc-picked-ltp">₹{{ Number(selectedOption.ltp || 0).toFixed(2) }}</strong>
+              </div>
+
+              <div v-if="selectedOption" class="gt-ts-field" style="margin-top:8px;">
                 <label>Lots</label>
                 <div class="gt-ts-chips">
                   <button v-for="l in [1, 2, 5, 10]" :key="l" type="button" class="gt-ts-chip" :class="{ active: tradeLots === l }" @click="tradeLots = l">{{ l }} Lot</button>
@@ -415,6 +469,49 @@ const closeTradeSheet = () => {
   tradeStock.value = null;
 };
 
+const optionChainRows = computed(() => {
+  const list = optionChain.value || [];
+  if (!list.length) return [];
+
+  const byStrike = new Map();
+  for (const opt of list) {
+    const strike = Number(opt.strike_price ?? opt.strike ?? 0);
+    if (!strike) continue;
+    if (!byStrike.has(strike)) {
+      byStrike.set(strike, { strike, ce: null, pe: null });
+    }
+    const t = String(opt.option_type ?? opt.type ?? '').toUpperCase();
+    if (t === 'CE' || t === 'CALL') byStrike.get(strike).ce = opt;
+    else if (t === 'PE' || t === 'PUT') byStrike.get(strike).pe = opt;
+  }
+
+  const all = Array.from(byStrike.values()).sort((a, b) => a.strike - b.strike);
+  const spot = Number(tradeStock.value?.ltp || 0);
+
+  let atmIdx = Math.floor(all.length / 2);
+  if (spot > 0 && all.length) {
+    let bestDiff = Infinity;
+    all.forEach((r, idx) => {
+      const d = Math.abs(r.strike - spot);
+      if (d < bestDiff) {
+        bestDiff = d;
+        atmIdx = idx;
+      }
+    });
+  }
+
+  const start = Math.max(0, atmIdx - 8);
+  const end = Math.min(all.length, atmIdx + 9);
+  const atmStrike = all[atmIdx]?.strike;
+
+  return all.slice(start, end).map((r) => ({
+    ...r,
+    isAtm: r.strike === atmStrike,
+    ceItm: spot > 0 && r.strike < spot,
+    peItm: spot > 0 && r.strike > spot,
+  }));
+});
+
 const switchToOptions = async () => {
   tradeMode.value = 'options';
   tradeError.value = '';
@@ -425,7 +522,8 @@ const switchToOptions = async () => {
     const raw = res.data?.data || res.data?.options || res.data?.chain || [];
     const list = Array.isArray(raw) ? raw : [];
     optionChain.value = list;
-    selectedOption.value = list[0] || null;
+    const atmRow = optionChainRows.value.find((r) => r.isAtm) || optionChainRows.value[0];
+    selectedOption.value = atmRow?.ce || atmRow?.pe || list[0] || null;
   } catch (e) {
     optionChain.value = [];
   } finally {
@@ -1911,5 +2009,138 @@ onUnmounted(() => {
   .stock-metrics {
     align-items: flex-start;
   }
+}
+
+/* Angel One / Groww Mobile Style 3-Column Option Chain */
+.gt-moc-wrap {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.gt-moc-head {
+  display: grid;
+  grid-template-columns: 1fr 92px 1fr;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+.gt-moc-head span {
+  padding: 8px 6px;
+}
+.gt-moc-head .is-call {
+  color: #15803d;
+  background: #f0fdf4;
+}
+.gt-moc-head .is-strike {
+  color: #0f172a;
+  background: #f1f5f9;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+}
+.gt-moc-head .is-put {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+.gt-moc-body {
+  max-height: 230px;
+  overflow-y: auto;
+}
+.gt-moc-row {
+  display: grid;
+  grid-template-columns: 1fr 92px 1fr;
+  border-bottom: 1px solid #f1f5f9;
+}
+.gt-moc-row.is-atm {
+  border-top: 1.5px solid #2563eb;
+  border-bottom: 1.5px solid #2563eb;
+}
+.gt-moc-cell {
+  border: none;
+  background: #ffffff;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.12s ease;
+}
+.gt-moc-cell.is-itm {
+  background: #fffbeb;
+}
+.gt-moc-cell:hover:not(:disabled) {
+  background: #eff6ff;
+}
+.gt-moc-cell.is-selected {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+.gt-moc-cell.is-selected strong,
+.gt-moc-cell.is-selected small {
+  color: #ffffff !important;
+}
+.gt-moc-cell strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.gt-moc-cell small {
+  font-size: 10px;
+  font-weight: 600;
+}
+.gt-moc-cell small.is-up {
+  color: #16a34a;
+}
+.gt-moc-cell small.is-dn {
+  color: #dc2626;
+}
+.gt-moc-na {
+  color: #94a3b8;
+  font-size: 12px;
+}
+.gt-moc-strike {
+  background: #f8fafc;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.gt-moc-atm-tag {
+  font-size: 9px;
+  font-weight: 800;
+  color: #2563eb;
+  background: #dbeafe;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-top: 2px;
+}
+.gt-moc-picked {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #1e3a8a;
+}
+.gt-moc-picked-ltp {
+  font-size: 14px;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
 }
 </style>
