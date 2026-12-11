@@ -149,7 +149,7 @@
             'is-down': stock.change < 0,
             'is-clickable': hasOptions(stock.symbol)
           }"
-          @click="hasOptions(stock.symbol) ? showOptionsModal(stock.symbol, stock) : showNoOptionsMessage(stock.symbol)"
+          @click="showOptionsModal(stock.symbol, stock)"
         >
           <div class="mg-sc-top">
             <div>
@@ -206,21 +206,31 @@
     </div>
   </div>
 
-  <!-- Options Chain Modal -->
-  <div v-if="showOptions" class="mg-modal-overlay" @click.self="closeOptionsModal">
+  <!-- Options Chain & Chart Modal (Broker-Style Light UI) -->
+  <div v-if="showOptions" class="mg-modal-overlay" style="z-index: 99999;" @click.self="closeOptionsModal">
     <div class="mg-modal-card">
       <div class="mg-modal-head">
         <div>
-          <span class="mg-modal-eyebrow">OPTIONS CHAIN</span>
+          <span class="mg-modal-eyebrow">NSE MARKET</span>
           <div class="mg-modal-title-row">
-            <h3>{{ selectedStock?.symbol }} Options</h3>
+            <h3>{{ selectedStock?.symbol }}</h3>
+            <strong v-if="selectedStock?.ltp" class="mg-mono" style="font-size:16px;color:#0f172a;">₹{{ Number(selectedStock.ltp).toFixed(2) }}</strong>
             <span v-if="dataSource" class="mg-source-pill">{{ dataSource }}</span>
           </div>
         </div>
 
         <div class="mg-modal-controls">
+          <div class="mg-sm-tabs">
+            <button type="button" class="mg-sm-tab" :class="{ active: optionsModalTab === 'chain' }" @click="optionsModalTab = 'chain'">
+              <i class="fas fa-layer-group"></i> Option Chain
+            </button>
+            <button type="button" class="mg-sm-tab" :class="{ active: optionsModalTab === 'chart' }" @click="optionsModalTab = 'chart'">
+              <i class="fas fa-chart-line"></i> Chart
+            </button>
+          </div>
+
           <select
-            v-if="availableExpiries.length > 1"
+            v-if="optionsModalTab === 'chain' && availableExpiries.length > 1"
             v-model="selectedExpiry"
             @change="loadOptionsWithNewExpiry"
             class="mg-select is-sm"
@@ -231,6 +241,7 @@
           </select>
 
           <input
+            v-if="optionsModalTab === 'chain'"
             v-model="optionsSearchQuery"
             type="text"
             placeholder="Search strike..."
@@ -238,12 +249,16 @@
             @input="filterOptions"
           />
 
-          <span class="mg-esc-hint">ESC</span>
           <button type="button" @click="closeOptionsModal" class="mg-modal-close">&times;</button>
         </div>
       </div>
 
       <div class="mg-modal-body">
+        <div v-if="optionsModalTab === 'chart'" style="padding: 16px;">
+          <CandlestickChart v-if="selectedStock?.symbol" :symbol="selectedStock.symbol" />
+        </div>
+
+        <template v-else>
         <div v-if="loadingOptions" class="mg-opt-loading">
           <div class="mg-spinner"></div>
           <p>Loading options chain...</p>
@@ -287,6 +302,7 @@
             </div>
           </div>
         </div>
+        </template>
       </div>
     </div>
   </div>
@@ -294,11 +310,16 @@
 
 <script>
 import axios from 'axios';
+import CandlestickChart from '@/components/CandlestickChart.vue';
 
 export default {
   name: 'TrueDataStockMarket',
+  components: {
+    CandlestickChart,
+  },
   data() {
     return {
+      optionsModalTab: 'chain',
       loading: false,
       reconnecting: false,
       isRefreshing: false,
@@ -4156,5 +4177,30 @@ export default {
 
 .action-btn.sell-btn:hover {
   background: #dc2626;
+}
+.mg-sm-tabs {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.mg-sm-tab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mg-sm-tab.active {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
 </style>
