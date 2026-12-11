@@ -23,7 +23,7 @@ class MarketStatusService
                 'status' => 'CLOSED',
                 'reason' => 'Weekend',
                 'next_open' => $this->getNextTradingDay($now),
-                'trading_hours' => '9:00 AM - 3:30 PM IST',
+                'trading_hours' => '9:00 AM - 3:45 PM IST',
                 'current_time' => $currentTime,
                 'current_date' => $currentDate
             ];
@@ -39,7 +39,7 @@ class MarketStatusService
                     'reason' => $session['reason'],
                     'session' => $session['name'],
                     'next_change' => $session['next_change'],
-                    'trading_hours' => '9:00 AM - 3:30 PM IST',
+                    'trading_hours' => '9:00 AM - 3:45 PM IST',
                     'current_time' => $currentTime,
                     'current_date' => $currentDate,
                     'is_live' => $session['is_live']
@@ -52,7 +52,7 @@ class MarketStatusService
             'status' => 'CLOSED',
             'reason' => 'Outside trading hours',
             'next_open' => $this->getNextTradingDay($now),
-            'trading_hours' => '9:00 AM - 3:30 PM IST',
+            'trading_hours' => '9:00 AM - 3:45 PM IST',
             'current_time' => $currentTime,
             'current_date' => $currentDate
         ];

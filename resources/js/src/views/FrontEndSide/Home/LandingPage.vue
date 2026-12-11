@@ -288,7 +288,7 @@
             </table>
           </div>
           <div class="ao-table-foot">
-            <span>Live prices synced via WebSocket during NSE trading hours (9:15 AM – 3:30 PM IST)</span>
+            <span>Live prices synced via WebSocket during NSE trading hours (9:00 AM – 3:45 PM IST)</span>
             <a href="/markets" class="ao-link">View All Markets →</a>
           </div>
         </div>
@@ -672,7 +672,7 @@ export default {
 
       faqs: [
         { q: "How fast can I open a Good Trade account?", a: "Account registration takes less than 2 minutes online. Once approved by our desk, you can add funds via UPI and start trading immediately." },
-        { q: "Are live market prices updated in real time?", a: "Yes. Our platform streams live NSE & BSE prices over WebSockets during market hours (9:15 AM – 3:30 PM IST) with no manual page refresh required." },
+        { q: "Are live market prices updated in real time?", a: "Yes. Our platform streams live NSE & BSE prices over WebSockets during market hours (9:00 AM – 3:45 PM IST) with no manual page refresh required." },
         { q: "How do deposits and withdrawals work?", a: "You can deposit funds via UPI or bank transfer and request withdrawals anytime directly from your dashboard to your verified bank account." },
         { q: "Is my account and data secure?", a: "All sessions, transactions, and account details are protected with 256-bit SSL encryption and strict audit logging." },
       ],

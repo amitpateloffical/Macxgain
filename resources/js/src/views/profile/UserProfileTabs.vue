@@ -234,7 +234,7 @@
                   <span class="gt-terms-num">05</span>
                   <h5>Trading Hours &amp; Order Execution</h5>
                 </div>
-                <p>Live Indian equity and derivatives market sessions operate from <strong>9:00 AM to 3:30 PM IST</strong> (Monday to Friday, excluding exchange holidays).</p>
+                <p>Live Indian equity and derivatives market sessions operate from <strong>9:00 AM to 3:45 PM IST</strong> (Monday to Friday, excluding exchange holidays).</p>
                 <ul>
                   <li>Live prices, P&amp;L, and option chain values update via real-time market feeds during active hours.</li>
                   <li>Orders executed or exited are logged with timestamp, lot size, unit price, and realized P&amp;L.</li>

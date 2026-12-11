@@ -181,7 +181,7 @@
         <h3>No Market Data Available</h3>
         <p>
           Market is currently closed. Real-time data is available during trading hours:
-          <strong>9:00 AM – 3:30 PM IST (Mon–Fri)</strong>
+          <strong>9:00 AM – 3:45 PM IST (Mon–Fri)</strong>
         </p>
         <button type="button" @click="loadMarketData" class="mg-btn-primary">
           Try Again
@@ -307,7 +307,7 @@ export default {
       dataType: 'UNKNOWN',
       dataSourceMessage: '',
       marketInfo: {
-        trading_hours: '9:00 AM - 3:30 PM IST',
+        trading_hours: '9:00 AM - 3:45 PM IST',
         trading_days: 'Monday to Friday',
         next_session: ''
       },
@@ -532,7 +532,7 @@ export default {
       }
 
       this.marketInfo = {
-        trading_hours: '9:00 AM - 3:30 PM IST',
+        trading_hours: '9:00 AM - 3:45 PM IST',
         trading_days: 'Monday to Friday',
         next_session: payload.market_status?.next_open || ''
       };
@@ -620,7 +620,7 @@ export default {
            this.dataSourceMessage = liveResponse.data.data_source || '';
            
            this.marketInfo = {
-             trading_hours: '9:00 AM - 3:30 PM IST',
+             trading_hours: '9:00 AM - 3:45 PM IST',
              trading_days: 'Monday to Friday',
              next_session: ''
            };
@@ -647,7 +647,7 @@ export default {
            if (liveResponse.data.market_status) {
              this.marketStatus = liveResponse.data.market_status.status || 'CLOSED';
              this.marketInfo = {
-               trading_hours: liveResponse.data.market_status.trading_hours || '9:00 AM - 3:30 PM IST',
+               trading_hours: liveResponse.data.market_status.trading_hours || '9:00 AM - 3:45 PM IST',
                trading_days: 'Monday to Friday',
                next_session: liveResponse.data.market_status.next_open || 'Next session: Tomorrow 9:00 AM'
              };
@@ -690,7 +690,7 @@ export default {
           const statusData = response.data.data;
           this.marketStatus = statusData.market_status || 'CLOSED';
           this.marketInfo = {
-            trading_hours: statusData.trading_hours || '9:00 AM - 3:30 PM IST',
+            trading_hours: statusData.trading_hours || '9:00 AM - 3:45 PM IST',
             trading_days: statusData.trading_days || 'Monday to Friday',
             next_session: statusData.next_session || ''
           };
@@ -1059,7 +1059,7 @@ export default {
         if (response.data.success) {
           this.marketStatus = response.data.data.status;
           this.marketInfo = {
-            trading_hours: response.data.data.trading_hours || '9:00 AM - 3:30 PM IST',
+            trading_hours: response.data.data.trading_hours || '9:00 AM - 3:45 PM IST',
             trading_days: 'Monday to Friday',
             next_session: response.data.data.next_open || response.data.data.next_change || ''
           };
@@ -1069,7 +1069,7 @@ export default {
         // Fallback to default values
         this.marketStatus = 'UNKNOWN';
         this.marketInfo = {
-          trading_hours: '9:00 AM - 3:30 PM IST',
+          trading_hours: '9:00 AM - 3:45 PM IST',
           trading_days: 'Monday to Friday',
           next_session: ''
         };

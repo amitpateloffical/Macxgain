@@ -91,7 +91,7 @@
         <div class="notice-text">
           <h3>🚀 Trading Enabled 24/7</h3>
           <p class="notice-info"><strong>Trading is enabled 24/7 for testing purposes! You can trade anytime!</strong></p>
-          <p class="notice-sub">Normal market hours: <strong>{{ marketStatus.market_hours?.days || 'Monday to Friday' }}, {{ marketStatus.market_hours?.open || '9:00 AM' }} - {{ marketStatus.market_hours?.close || '3:30 PM' }} {{ marketStatus.market_hours?.timezone || 'IST' }}</strong> (for reference only)</p>
+          <p class="notice-sub">Normal market hours: <strong>{{ marketStatus.market_hours?.days || 'Monday to Friday' }}, {{ marketStatus.market_hours?.open || '9:00 AM' }} - {{ marketStatus.market_hours?.close || '3:45 PM' }} {{ marketStatus.market_hours?.timezone || 'IST' }}</strong> (for reference only)</p>
         </div>
       </div>
     </div>
@@ -186,7 +186,7 @@
         <h3 class="empty-title">No Market Data Available</h3>
         <p class="empty-message">
           {{ marketStatus === 'CLOSED' 
-            ? 'Market is currently closed. Real-time data will be available during trading hours: 9:00 AM - 3:30 PM IST (Monday to Friday)' 
+            ? 'Market is currently closed. Real-time data will be available during trading hours: 9:00 AM - 3:45 PM IST (Monday to Friday)' 
             : 'Unable to fetch market data. Please try refreshing.' 
           }}
         </p>
@@ -615,7 +615,7 @@ export default {
         next_open_time: null,
         market_hours: {
           open: '09:00',
-          close: '15:30',
+          close: '15:45',
           timezone: 'Asia/Kolkata',
           days: 'Monday to Friday'
         }
@@ -1846,7 +1846,7 @@ export default {
           next_open_time: null,
           market_hours: {
             open: '09:00',
-            close: '15:30',
+            close: '15:45',
             timezone: 'Asia/Kolkata',
             days: 'Monday to Friday'
           }
