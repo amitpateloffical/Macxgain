@@ -235,12 +235,15 @@ class FreeMarketDataService
         }
         
         // Market is open - try to fetch fresh data
-        // Try multiple free API sources in order of preference
-        $apis = [
-            'groww' => function() use ($symbol) { return $this->getOptionChainFromGroww($symbol); },
-            'nse' => function() use ($symbol) { return $this->getOptionChainFromNSE($symbol); },
-            'opify' => function() use ($symbol) { return $this->getOptionChainFromOpify($symbol); },
-        ];
+        // Try multiple API sources in order of preference (Upstox Analytics first when configured)
+        $apis = [];
+        $upstox = app(\App\Services\UpstoxAnalyticsService::class);
+        if ($upstox->isConfigured()) {
+            $apis['upstox'] = function() use ($upstox, $symbol) { return $upstox->getOptionChain($symbol); };
+        }
+        $apis['groww'] = function() use ($symbol) { return $this->getOptionChainFromGroww($symbol); };
+        $apis['nse'] = function() use ($symbol) { return $this->getOptionChainFromNSE($symbol); };
+        $apis['opify'] = function() use ($symbol) { return $this->getOptionChainFromOpify($symbol); };
         
         // Try each API source
         foreach ($apis as $apiName => $apiCall) {
@@ -644,28 +647,14 @@ class FreeMarketDataService
                 return ['success' => false, 'message' => 'Unsupported symbol for Groww API'];
             }
             
-            $relayUrl = rtrim((string) env('OPTION_CHAIN_RELAY_URL', ''), '/');
-            $url = $relayUrl !== ''
-                ? "{$relayUrl}?symbol={$mappedSymbol}"
-                : "https://groww.in/v1/api/option_chain_service/v1/option_chain/{$mappedSymbol}";
-
-            $proxy = trim((string) env('OPTION_CHAIN_PROXY', ''));
-
-            Log::info("FreeMarketDataService: Fetching from Groww API for {$mappedSymbol}", [
-                'via_relay' => $relayUrl !== '',
-                'via_proxy' => $proxy !== '',
-            ]);
-
-            $http = Http::withHeaders([
+            $url = "https://groww.in/v1/api/option_chain_service/v1/option_chain/{$mappedSymbol}";
+            
+            Log::info("FreeMarketDataService: Fetching from Groww API for {$mappedSymbol}");
+            
+            $response = Http::withHeaders([
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
                 'Accept' => 'application/json',
-            ])->timeout(15);
-
-            if ($proxy !== '') {
-                $http = $http->withOptions(['proxy' => $proxy]);
-            }
-
-            $response = $http->get($url);
+            ])->timeout(15)->get($url);
             
             if (!$response->successful()) {
                 Log::warning("Groww API failed: HTTP " . $response->status());

@@ -37,7 +37,9 @@ return [
 
     'upstox' => [
         'api_key' => env('UPSTOX_API_KEY'),
+        'analytics_token' => env('UPSTOX_ANALYTICS_TOKEN'),
         'base_url' => env('UPSTOX_BASE_URL', 'https://api.upstox.com/v2'),
+        'v3_base_url' => env('UPSTOX_V3_BASE_URL', 'https://api.upstox.com/v3'),
     ],
 
 

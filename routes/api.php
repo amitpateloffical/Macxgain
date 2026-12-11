@@ -228,6 +228,14 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::get('/upstox/top-losers', [UpstoxController::class, 'getTopLosers']);
     Route::get('/upstox/market-indices', [UpstoxController::class, 'getMarketIndices']);
     Route::get('/upstox/live-stock-data', [UpstoxController::class, 'getLiveStockData']);
+
+    // Upstox Analytics Token V2/V3 endpoints (quotes, option chain, candles)
+    Route::get('/upstox/v3/health', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'health']);
+    Route::get('/upstox/v3/quotes', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'quotes']);
+    Route::get('/upstox/v3/option-chain/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'optionChain']);
+    Route::get('/upstox/v3/option-contracts/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'optionContracts']);
+    Route::get('/upstox/v3/candles/intraday/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'intradayCandles']);
+    Route::get('/upstox/v3/candles/historical/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'historicalCandles']);
     
     // Analytics API Routes
     Route::get('/analytics', [AnalyticsController::class, 'getAnalyticsData']);
