@@ -466,112 +466,115 @@
       </div>
     </div>
 
-    <!-- Stock Purchase Modal -->
+    <!-- Stock Purchase Modal (Modern Broker-Style Light UI) -->
     <div v-if="showPurchaseModal" class="modal-overlay" @click="closePurchaseModal">
-      <div class="stock-purchase-modal" @click.stop>
-        <div class="modal-header">
-          <h3 class="modal-title">
-            <i class="fas fa-shopping-cart"></i>
-            {{ purchaseData.action }} Stock - {{ purchaseData.stock.symbol }}
-          </h3>
-          <button class="close-btn" @click="closePurchaseModal">
+      <div class="stock-purchase-modal gt-buy-modal" @click.stop>
+        <!-- Compact Header -->
+        <div class="gt-buy-head">
+          <div class="gt-buy-head-left">
+            <div class="gt-buy-sym-row">
+              <span class="gt-buy-sym">{{ purchaseData.stock.symbol }}</span>
+              <span class="gt-buy-pill" :class="purchaseData.action === 'SELL' ? 'is-sell' : 'is-buy'">
+                {{ purchaseData.action }}
+              </span>
+              <span class="gt-buy-exch">NSE EQ</span>
+            </div>
+            <div class="gt-buy-ltp">₹{{ purchaseData.stock.ltp?.toFixed(2) }}</div>
+          </div>
+          <button class="gt-opt-close" @click="closePurchaseModal" title="Close">
             <i class="fas fa-times"></i>
           </button>
         </div>
 
-        <div class="modal-body">
-          <div class="purchase-info">
-            <div class="info-row">
-              <span>Stock Symbol:</span>
-              <span>{{ purchaseData.stock.symbol }}</span>
+        <div class="gt-buy-body">
+          <!-- Compact 3-Stat Strip -->
+          <div class="gt-buy-stats">
+            <div class="gt-buy-stat">
+              <span>Day High</span>
+              <strong class="is-up">₹{{ purchaseData.stock.high?.toFixed(2) }}</strong>
             </div>
-            <div class="info-row">
-              <span>Current Price:</span>
-              <span>₹{{ purchaseData.stock.ltp?.toFixed(2) }}</span>
+            <div class="gt-buy-stat">
+              <span>Day Low</span>
+              <strong class="is-dn">₹{{ purchaseData.stock.low?.toFixed(2) }}</strong>
             </div>
-            <div class="info-row">
-              <span>Action:</span>
-              <span class="action-badge buy">{{ purchaseData.action }}</span>
-            </div>
-            <div class="info-row">
-              <span>High:</span>
-              <span>₹{{ purchaseData.stock.high?.toFixed(2) }}</span>
-            </div>
-            <div class="info-row">
-              <span>Low:</span>
-              <span>₹{{ purchaseData.stock.low?.toFixed(2) }}</span>
-            </div>
-            <div class="info-row">
-              <span>Volume:</span>
-              <span>{{ purchaseData.stock.volume?.toLocaleString() }}</span>
+            <div class="gt-buy-stat">
+              <span>Volume</span>
+              <strong>{{ purchaseData.stock.volume?.toLocaleString() }}</strong>
             </div>
           </div>
 
-          <div class="quantity-section">
-            <label class="quantity-label">Quantity:</label>
-            <div class="quantity-controls">
-              <button class="qty-btn" @click="decreasePurchaseQuantity">-</button>
-              <input 
-                v-model.number="purchaseData.quantity" 
-                type="number" 
-                class="quantity-input"
-                min="1"
-                max="10000"
-                @input="updatePurchasePrice"
-              >
-              <button class="qty-btn" @click="increasePurchaseQuantity">+</button>
+          <!-- Quantity & Price Inputs -->
+          <div class="gt-buy-form">
+            <div class="gt-buy-field">
+              <label>Quantity (Shares)</label>
+              <div class="gt-buy-stepper">
+                <button type="button" @click="decreasePurchaseQuantity">−</button>
+                <input
+                  v-model.number="purchaseData.quantity"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  @input="updatePurchasePrice"
+                />
+                <button type="button" @click="increasePurchaseQuantity">+</button>
+              </div>
+              <div class="gt-buy-chips">
+                <button
+                  v-for="q in [1, 5, 10, 25, 50]"
+                  :key="q"
+                  type="button"
+                  class="gt-buy-chip"
+                  :class="{ active: purchaseData.quantity === q }"
+                  @click="purchaseData.quantity = q; updatePurchasePrice()"
+                >{{ q }}</button>
+              </div>
             </div>
-            <div class="price-input-section">
-              <label class="price-label">Price per Share (₹):</label>
-              <input 
-                v-model.number="purchaseData.price" 
-                type="number" 
-                class="price-input"
+
+            <div class="gt-buy-field">
+              <label>Price per Share (₹)</label>
+              <input
+                v-model.number="purchaseData.price"
+                type="number"
+                class="gt-buy-input"
                 :placeholder="purchaseData.stock.ltp?.toFixed(2)"
                 step="0.01"
                 min="0.01"
                 @input="updatePurchaseTotal"
-              >
+              />
             </div>
           </div>
 
-          <div class="purchase-summary">
-            <div class="summary-row">
-              <span>Quantity:</span>
-              <span>{{ purchaseData.quantity }} shares</span>
+          <!-- Order Summary Card -->
+          <div class="gt-buy-summary">
+            <div class="gt-buy-sum-row">
+              <span>Order Value ({{ purchaseData.quantity }} × ₹{{ purchaseData.price?.toFixed(2) || purchaseData.stock.ltp?.toFixed(2) }})</span>
+              <strong class="gt-buy-total">₹{{ getPurchaseTotalAmount().toLocaleString() }}</strong>
             </div>
-            <div class="summary-row">
-              <span>Price per Share:</span>
-              <span>₹{{ purchaseData.price?.toFixed(2) || purchaseData.stock.ltp?.toFixed(2) }}</span>
+            <div class="gt-buy-sum-row">
+              <span>Available Balance</span>
+              <strong>₹{{ user.balance?.toLocaleString() }}</strong>
             </div>
-            <div class="summary-row">
-              <span>Total Amount:</span>
-              <span class="total-amount">₹{{ getPurchaseTotalAmount().toLocaleString() }}</span>
-            </div>
-            <div class="summary-row">
-              <span>Available Balance:</span>
-              <span>₹{{ user.balance?.toLocaleString() }}</span>
-            </div>
-            <div class="summary-row" :class="getPurchaseTotalAmount() > user.balance ? 'insufficient' : 'sufficient'">
-              <span>Status:</span>
-              <span>{{ getPurchaseTotalAmount() > user.balance ? 'Insufficient Balance' : 'Sufficient Balance' }}</span>
+            <div class="gt-buy-sum-row gt-buy-status-row">
+              <span>Margin Status</span>
+              <span class="gt-buy-status" :class="getPurchaseTotalAmount() > user.balance ? 'is-bad' : 'is-ok'">
+                <i :class="getPurchaseTotalAmount() > user.balance ? 'fas fa-exclamation-circle' : 'fas fa-check-circle'"></i>
+                {{ getPurchaseTotalAmount() > user.balance ? 'Insufficient Balance' : 'Sufficient Balance' }}
+              </span>
             </div>
           </div>
         </div>
 
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closePurchaseModal">
-            <i class="fas fa-times"></i>
-            Cancel
-          </button>
-          <button 
-            class="btn btn-primary"
+        <div class="gt-buy-foot">
+          <button type="button" class="gt-buy-cancel" @click="closePurchaseModal">Cancel</button>
+          <button
+            type="button"
+            class="gt-buy-submit"
+            :class="purchaseData.action === 'SELL' ? 'is-sell' : 'is-buy'"
             @click="executePurchase"
             :disabled="getPurchaseTotalAmount() > user.balance || purchaseData.quantity < 1"
-            :title="`Total: ₹${getPurchaseTotalAmount()}, Balance: ₹${user.balance}, Disabled: ${getPurchaseTotalAmount() > user.balance || purchaseData.quantity < 1}`"
           >
             <i class="fas fa-check-circle"></i>
-            Place Order
+            {{ purchaseData.action }} {{ purchaseData.stock.symbol }} · ₹{{ getPurchaseTotalAmount().toLocaleString() }}
           </button>
         </div>
       </div>
@@ -3130,6 +3133,264 @@ export default {
 }
 .gt-oc-btn.is-sell {
   background: #ef4444;
+}
+
+/* Modern Broker-Style BUY/SELL Stock Modal (.gt-buy-modal) */
+.ai-trading-session .gt-buy-modal {
+  max-width: 480px !important;
+  width: 94% !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+}
+.gt-buy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.gt-buy-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gt-buy-sym-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gt-buy-sym {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gt-buy-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+.gt-buy-pill.is-buy {
+  background: #dcfce7;
+  color: #15803d;
+}
+.gt-buy-pill.is-sell {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.gt-buy-exch {
+  font-size: 10px;
+  font-weight: 700;
+  color: #2563eb;
+  background: #dbeafe;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.gt-buy-ltp {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.gt-buy-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gt-buy-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.gt-buy-stat {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gt-buy-stat span {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+.gt-buy-stat strong {
+  font-size: 13px;
+  color: #0f172a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gt-buy-stat strong.is-up {
+  color: #15803d;
+}
+.gt-buy-stat strong.is-dn {
+  color: #dc2626;
+}
+.gt-buy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gt-buy-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155 !important;
+  margin-bottom: 6px;
+}
+.gt-buy-stepper {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  gap: 8px;
+}
+.gt-buy-stepper button {
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gt-buy-stepper button:hover {
+  background: #e2e8f0;
+}
+.gt-buy-stepper input,
+.gt-buy-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gt-buy-stepper input {
+  text-align: center;
+}
+.gt-buy-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.gt-buy-chip {
+  flex: 1;
+  padding: 5px 0;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gt-buy-chip.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+.gt-buy-summary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gt-buy-sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #475569;
+}
+.gt-buy-sum-row strong {
+  color: #0f172a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gt-buy-total {
+  font-size: 16px !important;
+  color: #2563eb !important;
+}
+.gt-buy-status-row {
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}
+.gt-buy-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.gt-buy-status.is-ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+.gt-buy-status.is-bad {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.gt-buy-foot {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+.gt-buy-cancel {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gt-buy-cancel:hover {
+  background: #f1f5f9;
+}
+.gt-buy-submit {
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.gt-buy-submit.is-buy {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+.gt-buy-submit.is-sell {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+.gt-buy-submit:disabled {
+  background: #cbd5e1 !important;
+  color: #64748b !important;
+  cursor: not-allowed;
 }
 
 /* Stock Purchase Modal */
