@@ -2807,6 +2807,60 @@ export default {
 .ai-trading-session .stock-options-modal .sub-header {
   color: #64748b !important;
 }
+/* Options Chain rows - crisp Light Theme */
+.ai-trading-session .stock-options-modal .option-row {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+.ai-trading-session .stock-options-modal .option-row:hover {
+  background: #f8fafc !important;
+}
+.ai-trading-session .stock-options-modal .call-ltp,
+.ai-trading-session .stock-options-modal .put-ltp {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .stock-options-modal .cell.strike-section,
+.ai-trading-session .stock-options-modal .strike-price,
+.ai-trading-session .stock-options-modal .strike-badge {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  font-weight: 700 !important;
+}
+
+/* Trade Execution Modal (BUY CALL / PUT) - crisp Light Theme */
+.ai-trading-session .trade-modal .lot-label,
+.ai-trading-session .trade-modal .info-row span:first-child,
+.ai-trading-session .trade-modal .summary-row span:first-child {
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+.ai-trading-session .trade-modal .lot-value,
+.ai-trading-session .trade-modal .quantity-display,
+.ai-trading-session .trade-modal .total-amount,
+.ai-trading-session .trade-modal .summary-row.sufficient,
+.ai-trading-session .trade-modal .summary-row.sufficient span {
+  color: #15803d !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .trade-modal .summary-row.insufficient,
+.ai-trading-session .trade-modal .summary-row.insufficient span {
+  color: #dc2626 !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .trade-modal .lot-info {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+.ai-trading-session .trade-modal input,
+.ai-trading-session .trade-modal .lot-input,
+.ai-trading-session .trade-modal .price-input {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
 
 /* Stock Purchase Modal */
 .stock-purchase-modal {
