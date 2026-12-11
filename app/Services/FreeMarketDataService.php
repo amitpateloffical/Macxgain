@@ -358,6 +358,13 @@ class FreeMarketDataService
                 'Accept-Language' => 'en-US,en;q=0.9',
                 'Referer' => 'https://www.nseindia.com/',
             ])->timeout(15)->get($indicesUrl);
+
+            if (!$response->successful()) {
+                Log::warning('FreeMarketDataService: NSE allIndices HTTP error', [
+                    'status' => $response->status(),
+                    'rate_limited' => in_array($response->status(), [403, 429], true),
+                ]);
+            }
             
             if ($response->successful()) {
                 $data = $response->json();
@@ -539,9 +546,20 @@ class FreeMarketDataService
                 }
             });
 
+            $yahooErrors = [];
             foreach ($yahooSymbols as $yahooSymbol => $displaySymbol) {
                 $response = $responses[$displaySymbol] ?? null;
-                if (!$response || $response instanceof \Throwable || !$response->successful()) {
+                if (!$response) {
+                    $yahooErrors['empty'] = ($yahooErrors['empty'] ?? 0) + 1;
+                    continue;
+                }
+                if ($response instanceof \Throwable) {
+                    $yahooErrors['exception'] = ($yahooErrors['exception'] ?? 0) + 1;
+                    continue;
+                }
+                if (!$response->successful()) {
+                    $code = 'HTTP_' . $response->status();
+                    $yahooErrors[$code] = ($yahooErrors[$code] ?? 0) + 1;
                     continue;
                 }
 
@@ -586,6 +604,14 @@ class FreeMarketDataService
                 ];
             }
 
+            if (!empty($yahooErrors)) {
+                Log::warning('FreeMarketDataService: Yahoo Finance fetch issues', [
+                    'errors' => $yahooErrors,
+                    'fetched' => count($marketData),
+                    'rate_limited' => isset($yahooErrors['HTTP_429']),
+                ]);
+            }
+
             if (!empty($marketData)) {
                 return [
                     'success' => true,
@@ -597,6 +623,7 @@ class FreeMarketDataService
 
             return ['success' => false, 'message' => 'Yahoo Finance API returned no data'];
         } catch (\Exception $e) {
+            Log::error('FreeMarketDataService: Yahoo Finance exception - ' . $e->getMessage());
             return ['success' => false, 'message' => 'Yahoo Finance error: ' . $e->getMessage()];
         }
     }

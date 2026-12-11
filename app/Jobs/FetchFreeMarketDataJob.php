@@ -53,7 +53,7 @@ class FetchFreeMarketDataJob implements ShouldQueue
                 $storedCount = MarketData::storeMarketData($freeDataResult['data'], $isMarketLive, $marketStatus);
                 
                 // Also store in cache with short expiry (10 seconds) for real-time data
-                $cacheKey = 'free_market_data_' . md5(implode(',', []));
+                $cacheKey = 'free_market_job_result';
                 Cache::put('free_market_data', $freeDataResult['data'], 10);
                 Cache::put('free_market_last_update', now(), 10);
                 Cache::put('free_market_data_type', $isMarketLive ? 'LIVE' : 'HISTORICAL', 10);
@@ -76,7 +76,7 @@ class FetchFreeMarketDataJob implements ShouldQueue
                         $storedCount = MarketData::storeMarketData($marketData, $isMarketLive, $marketStatus);
                         
                         // Also store in cache
-                        $cacheKey = 'free_market_data_' . md5(implode(',', []));
+                        $cacheKey = 'free_market_job_result';
                         Cache::put('free_market_data', $marketData, 10);
                         Cache::put('free_market_last_update', now(), 10);
                         Cache::put('free_market_data_type', $isMarketLive ? 'LIVE' : 'HISTORICAL', 10);
