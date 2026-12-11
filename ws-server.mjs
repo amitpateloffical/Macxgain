@@ -9,6 +9,14 @@ const REDIS_PORT = Number(process.env.REDIS_PORT || 6379);
 const wss = new WebSocketServer({ port: WS_PORT });
 const sub = new Redis({ host: REDIS_HOST, port: REDIS_PORT });
 
+const ts = () => new Date().toISOString();
+const logInfo = (...args) => console.log(`[${ts()}] [WS]`, ...args);
+const logError = (...args) => console.error(`[${ts()}] [WS]`, ...args);
+
+sub.on('error', (err) => logError('Redis error:', err.message));
+sub.on('reconnecting', (delay) => logInfo(`Redis reconnecting in ${delay}ms...`));
+sub.on('close', () => logError('Redis connection closed'));
+
 let lastSnapshot = null;
 
 async function fetchSnapshotFromLaravel() {
@@ -16,14 +24,17 @@ async function fetchSnapshotFromLaravel() {
     const res = await fetch(`${LARAVEL_URL}/api/truedata/live-data`, {
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      logError(`Laravel snapshot HTTP ${res.status}`);
+      return null;
+    }
     const json = await res.json();
     if (json && json.success && json.data) {
       lastSnapshot = json;
       return json;
     }
   } catch (err) {
-    console.error('[WS] Failed to fetch initial snapshot:', err.message);
+    logError('Failed to fetch initial snapshot:', err.message);
   }
   return null;
 }

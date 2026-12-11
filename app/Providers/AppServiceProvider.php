@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Queue\Events\JobFailed;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,11 +28,29 @@ class AppServiceProvider extends ServiceProvider
     {
         // Force HTTPS for production domain or if running on HTTPS
         $isHttpsRequest = request()->isSecure() || request()->header('x-forwarded-proto') === 'https';
-        $isProductionDomain = in_array(request()->getHost(), ['macxgain.com', 'www.macxgain.com']);
+        $isProductionDomain = in_array(request()->getHost(), ['macxgain.com', 'www.macxgain.com', 'good-trade.online', 'www.good-trade.online']);
         
         if (env('APP_ENV') === 'production' && ($isHttpsRequest || $isProductionDomain)) {
             URL::forceScheme('https');
         }
+
+        // Log every failed queue job for production debugging
+        Queue::failing(function (JobFailed $event) {
+            Log::error('Queue job failed', [
+                'connection' => $event->connectionName,
+                'job' => $event->job->resolveName(),
+                'queue' => $event->job->getQueue(),
+                'exception' => $event->exception->getMessage(),
+            ]);
+        });
+
+        // Log slow database queries (> 500ms)
+        DB::whenQueryingForLongerThan(500, function ($connection, $event) {
+            Log::warning('Slow DB query detected (>500ms)', [
+                'connection' => $connection->getName(),
+                'url' => app()->runningInConsole() ? 'console' : request()->fullUrl(),
+            ]);
+        });
         
         // Schedule TrueData WebSocket script
         $this->scheduleTrueDataWebSocket();
