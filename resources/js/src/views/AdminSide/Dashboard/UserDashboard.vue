@@ -640,10 +640,13 @@ const submitOptionOrder = async () => {
     const unitPrice = Number(opt.ltp || opt.last_price || opt.price || 0);
     const lotSize = Number(opt.lot_size || 50);
     const lots = Number(tradeLots.value) || 1;
+    // Backend accepts only CALL / PUT; option chain returns CE / PE
+    const rawType = String(opt.option_type || opt.type || '').toUpperCase();
+    const normalizedType = (rawType === 'CE' || rawType === 'CALL') ? 'CALL' : 'PUT';
     const res = await axios.post('/ai-trading/execute-trade', {
       user_id: userId,
       stock_symbol: tradeStock.value.symbol,
-      option_type: (opt.option_type || opt.type || 'CALL').toUpperCase(),
+      option_type: normalizedType,
       action: tradeAction.value,
       strike_price: Number(opt.strike_price || opt.strike || 0),
       unit_price: unitPrice,
