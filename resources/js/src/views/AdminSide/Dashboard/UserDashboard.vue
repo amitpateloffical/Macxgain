@@ -434,7 +434,20 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import axios from "@axios";
+import Swal from "sweetalert2";
 import CandlestickChart from "@/components/CandlestickChart.vue";
+
+const showToast = (icon, title) => {
+  Swal.fire({
+    toast: true,
+    position: 'top-end',
+    icon,
+    title,
+    showConfirmButton: false,
+    timer: 3500,
+    timerProgressBar: true,
+  });
+};
 
 // Reactive data
 const loading = ref(false);
@@ -618,12 +631,15 @@ const submitEquityOrder = async () => {
     });
     if (res.data?.success) {
       tradeSuccess.value = `${tradeAction.value} order placed for ${tradeStock.value.symbol}!`;
+      showToast('success', tradeSuccess.value);
       setTimeout(() => closeTradeSheet(), 1200);
     } else {
       tradeError.value = res.data?.message || 'Failed to place order';
+      showToast('error', tradeError.value);
     }
   } catch (err) {
     tradeError.value = err?.response?.data?.message || 'Failed to place order';
+    showToast('error', tradeError.value);
   } finally {
     tradeSubmitting.value = false;
   }
@@ -658,12 +674,15 @@ const submitOptionOrder = async () => {
     });
     if (res.data?.success) {
       tradeSuccess.value = `Option order #${res.data.order_id || ''} executed!`;
+      showToast('success', tradeSuccess.value);
       setTimeout(() => closeTradeSheet(), 1200);
     } else {
       tradeError.value = res.data?.message || 'Failed to execute option trade';
+      showToast('error', tradeError.value);
     }
   } catch (err) {
     tradeError.value = err?.response?.data?.message || 'Failed to execute option trade';
+    showToast('error', tradeError.value);
   } finally {
     tradeSubmitting.value = false;
   }
