@@ -40,26 +40,42 @@ class FreeMarketDataService
 
         return Cache::remember($cacheKey, $this->cacheTimeout, function () use ($symbols) {
             try {
-                // Fetch NSE first (lazy - do not call AlphaVantage/Yahoo unnecessarily)
-                $nseResult = $this->getFromNSEIndia($symbols);
-                $yahooResult = $this->getFromYahooFinance($symbols);
-
                 $merged = [];
                 $apiName = null;
 
-                if ($nseResult['success'] && !empty($nseResult['data'])) {
-                    $merged = $nseResult['data'];
-                    $apiName = 'nse_india';
+                // Primary: Upstox Analytics V3 batch Full Market Quotes (single fast call for 60+ symbols)
+                $upstox = app(\App\Services\UpstoxAnalyticsService::class);
+                if ($upstox->isConfigured()) {
+                    $upstoxSymbols = !empty($symbols) ? $symbols : $upstox->getDefaultMarketSymbols();
+                    $upstoxResult = $upstox->getFullMarketQuotes($upstoxSymbols);
+                    if (!empty($upstoxResult['success']) && !empty($upstoxResult['data'])) {
+                        $merged = $upstoxResult['data'];
+                        $apiName = 'live_market_feed';
+                    }
                 }
 
-                // Merge Yahoo Finance real data (adds SENSEX + top NSE stocks with OHLC/volume, or serves as fallback)
-                if ($yahooResult['success'] && !empty($yahooResult['data'])) {
-                    foreach ($yahooResult['data'] as $sym => $row) {
-                        if (!isset($merged[$sym])) {
-                            $merged[$sym] = $row;
+                // Fallback / supplement from NSE & Yahoo if Upstox is not configured or returned few symbols
+                if (count($merged) < 20) {
+                    $nseResult = $this->getFromNSEIndia($symbols);
+                    $yahooResult = $this->getFromYahooFinance($symbols);
+
+                    if ($nseResult['success'] && !empty($nseResult['data'])) {
+                        foreach ($nseResult['data'] as $sym => $row) {
+                            if (!isset($merged[$sym])) {
+                                $merged[$sym] = $row;
+                            }
                         }
+                        $apiName = $apiName ? "{$apiName}+nse_india" : 'nse_india';
                     }
-                    $apiName = $apiName ? "{$apiName}+yahoo_finance" : 'yahoo_finance';
+
+                    if ($yahooResult['success'] && !empty($yahooResult['data'])) {
+                        foreach ($yahooResult['data'] as $sym => $row) {
+                            if (!isset($merged[$sym])) {
+                                $merged[$sym] = $row;
+                            }
+                        }
+                        $apiName = $apiName ? "{$apiName}+yahoo_finance" : 'yahoo_finance';
+                    }
                 }
 
                 if (!empty($merged)) {

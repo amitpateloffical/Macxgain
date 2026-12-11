@@ -256,7 +256,7 @@
           </button>
         </div>
 
-        <!-- Mode Switcher: Equity vs Option Chain -->
+        <!-- Mode Switcher: Equity vs Option Chain vs Chart -->
         <div class="gt-ts-modes">
           <button type="button" class="gt-ts-mode" :class="{ active: tradeMode === 'equity' }" @click="tradeMode = 'equity'">
             <i class="fas fa-chart-simple"></i> Equity
@@ -264,9 +264,18 @@
           <button type="button" class="gt-ts-mode" :class="{ active: tradeMode === 'options' }" @click="switchToOptions">
             <i class="fas fa-layer-group"></i> Option Chain
           </button>
+          <button type="button" class="gt-ts-mode" :class="{ active: tradeMode === 'chart' }" @click="tradeMode = 'chart'">
+            <i class="fas fa-chart-line"></i> Chart
+          </button>
         </div>
 
         <div class="gt-ts-body">
+          <!-- Chart Mode -->
+          <template v-if="tradeMode === 'chart'">
+            <CandlestickChart :symbol="tradeStock.symbol" />
+          </template>
+
+          <template v-else>
           <!-- BUY / SELL Toggle -->
           <div class="gt-ts-sides">
             <button type="button" class="gt-ts-side is-buy" :class="{ active: tradeAction === 'BUY' }" @click="tradeAction = 'BUY'">
@@ -355,6 +364,7 @@
               </button>
             </template>
           </template>
+          </template>
         </div>
       </div>
     </div>
@@ -364,6 +374,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import axios from "@axios";
+import CandlestickChart from "@/components/CandlestickChart.vue";
 
 // Reactive data
 const loading = ref(false);

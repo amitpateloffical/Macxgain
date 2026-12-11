@@ -17,6 +17,7 @@ class UpstoxAnalyticsService
      * Raw Upstox keys (e.g. "NSE_INDEX|Nifty 50" or "NSE_EQ|INE002A01018") are also accepted directly.
      */
     private const INSTRUMENT_MAP = [
+        // Major Indices
         'NIFTY 50' => 'NSE_INDEX|Nifty 50',
         'NIFTY' => 'NSE_INDEX|Nifty 50',
         'NIFTY50' => 'NSE_INDEX|Nifty 50',
@@ -25,31 +26,84 @@ class UpstoxAnalyticsService
         'BANK NIFTY' => 'NSE_INDEX|Nifty Bank',
         'FINNIFTY' => 'NSE_INDEX|Nifty Fin Service',
         'NIFTY FIN SERVICE' => 'NSE_INDEX|Nifty Fin Service',
+        'NIFTY FINANCIAL SERVICES' => 'NSE_INDEX|Nifty Fin Service',
         'MIDCPNIFTY' => 'NSE_INDEX|NIFTY MID SELECT',
+        'NIFTY NEXT 50' => 'NSE_INDEX|Nifty Next 50',
+        'NIFTY MIDCAP 100' => 'NSE_INDEX|NIFTY MIDCAP 100',
+        'NIFTY IT' => 'NSE_INDEX|Nifty IT',
         'SENSEX' => 'BSE_INDEX|SENSEX',
         'BANKEX' => 'BSE_INDEX|BANKEX',
         'INDIA VIX' => 'NSE_INDEX|India VIX',
-        'RELIANCE' => 'NSE_EQ|INE002A01018',
-        'TCS' => 'NSE_EQ|INE467B01029',
-        'HDFCBANK' => 'NSE_EQ|INE040A01034',
-        'ICICIBANK' => 'NSE_EQ|INE090A01021',
-        'INFY' => 'NSE_EQ|INE009A01021',
-        'SBIN' => 'NSE_EQ|INE062A01020',
-        'BHARTIARTL' => 'NSE_EQ|INE397D01024',
-        'ITC' => 'NSE_EQ|INE154A01025',
-        'LT' => 'NSE_EQ|INE018A01030',
-        'AXISBANK' => 'NSE_EQ|INE238A01034',
-        'KOTAKBANK' => 'NSE_EQ|INE237A01028',
-        'BAJFINANCE' => 'NSE_EQ|INE296A01024',
-        'MARUTI' => 'NSE_EQ|INE585B01010',
-        'TATAMOTORS' => 'NSE_EQ|INE155A01022',
-        'SUNPHARMA' => 'NSE_EQ|INE044A01036',
-        'WIPRO' => 'NSE_EQ|INE075A01022',
-        'HCLTECH' => 'NSE_EQ|INE860A01027',
-        'ASIANPAINT' => 'NSE_EQ|INE021A01026',
-        'TITAN' => 'NSE_EQ|INE280A01028',
+
+        // Nifty 50 / F&O Equities
         'ADANIENT' => 'NSE_EQ|INE423A01024',
+        'ADANIPORTS' => 'NSE_EQ|INE742F01042',
+        'APOLLOHOSP' => 'NSE_EQ|INE437A01024',
+        'ASIANPAINT' => 'NSE_EQ|INE021A01026',
+        'AXISBANK' => 'NSE_EQ|INE238A01034',
+        'BAJAJ-AUTO' => 'NSE_EQ|INE917I01010',
+        'BAJAJFINSV' => 'NSE_EQ|INE918I01026',
+        'BAJFINANCE' => 'NSE_EQ|INE296A01024',
+        'BEL' => 'NSE_EQ|INE263A01024',
+        'BHARTIARTL' => 'NSE_EQ|INE397D01024',
+        'BPCL' => 'NSE_EQ|INE029A01011',
+        'BRITANNIA' => 'NSE_EQ|INE216A01030',
+        'CIPLA' => 'NSE_EQ|INE059A01026',
+        'COALINDIA' => 'NSE_EQ|INE522F01014',
+        'DIVISLAB' => 'NSE_EQ|INE361B01024',
+        'DRREDDY' => 'NSE_EQ|INE089A01031',
+        'EICHERMOT' => 'NSE_EQ|INE066A01021',
+        'GRASIM' => 'NSE_EQ|INE047A01021',
+        'HCLTECH' => 'NSE_EQ|INE860A01027',
+        'HDFCBANK' => 'NSE_EQ|INE040A01034',
+        'HDFCLIFE' => 'NSE_EQ|INE795G01014',
+        'HEROMOTOCO' => 'NSE_EQ|INE158A01026',
+        'HINDALCO' => 'NSE_EQ|INE038A01020',
+        'HINDUNILVR' => 'NSE_EQ|INE030A01027',
+        'ICICIBANK' => 'NSE_EQ|INE090A01021',
+        'INDUSINDBK' => 'NSE_EQ|INE095A01012',
+        'INFY' => 'NSE_EQ|INE009A01021',
+        'ITC' => 'NSE_EQ|INE154A01025',
+        'JSWSTEEL' => 'NSE_EQ|INE019A01038',
+        'KOTAKBANK' => 'NSE_EQ|INE237A01028',
+        'LT' => 'NSE_EQ|INE018A01030',
+        'M&M' => 'NSE_EQ|INE101A01026',
+        'MARUTI' => 'NSE_EQ|INE585B01010',
+        'NESTLEIND' => 'NSE_EQ|INE239A01024',
+        'NTPC' => 'NSE_EQ|INE733E01010',
+        'ONGC' => 'NSE_EQ|INE213A01029',
+        'POWERGRID' => 'NSE_EQ|INE752E01010',
+        'RELIANCE' => 'NSE_EQ|INE002A01018',
+        'SBILIFE' => 'NSE_EQ|INE123W01016',
+        'SBIN' => 'NSE_EQ|INE062A01020',
+        'SHRIRAMFIN' => 'NSE_EQ|INE721A01047',
+        'SUNPHARMA' => 'NSE_EQ|INE044A01036',
+        'TATACONSUM' => 'NSE_EQ|INE192A01025',
+        'TATAMOTORS' => 'NSE_EQ|INE155A01022',
+        'TATASTEEL' => 'NSE_EQ|INE081A01020',
+        'TCS' => 'NSE_EQ|INE467B01029',
+        'TECHM' => 'NSE_EQ|INE669C01036',
+        'TITAN' => 'NSE_EQ|INE280A01028',
+        'TRENT' => 'NSE_EQ|INE849A01020',
+        'ULTRACEMCO' => 'NSE_EQ|INE481G01011',
+        'WIPRO' => 'NSE_EQ|INE075A01022',
     ];
+
+    /**
+     * Canonical list of primary symbols (no duplicate aliases) for batch market quotes.
+     */
+    public function getDefaultMarketSymbols(): array
+    {
+        $seenKeys = [];
+        $symbols = [];
+        foreach (self::INSTRUMENT_MAP as $sym => $key) {
+            if (!isset($seenKeys[$key])) {
+                $seenKeys[$key] = true;
+                $symbols[] = $sym;
+            }
+        }
+        return $symbols;
+    }
 
     public function __construct()
     {
@@ -485,6 +539,52 @@ class UpstoxAnalyticsService
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => $e->getMessage(), 'data' => []];
         }
+    }
+
+    /**
+     * Unified chart candles helper with Redis caching and intraday -> historical fallback
+     * so charts always display real candles even after market close or on weekends.
+     * Supported timeframes: 1m, 5m, 15m, 30m, 1h, 1D, 1W
+     */
+    public function getCandlesForChart(string $symbol, string $timeframe = '5m'): array
+    {
+        $tf = trim($timeframe);
+        $cacheKey = 'upstox_chart_candles_' . md5(strtoupper($symbol) . '_' . $tf);
+        $isMarketOpen = (app(\App\Services\MarketStatusService::class)->getMarketStatus()['status'] ?? 'CLOSED') === 'OPEN';
+        $ttl = $isMarketOpen ? 30 : 600;
+
+        return Cache::remember($cacheKey, $ttl, function () use ($symbol, $tf) {
+            $now = now('Asia/Kolkata');
+
+            if ($tf === '1D') {
+                return $this->getHistoricalCandles($symbol, 'days', 1, $now->format('Y-m-d'), $now->copy()->subDays(90)->format('Y-m-d'));
+            }
+            if ($tf === '1W') {
+                return $this->getHistoricalCandles($symbol, 'weeks', 1, $now->format('Y-m-d'), $now->copy()->subDays(365)->format('Y-m-d'));
+            }
+
+            [$unit, $interval] = match ($tf) {
+                '1m' => ['minutes', 1],
+                '15m' => ['minutes', 15],
+                '30m' => ['minutes', 30],
+                '1h' => ['hours', 1],
+                default => ['minutes', 5],
+            };
+
+            $intraday = $this->getIntradayCandles($symbol, $unit, $interval);
+            if (!empty($intraday['success']) && !empty($intraday['data'])) {
+                return $intraday;
+            }
+
+            // Fallback to recent historical candles (last 7 days) when intraday is empty
+            return $this->getHistoricalCandles(
+                $symbol,
+                $unit,
+                $interval,
+                $now->format('Y-m-d'),
+                $now->copy()->subDays(7)->format('Y-m-d')
+            );
+        });
     }
 
     /**

@@ -65,4 +65,11 @@ class UpstoxAnalyticsController extends Controller
 
         return response()->json($result, ($result['success'] ?? false) ? 200 : 503);
     }
+
+    public function chartCandles(Request $request, string $symbol): JsonResponse
+    {
+        $timeframe = (string) $request->query('timeframe', '5m');
+        $result = $this->upstox->getCandlesForChart($symbol, $timeframe);
+        return response()->json($result, ($result['success'] ?? false) ? 200 : 503);
+    }
 }

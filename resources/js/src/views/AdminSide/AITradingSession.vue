@@ -221,6 +221,11 @@
             </div>
           </div>
 
+          <!-- Candlestick Chart -->
+          <div v-if="selectedStock && selectedStock.symbol" style="margin-bottom: 16px;">
+            <CandlestickChart :symbol="selectedStock.symbol" />
+          </div>
+
           <!-- Options Trading Section -->
           <div class="options-trading-section">
             <div class="options-header-section">
@@ -590,9 +595,13 @@
 <script>
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import CandlestickChart from '@/components/CandlestickChart.vue';
 
 export default {
   name: 'AITradingSession',
+  components: {
+    CandlestickChart,
+  },
   data() {
     return {
       user: {},
@@ -1195,14 +1204,7 @@ export default {
         
         const mappedSymbol = symbolMap[symbol] || symbol;
         console.log(`📊 Mapped symbol: ${symbol} → ${mappedSymbol}`);
-        
-        // Check if symbol has options trading
-        if (symbol === 'SENSEX') {
-          // Silently skip opening options for SENSEX without showing an error
-          this.closeStockOptions();
-          return;
-        }
-        
+
         // Use dynamic expiry selection - let backend choose the best available expiry
         const apiUrl = `/api/truedata/options/chain/${encodeURIComponent(mappedSymbol)}`;
         console.log(`🌐 API URL: ${apiUrl}`);

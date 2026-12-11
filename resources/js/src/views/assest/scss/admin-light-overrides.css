@@ -2608,7 +2608,7 @@
 }
 .gt-ts-modes {
   display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-columns: repeat(3, 1fr) !important;
   gap: 6px !important;
   padding: 10px 14px 0 !important;
 }

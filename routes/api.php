@@ -159,6 +159,7 @@ Route::get('/truedata/market-stats', [MarketDataController::class, 'getMarketDat
 // Options API Routes
 Route::get('/truedata/options/valid-symbols', [MarketDataController::class, 'getValidOptionSymbols']);
 Route::get('/truedata/options/chain/{symbol}', [MarketDataController::class, 'getOptionChain']);
+Route::get('/market-data/candles/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'chartCandles']);
 Route::get('/truedata/options/expiries/{symbol}', [MarketDataController::class, 'getOptionExpiries']);
 // Test route for debugging
 Route::get('/truedata/test', function() {
