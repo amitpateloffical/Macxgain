@@ -2656,109 +2656,107 @@ export default {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
-/* Stock Purchase Modal - scoped overrides matching AI Trading Session dark palette
-   (#0d0d1a page, rgba(255,255,255,.05) cards, #00ff88 buy/profit, #ff4444 sell/loss).
-   Beats global light-theme.css !important rules via higher specificity. */
+/* Stock Purchase Modal - clean Light Theme matching Good Trade Admin Panel */
 .modal-overlay .stock-purchase-modal {
-  background: linear-gradient(145deg, #0d0d1a, #14142b) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #e2e8f0 !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6) !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-header,
 .modal-overlay .stock-purchase-modal .modal-footer {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-title {
-  color: #ffffff !important;
+  color: #0f172a !important;
 }
 .modal-overlay .stock-purchase-modal .close-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #cbd5e1 !important;
+  background: #e2e8f0 !important;
+  color: #334155 !important;
 }
 .modal-overlay .stock-purchase-modal .close-btn:hover {
-  background: rgba(255, 68, 68, 0.2) !important;
-  color: #ff4444 !important;
+  background: #cbd5e1 !important;
+  color: #0f172a !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body {
-  background: transparent !important;
+  background: #ffffff !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .purchase-info,
 .modal-overlay .stock-purchase-modal .modal-body .purchase-summary {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .info-row span:first-child,
 .modal-overlay .stock-purchase-modal .modal-body .summary-row span:first-child {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .info-row span:last-child,
 .modal-overlay .stock-purchase-modal .modal-body .summary-row span:last-child {
-  color: #ffffff !important;
+  color: #0f172a !important;
   font-weight: 600;
 }
 .modal-overlay .stock-purchase-modal .modal-body .info-row {
-  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+  border-bottom-color: #e2e8f0 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .summary-row.insufficient span:last-child {
-  color: #ff4444 !important;
+  color: #dc2626 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .summary-row.sufficient span:last-child {
-  color: #00ff88 !important;
+  color: #16a34a !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .total-amount {
-  color: #00ff88 !important;
+  color: #0d6efd !important;
+  font-weight: 700;
 }
 .modal-overlay .stock-purchase-modal .modal-body .action-badge.buy {
-  background: rgba(0, 255, 136, 0.15) !important;
-  color: #00ff88 !important;
+  background: #dcfce7 !important;
+  color: #15803d !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .action-badge.sell {
-  background: rgba(255, 68, 68, 0.15) !important;
-  color: #ff4444 !important;
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
 }
-.modal-overlay .stock-purchase-modal .modal-body .quantity-label {
-  color: #00ff88 !important;
-}
+.modal-overlay .stock-purchase-modal .modal-body .quantity-label,
 .modal-overlay .stock-purchase-modal .modal-body .price-label {
-  color: #94a3b8 !important;
+  color: #334155 !important;
+  font-weight: 600;
 }
 .modal-overlay .stock-purchase-modal .modal-body .quantity-input,
 .modal-overlay .stock-purchase-modal .modal-body .price-input {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .quantity-input:focus,
 .modal-overlay .stock-purchase-modal .modal-body .price-input:focus {
-  background: rgba(0, 255, 136, 0.06) !important;
-  border-color: rgba(0, 255, 136, 0.5) !important;
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1) !important;
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .qty-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  color: #ffffff !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
 }
 .modal-overlay .stock-purchase-modal .modal-body .qty-btn:hover {
-  background: rgba(0, 255, 136, 0.15) !important;
-  border-color: rgba(0, 255, 136, 0.4) !important;
-  color: #00ff88 !important;
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
 }
 .modal-overlay .stock-purchase-modal .modal-footer .btn-secondary {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
 }
 .modal-overlay .stock-purchase-modal .modal-footer .btn-primary {
-  background: linear-gradient(135deg, #00c853, #00ff88) !important;
-  color: #0d0d1a !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
   border: none !important;
-  font-weight: 700;
+  font-weight: 600;
 }
 .modal-overlay .stock-purchase-modal .modal-footer .btn-primary:disabled {
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: #cbd5e1 !important;
   color: #64748b !important;
 }
 
