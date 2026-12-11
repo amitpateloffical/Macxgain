@@ -197,155 +197,143 @@
       </div>
     </div>
 
-    <!-- Stock Options Modal -->
+    <!-- Stock Options Modal (Modern Broker-Style UI) -->
     <div v-if="selectedStock" class="modal-overlay" @click="closeStockOptions">
-      <div class="stock-options-modal" @click.stop>
-        <div class="modal-header">
-          <h2 class="modal-title">
-            <i class="fas fa-chart-line"></i>
-            Options Trading - {{ selectedStock.symbol }}
-          </h2>
-          <button class="close-btn" @click="closeStockOptions">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <!-- Stock Info -->
-          <div class="stock-info-section">
-            <div class="stock-price-large">₹{{ selectedStock.ltp?.toFixed(2) || '0.00' }}</div>
-            <div class="stock-change-large" :class="selectedStock.change >= 0 ? 'positive' : 'negative'">
-              <i :class="selectedStock.change >= 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
-              {{ selectedStock.change >= 0 ? '+' : '' }}{{ selectedStock.change?.toFixed(2) || '0.00' }}
-              ({{ selectedStock.change_percent >= 0 ? '+' : '' }}{{ selectedStock.change_percent?.toFixed(2) || '0.00' }}%)
+      <div class="stock-options-modal gt-opt-modal" @click.stop>
+        <!-- Compact Sticky Header with Symbol, LTP, Change Pill, Tabs & Close -->
+        <div class="gt-opt-head">
+          <div class="gt-opt-head-left">
+            <div class="gt-opt-sym-row">
+              <span class="gt-opt-sym">{{ selectedStock.symbol }}</span>
+              <span class="gt-opt-exch">NSE F&amp;O</span>
+              <span v-if="lastOptionsUpdate" class="gt-opt-live">
+                <i class="fas fa-circle"></i> {{ lastOptionsUpdate }}
+              </span>
+            </div>
+            <div class="gt-opt-price-row">
+              <span class="gt-opt-ltp">₹{{ selectedStock.ltp?.toFixed(2) || '0.00' }}</span>
+              <span class="gt-opt-chg" :class="selectedStock.change >= 0 ? 'is-up' : 'is-dn'">
+                <i :class="selectedStock.change >= 0 ? 'fas fa-caret-up' : 'fas fa-caret-down'"></i>
+                {{ selectedStock.change >= 0 ? '+' : '' }}{{ selectedStock.change?.toFixed(2) || '0.00' }}
+                ({{ selectedStock.change_percent >= 0 ? '+' : '' }}{{ selectedStock.change_percent?.toFixed(2) || '0.00' }}%)
+              </span>
             </div>
           </div>
 
-          <!-- Candlestick Chart -->
-          <div v-if="selectedStock && selectedStock.symbol" style="margin-bottom: 16px;">
+          <div class="gt-opt-head-right">
+            <div class="gt-opt-tabs">
+              <button
+                type="button"
+                class="gt-opt-tab"
+                :class="{ active: optionsModalTab === 'chain' }"
+                @click="optionsModalTab = 'chain'"
+              >
+                <i class="fas fa-layer-group"></i> Option Chain
+              </button>
+              <button
+                type="button"
+                class="gt-opt-tab"
+                :class="{ active: optionsModalTab === 'chart' }"
+                @click="optionsModalTab = 'chart'"
+              >
+                <i class="fas fa-chart-line"></i> Chart
+              </button>
+            </div>
+            <button class="gt-opt-close" @click="closeStockOptions" title="Close">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="gt-opt-body">
+          <!-- Chart Tab -->
+          <div v-if="optionsModalTab === 'chart'" class="gt-opt-chart-pane">
             <CandlestickChart :symbol="selectedStock.symbol" />
           </div>
 
-          <!-- Options Trading Section -->
-          <div class="options-trading-section">
-            <div class="options-header-section">
-              <h3 class="options-main-title">Options Trading</h3>
-              <div class="live-update-indicator" v-if="lastOptionsUpdate">
-                <span class="live-badge">
-                  <i class="fas fa-circle live-dot"></i>
-                  LIVE
-                </span>
-                <span class="last-update">{{ lastOptionsUpdate }}</span>
-              </div>
-            </div>
-            
+          <!-- Option Chain Tab -->
+          <div v-else class="gt-opt-chain-pane">
             <!-- Loading State -->
-            <div v-if="loadingOptions" class="loading-options">
-              <div class="loading-spinner">
-                <i class="fas fa-spinner fa-spin"></i>
-              </div>
-              <p>Loading options data...</p>
+            <div v-if="loadingOptions" class="gt-opt-loading">
+              <i class="fas fa-spinner fa-spin"></i>
+              <span>Loading option chain for {{ selectedStock.symbol }}...</span>
             </div>
-            
-            <!-- Options Chain -->
-              <div v-else class="options-chain">
-                <!-- Angel One Style Options Table -->
-                <div class="angel-options-container">
-                  <div class="options-table">
-                    <div class="options-header">
-                      <div class="header-cell call-section">
-                        <div class="section-label">CALL</div>
-                        <div class="sub-headers">
-                          <div class="sub-header">LTP Chng%</div>
-                          <div class="sub-header">Call LTP</div>
-                        </div>
-                      </div>
-                      <div class="header-cell strike-section">
-                        <div class="section-label">Strike Price</div>
-                      </div>
-                      <div class="header-cell put-section">
-                        <div class="section-label">PUT</div>
-                        <div class="sub-headers">
-                          <div class="sub-header">Put LTP</div>
-                          <div class="sub-header">LTP Chng%</div>
-                        </div>
-                      </div>
+
+            <!-- Options Chain Table -->
+            <div v-else class="gt-oc-table">
+              <div class="gt-oc-thead">
+                <div class="gt-oc-th gt-oc-call">
+                  <span>CALLS (CE)</span>
+                  <small>Chng% · LTP</small>
+                </div>
+                <div class="gt-oc-th gt-oc-strike">STRIKE</div>
+                <div class="gt-oc-th gt-oc-put">
+                  <span>PUTS (PE)</span>
+                  <small>LTP · Chng%</small>
+                </div>
+              </div>
+
+              <div class="gt-oc-tbody">
+                <div
+                  v-for="strike in filteredStrikes"
+                  :key="strike"
+                  class="gt-oc-row"
+                >
+                  <!-- CALL Side -->
+                  <div class="gt-oc-cell gt-oc-call-cell">
+                    <div class="gt-oc-actions" v-if="getCallOption(strike)">
+                      <button
+                        class="gt-oc-btn is-buy"
+                        @click="openTradeModal(selectedStock, 'CALL', 'BUY', getCallOption(strike))"
+                        title="Buy Call"
+                      >B</button>
+                      <button
+                        class="gt-oc-btn is-sell"
+                        @click="openTradeModal(selectedStock, 'CALL', 'SELL', getCallOption(strike))"
+                        title="Sell Call"
+                      >S</button>
                     </div>
-                    <div class="options-body">
-                      <div 
-                        v-for="strike in filteredStrikes" 
-                        :key="strike"
-                        class="option-row"
-                      >
-                        <!-- Call Section with Action Buttons -->
-                        <div class="cell call-section">
-                          <div class="call-ltp-with-actions">
-                            <div class="call-change" :class="getChangeClass(getCallChange(strike))">
-                              {{ getCallChange(strike) }}
-                            </div>
-                            <div class="call-ltp" :class="getPriceChangeClass(getCallPriceChangeIndicator(strike))">
-                              ₹{{ getCallLTP(strike) }}
-                              <i v-if="getCallPriceChangeIndicator(strike)" 
-                                 :class="getCallPriceChangeIndicator(strike).type === 'up' ? 'fas fa-arrow-up price-arrow-up' : 'fas fa-arrow-down price-arrow-down'">
-                              </i>
-                            </div>
-                          </div>
-                          <div class="action-buttons" v-if="getCallOption(strike)">
-                            <button 
-                              class="action-btn buy-btn" 
-                              @click="openTradeModal(selectedStock, 'CALL', 'BUY', getCallOption(strike))"
-                              :title="'Buy Call'"
-                            >
-                              B
-                            </button>
-                            <button 
-                              class="action-btn sell-btn" 
-                              @click="openTradeModal(selectedStock, 'CALL', 'SELL', getCallOption(strike))"
-                              :title="'Sell Call'"
-                            >
-                              S
-                            </button>
-                          </div>
-                        </div>
-                        <!-- Strike Price -->
-                        <div class="cell strike-section">
-                          <div class="strike-price">{{ strike }}</div>
-                        </div>
-                        <!-- Put Section with Action Buttons -->
-                        <div class="cell put-section">
-                          <div class="put-ltp-with-actions">
-                            <div class="put-ltp" :class="getPriceChangeClass(getPutPriceChangeIndicator(strike))">
-                              ₹{{ getPutLTP(strike) }}
-                              <i v-if="getPutPriceChangeIndicator(strike)" 
-                                 :class="getPutPriceChangeIndicator(strike).type === 'up' ? 'fas fa-arrow-up price-arrow-up' : 'fas fa-arrow-down price-arrow-down'">
-                              </i>
-                            </div>
-                            <div class="put-change" :class="getChangeClass(getPutChange(strike))">
-                              {{ getPutChange(strike) }}
-                            </div>
-                          </div>
-                          <div class="action-buttons" v-if="getPutOption(strike)">
-                            <button 
-                              class="action-btn buy-btn" 
-                              @click="openTradeModal(selectedStock, 'PUT', 'BUY', getPutOption(strike))"
-                              :title="'Buy Put'"
-                            >
-                              B
-                            </button>
-                            <button 
-                              class="action-btn sell-btn" 
-                              @click="openTradeModal(selectedStock, 'PUT', 'SELL', getPutOption(strike))"
-                              :title="'Sell Put'"
-                            >
-                              S
-                            </button>
-                          </div>
-                        </div>
-                      </div>
+                    <div class="gt-oc-vals">
+                      <span class="gt-oc-ltp" :class="getPriceChangeClass(getCallPriceChangeIndicator(strike))">
+                        ₹{{ getCallLTP(strike) }}
+                      </span>
+                      <span class="gt-oc-pct" :class="getChangeClass(getCallChange(strike))">
+                        {{ getCallChange(strike) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- STRIKE Center -->
+                  <div class="gt-oc-cell gt-oc-strike-cell">
+                    <span class="gt-oc-strike-pill">{{ strike }}</span>
+                  </div>
+
+                  <!-- PUT Side -->
+                  <div class="gt-oc-cell gt-oc-put-cell">
+                    <div class="gt-oc-vals">
+                      <span class="gt-oc-ltp" :class="getPriceChangeClass(getPutPriceChangeIndicator(strike))">
+                        ₹{{ getPutLTP(strike) }}
+                      </span>
+                      <span class="gt-oc-pct" :class="getChangeClass(getPutChange(strike))">
+                        {{ getPutChange(strike) }}
+                      </span>
+                    </div>
+                    <div class="gt-oc-actions" v-if="getPutOption(strike)">
+                      <button
+                        class="gt-oc-btn is-buy"
+                        @click="openTradeModal(selectedStock, 'PUT', 'BUY', getPutOption(strike))"
+                        title="Buy Put"
+                      >B</button>
+                      <button
+                        class="gt-oc-btn is-sell"
+                        @click="openTradeModal(selectedStock, 'PUT', 'SELL', getPutOption(strike))"
+                        title="Sell Put"
+                      >S</button>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
           </div>
         </div>
       </div>
@@ -604,6 +592,7 @@ export default {
   },
   data() {
     return {
+      optionsModalTab: 'chain',
       user: {},
       loading: false,
       liveStocks: [],
@@ -2860,6 +2849,287 @@ export default {
   border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
   font-weight: 600 !important;
+}
+
+/* Modern Broker-Style Options Modal (.gt-opt-modal) */
+.ai-trading-session .gt-opt-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  max-width: 820px !important;
+  width: 94% !important;
+  max-height: 88vh !important;
+  overflow: hidden !important;
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.24) !important;
+}
+.gt-opt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+.gt-opt-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gt-opt-sym-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gt-opt-sym {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+.gt-opt-exch {
+  font-size: 10px;
+  font-weight: 700;
+  color: #2563eb;
+  background: #dbeafe;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.gt-opt-live {
+  font-size: 11px;
+  font-weight: 600;
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gt-opt-live i {
+  font-size: 7px;
+  color: #22c55e;
+}
+.gt-opt-price-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gt-opt-ltp {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.gt-opt-chg {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-opt-chg.is-up {
+  background: #dcfce7;
+  color: #15803d;
+}
+.gt-opt-chg.is-dn {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.gt-opt-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gt-opt-tabs {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.gt-opt-tab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.gt-opt-tab.active {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.gt-opt-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.gt-opt-close:hover {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+.gt-opt-body {
+  flex: 1;
+  overflow-y: auto;
+  background: #ffffff;
+}
+.gt-opt-chart-pane {
+  padding: 18px 20px;
+}
+.gt-opt-loading {
+  padding: 60px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gt-oc-table {
+  width: 100%;
+}
+.gt-oc-thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 110px 1fr;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.gt-oc-th {
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.gt-oc-th small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #64748b;
+  letter-spacing: 0;
+}
+.gt-oc-th.gt-oc-call {
+  color: #15803d;
+  background: #f0fdf4;
+}
+.gt-oc-th.gt-oc-strike {
+  color: #0f172a;
+  background: #f1f5f9;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+}
+.gt-oc-th.gt-oc-put {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+.gt-oc-row {
+  display: grid;
+  grid-template-columns: 1fr 110px 1fr;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.12s ease;
+}
+.gt-oc-row:hover {
+  background: #f8fafc;
+}
+.gt-oc-cell {
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gt-oc-strike-cell {
+  justify-content: center;
+  background: #f8fafc;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  height: 100%;
+}
+.gt-oc-strike-pill {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-oc-vals {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-oc-call-cell .gt-oc-vals {
+  align-items: flex-end;
+}
+.gt-oc-put-cell .gt-oc-vals {
+  align-items: flex-start;
+}
+.gt-oc-ltp {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.gt-oc-pct {
+  font-size: 11px;
+  font-weight: 600;
+}
+.gt-oc-pct.positive {
+  color: #16a34a;
+}
+.gt-oc-pct.negative {
+  color: #dc2626;
+}
+.gt-oc-actions {
+  display: inline-flex;
+  gap: 5px;
+}
+.gt-oc-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.gt-oc-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+.gt-oc-btn.is-buy {
+  background: #10b981;
+}
+.gt-oc-btn.is-sell {
+  background: #ef4444;
 }
 
 /* Stock Purchase Modal */
