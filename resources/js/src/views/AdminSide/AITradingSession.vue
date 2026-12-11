@@ -2760,6 +2760,54 @@ export default {
   color: #64748b !important;
 }
 
+/* Ensure all AI Trading modals sit cleanly above the Admin Sidebar & have crisp Light Theme */
+.ai-trading-session .modal-overlay {
+  z-index: 99999 !important;
+  padding: 20px !important;
+}
+.ai-trading-session .stock-options-modal {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  max-width: 920px !important;
+  width: 94% !important;
+  max-height: 90vh !important;
+  color: #0f172a !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+}
+.ai-trading-session .stock-options-modal .modal-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding: 16px 22px !important;
+}
+.ai-trading-session .stock-options-modal .modal-title {
+  color: #0f172a !important;
+}
+.ai-trading-session .stock-options-modal .options-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+.ai-trading-session .stock-options-modal .header-cell.call-section .section-label {
+  color: #15803d !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .stock-options-modal .header-cell.put-section .section-label {
+  color: #b91c1c !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .stock-options-modal .header-cell.strike-section {
+  background: #f1f5f9 !important;
+  border-left: 1px solid #e2e8f0 !important;
+  border-right: 1px solid #e2e8f0 !important;
+}
+.ai-trading-session .stock-options-modal .header-cell.strike-section .section-label {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+.ai-trading-session .stock-options-modal .sub-header {
+  color: #64748b !important;
+}
+
 /* Stock Purchase Modal */
 .stock-purchase-modal {
   background: linear-gradient(145deg, #1a1a2e, #16213e);
