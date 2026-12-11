@@ -188,6 +188,13 @@ class UpstoxAnalyticsService
             return ['success' => false, 'message' => "Unsupported symbol for Upstox option chain: {$symbol}", 'data' => []];
         }
 
+        // Keywords like current_week are unreliable on some accounts; resolve to a concrete YYYY-MM-DD expiry first
+        $resolvedInput = $this->resolveExpiryKeyword($instrumentKey, $expiryDate);
+        if ($resolvedInput === null) {
+            return ['success' => false, 'message' => "Could not resolve expiry '{$expiryDate}' for {$symbol}", 'data' => []];
+        }
+        $expiryDate = $resolvedInput;
+
         try {
             $response = Http::withHeaders($this->headers())
                 ->timeout(15)
@@ -286,6 +293,57 @@ class UpstoxAnalyticsService
 
             return ['success' => false, 'message' => $e->getMessage(), 'data' => []];
         }
+    }
+
+    /**
+     * Converts keywords (current_week, next_week, far_week, current_month, next_month, far_month)
+     * into a concrete YYYY-MM-DD expiry using the contract list. Returns null if none found.
+     */
+    private function resolveExpiryKeyword(string $instrumentKey, string $expiry): ?string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiry)) {
+            return $expiry;
+        }
+
+        $keywords = ['current_week', 'next_week', 'far_week', 'current_month', 'next_month', 'far_month'];
+        if (!in_array($expiry, $keywords, true)) {
+            return null;
+        }
+
+        $contracts = $this->getOptionContracts($instrumentKey);
+        $expiries = $contracts['expiries'] ?? [];
+        if (empty($expiries)) {
+            return null;
+        }
+
+        $today = now('Asia/Kolkata')->format('Y-m-d');
+        $upcoming = array_values(array_filter($expiries, fn ($d) => $d >= $today));
+        if (empty($upcoming)) {
+            return null;
+        }
+
+        if (str_ends_with($expiry, '_week')) {
+            $index = match ($expiry) {
+                'current_week' => 0,
+                'next_week' => 1,
+                default => 2, // far_week
+            };
+            return $upcoming[min($index, count($upcoming) - 1)];
+        }
+
+        // Monthly: group upcoming expiries by month, take the last expiry of the month
+        $months = [];
+        foreach ($upcoming as $d) {
+            $months[substr($d, 0, 7)][] = $d;
+        }
+        $monthKeys = array_keys($months);
+        $index = match ($expiry) {
+            'current_month' => 0,
+            'next_month' => 1,
+            default => 2, // far_month
+        };
+        $key = $monthKeys[min($index, count($monthKeys) - 1)];
+        return end($months[$key]) ?: null;
     }
 
     /**
