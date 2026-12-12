@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-import { watch, computed, onMounted, ref, onBeforeUnmount } from 'vue'
+import { watch, computed, onMounted, ref, onBeforeUnmount, nextTick } from 'vue'
 import Header from "./views/Layout/Header.vue";
 import AdminSidebar from "./components/AdminSidebar.vue";
 import BottomAppBar from "./components/BottomAppBar.vue";
@@ -76,6 +76,26 @@ const isMobile = ref(false);
 const adminSidebarOpen = ref(false);
 const adminProfileOpen = ref(false);
 const adminMenuRef = ref(null);
+
+const scrollPageToTop = () => {
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  document.querySelectorAll('.main_content_screen').forEach((el) => {
+    el.scrollTop = 0;
+  });
+};
+
+watch(
+  () => route.currentRoute.value.fullPath,
+  async () => {
+    adminSidebarOpen.value = false;
+    adminProfileOpen.value = false;
+    await nextTick();
+    scrollPageToTop();
+    requestAnimationFrame(scrollPageToTop);
+  }
+);
 
 const goAdminProfile = () => {
   adminProfileOpen.value = false;
@@ -118,6 +138,8 @@ const adminPageTitle = computed(() => {
     '/admin/user-management': 'User Management',
     '/admin/segment-requests': 'Segment Requests',
     '/admin/leverage-settings': 'Leverage Settings',
+    '/admin/support-settings': 'Support Contacts',
+    '/admin/support-tickets': 'Support Tickets',
     '/admin/analytics': 'Analytics & Reports',
     '/admin/ai-trading': 'AI Trading',
     '/admin/ai-trading-session': 'AI Trading Session',

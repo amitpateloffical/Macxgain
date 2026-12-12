@@ -82,6 +82,8 @@ const opsNav = [
   { to: '/admin/payment-collector', label: 'Payment Collector', icon: 'fa-solid fa-building-columns' },
   { to: '/admin/fund-adjust', label: 'Fund Adjust', icon: 'fa-solid fa-sliders' },
   { to: '/admin/leverage-settings', label: 'Leverage Settings', icon: 'fa-solid fa-scale-balanced' },
+  { to: '/admin/support-tickets', label: 'Support Tickets', icon: 'fa-solid fa-ticket' },
+  { to: '/admin/support-settings', label: 'Support Contacts', icon: 'fa-solid fa-headset' },
   { to: '/admin/backup', label: 'System Backup', icon: 'fa-solid fa-database' },
 ];
 

@@ -269,7 +269,7 @@
           </button>
         </div>
 
-        <div class="gt-ts-body">
+        <div class="gt-ts-body" :class="{ 'is-options': tradeMode === 'options', 'is-chart': tradeMode === 'chart' }">
           <!-- Chart Mode -->
           <template v-if="tradeMode === 'chart'">
             <CandlestickChart :symbol="tradeStock.symbol" />
@@ -325,103 +325,123 @@
               No active option contracts for {{ tradeStock.symbol }}. Switch to <strong>Equity</strong> to trade shares.
             </div>
             <template v-else>
-              <!-- Angel One / Groww Mobile Style 3-Column Option Chain (ATM Centered) -->
-              <div class="gt-moc-wrap">
-                <div class="gt-moc-head">
-                  <span class="is-call">CALL LTP</span>
-                  <span class="is-strike">STRIKE</span>
-                  <span class="is-put">PUT LTP</span>
-                </div>
-                <div class="gt-moc-body">
-                  <div
-                    v-for="row in optionChainRows"
-                    :key="row.strike"
-                    class="gt-moc-row"
-                    :class="{ 'is-atm': row.isAtm }"
-                  >
-                    <!-- CALL Cell -->
-                    <button
-                      type="button"
-                      class="gt-moc-cell is-call"
-                      :class="{
-                        'is-itm': row.ceItm,
-                        'is-selected': row.ce && selectedOption === row.ce
-                      }"
-                      :disabled="!row.ce"
-                      @click="row.ce && (selectedOption = row.ce)"
+              <div class="gt-moc-panel">
+                <!-- Only the strike list scrolls; footer (lots + BUY) stays fixed -->
+                <div class="gt-moc-wrap">
+                  <div class="gt-moc-head">
+                    <span class="is-call">CALL LTP</span>
+                    <span class="is-strike">STRIKE</span>
+                    <span class="is-put">PUT LTP</span>
+                  </div>
+                  <div class="gt-moc-body">
+                    <div
+                      v-for="row in optionChainRows"
+                      :key="row.strike"
+                      class="gt-moc-row"
+                      :class="{ 'is-atm': row.isAtm }"
                     >
-                      <template v-if="row.ce">
-                        <strong>{{ fmtLtp(row.ce) }}</strong>
-                        <small :class="Number(row.ce.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
-                          {{ Number(row.ce.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.ce.change_percent || 0).toFixed(1) }}%
-                        </small>
-                      </template>
-                      <span v-else class="gt-moc-na">—</span>
-                    </button>
+                      <button
+                        type="button"
+                        class="gt-moc-cell is-call"
+                        :class="{
+                          'is-itm': row.ceItm,
+                          'is-selected': row.ce && selectedOption === row.ce
+                        }"
+                        :disabled="!row.ce"
+                        @click="row.ce && (selectedOption = row.ce)"
+                      >
+                        <template v-if="row.ce">
+                          <strong>{{ fmtLtp(row.ce) }}</strong>
+                          <small :class="Number(row.ce.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
+                            {{ Number(row.ce.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.ce.change_percent || 0).toFixed(1) }}%
+                          </small>
+                        </template>
+                        <span v-else class="gt-moc-na">—</span>
+                      </button>
 
-                    <!-- STRIKE Cell -->
-                    <div class="gt-moc-strike">
-                      <span>{{ Number(row.strike).toLocaleString('en-IN') }}</span>
-                      <small v-if="row.isAtm" class="gt-moc-atm-tag">ATM</small>
+                      <div class="gt-moc-strike">
+                        <span>{{ Number(row.strike).toLocaleString('en-IN') }}</span>
+                        <small v-if="row.isAtm" class="gt-moc-atm-tag">ATM</small>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="gt-moc-cell is-put"
+                        :class="{
+                          'is-itm': row.peItm,
+                          'is-selected': row.pe && selectedOption === row.pe
+                        }"
+                        :disabled="!row.pe"
+                        @click="row.pe && (selectedOption = row.pe)"
+                      >
+                        <template v-if="row.pe">
+                          <strong>{{ fmtLtp(row.pe) }}</strong>
+                          <small :class="Number(row.pe.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
+                            {{ Number(row.pe.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.pe.change_percent || 0).toFixed(1) }}%
+                          </small>
+                        </template>
+                        <span v-else class="gt-moc-na">—</span>
+                      </button>
                     </div>
-
-                    <!-- PUT Cell -->
-                    <button
-                      type="button"
-                      class="gt-moc-cell is-put"
-                      :class="{
-                        'is-itm': row.peItm,
-                        'is-selected': row.pe && selectedOption === row.pe
-                      }"
-                      :disabled="!row.pe"
-                      @click="row.pe && (selectedOption = row.pe)"
-                    >
-                      <template v-if="row.pe">
-                        <strong>{{ fmtLtp(row.pe) }}</strong>
-                        <small :class="Number(row.pe.change_percent || 0) >= 0 ? 'is-up' : 'is-dn'">
-                          {{ Number(row.pe.change_percent || 0) >= 0 ? '+' : '' }}{{ Number(row.pe.change_percent || 0).toFixed(1) }}%
-                        </small>
-                      </template>
-                      <span v-else class="gt-moc-na">—</span>
-                    </button>
                   </div>
                 </div>
-              </div>
 
-              <!-- Live status line -->
-              <div class="gt-moc-live">
-                <span v-if="optionsMarketOpen" class="gt-moc-live-on"><i class="fas fa-circle"></i> LIVE · {{ optionsLastUpdated }}</span>
-                <span v-else class="gt-moc-live-off">Market closed · closing prices</span>
-              </div>
+                <div class="gt-moc-foot">
+                  <div class="gt-moc-live">
+                    <span v-if="optionsMarketOpen" class="gt-moc-live-on"><i class="fas fa-circle"></i> LIVE · {{ optionsLastUpdated }}</span>
+                    <span v-else class="gt-moc-live-off">Market closed · closing prices</span>
+                  </div>
 
-              <!-- Selected Contract Pill -->
-              <div v-if="selectedOption" class="gt-moc-picked">
-                <span>
-                  <strong>{{ Number(selectedOption.strike_price || selectedOption.strike || 0).toLocaleString('en-IN') }} {{ (selectedOption.option_type || selectedOption.type || 'CE').toUpperCase() }}</strong>
-                </span>
-                <strong class="gt-moc-picked-ltp">₹{{ Number(selectedOption.ltp || 0).toFixed(2) }}</strong>
-              </div>
+                  <div v-if="selectedOption" class="gt-moc-picked">
+                    <span>
+                      <strong>{{ Number(selectedOption.strike_price || selectedOption.strike || 0).toLocaleString('en-IN') }} {{ (selectedOption.option_type || selectedOption.type || 'CE').toUpperCase() }}</strong>
+                    </span>
+                    <strong class="gt-moc-picked-ltp">₹{{ Number(selectedOption.ltp || 0).toFixed(2) }}</strong>
+                  </div>
 
-              <div v-if="selectedOption" class="gt-ts-field" style="margin-top:8px;">
-                <label>Lots</label>
-                <div class="gt-ts-chips">
-                  <button v-for="l in [1, 2, 5, 10]" :key="l" type="button" class="gt-ts-chip" :class="{ active: tradeLots === l }" @click="tradeLots = l">{{ l }} Lot</button>
+                  <div v-if="selectedOption" class="gt-ts-field gt-ts-lots">
+                    <label>Lots</label>
+                    <div class="gt-ts-lot-stepper">
+                      <button type="button" class="gt-ts-lot-btn" :disabled="Number(tradeLots) <= 1" @click="tradeLots = Math.max(1, Number(tradeLots) - 1)">−</button>
+                      <input
+                        v-model.number="tradeLots"
+                        class="gt-ts-lot-input"
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputmode="numeric"
+                        aria-label="Lots"
+                        @blur="tradeLots = Math.max(1, Number(tradeLots) || 1)"
+                      />
+                      <button type="button" class="gt-ts-lot-btn" @click="tradeLots = Math.max(1, Number(tradeLots) || 1) + 1">+</button>
+                    </div>
+                    <div class="gt-ts-chips is-lots">
+                      <button
+                        v-for="l in [1, 2, 4]"
+                        :key="l"
+                        type="button"
+                        class="gt-ts-chip"
+                        :class="{ active: Number(tradeLots) === l }"
+                        @click="tradeLots = l"
+                      >{{ l }}</button>
+                    </div>
+                  </div>
+
+                  <div v-if="tradeError" class="gt-ts-err">{{ tradeError }}</div>
+                  <div v-if="tradeSuccess" class="gt-ts-ok">{{ tradeSuccess }}</div>
+
+                  <button
+                    type="button"
+                    class="gt-ts-submit"
+                    :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
+                    :disabled="tradeSubmitting || !selectedOption"
+                    @click="submitOptionOrder"
+                  >
+                    <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
+                    {{ tradeSubmitting ? 'Executing...' : `${tradeAction} Option` }}
+                  </button>
                 </div>
               </div>
-
-              <div v-if="tradeError" class="gt-ts-err">{{ tradeError }}</div>
-              <div v-if="tradeSuccess" class="gt-ts-ok">{{ tradeSuccess }}</div>
-
-              <button
-                type="button"
-                class="gt-ts-submit"
-                :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
-                :disabled="tradeSubmitting || !selectedOption"
-                @click="submitOptionOrder"
-              >
-                <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
-                {{ tradeSubmitting ? 'Executing...' : `${tradeAction} Option` }}
-              </button>
             </template>
           </template>
           </template>
@@ -2102,11 +2122,22 @@ onUnmounted(() => {
 }
 
 /* Angel One / Groww Mobile Style 3-Column Option Chain */
+.gt-moc-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+}
 .gt-moc-wrap {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   overflow: hidden;
   background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 180px;
 }
 .gt-moc-head {
   display: grid;
@@ -2117,6 +2148,7 @@ onUnmounted(() => {
   font-weight: 800;
   letter-spacing: 0.03em;
   text-align: center;
+  flex-shrink: 0;
 }
 .gt-moc-head span {
   padding: 8px 6px;
@@ -2136,8 +2168,17 @@ onUnmounted(() => {
   background: #fef2f2;
 }
 .gt-moc-body {
-  max-height: 230px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.gt-moc-foot {
+  flex-shrink: 0;
+  background: #ffffff;
+  padding-top: 2px;
 }
 .gt-moc-row {
   display: grid;

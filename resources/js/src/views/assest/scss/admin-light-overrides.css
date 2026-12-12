@@ -2557,11 +2557,14 @@
 .gt-ts-sheet {
   width: 100% !important;
   max-width: 460px !important;
+  max-height: 92vh !important;
   background: #ffffff !important;
   border-radius: 24px !important;
   overflow: hidden !important;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32) !important;
   animation: gtModalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 .gt-ts-head {
   display: flex !important;
@@ -2631,6 +2634,20 @@
   padding: 14px 16px 18px !important;
   max-height: 65vh !important;
   overflow-y: auto !important;
+  min-height: 0 !important;
+}
+.gt-ts-body.is-options,
+.gt-ts-body.is-chart {
+  flex: 1 1 auto !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding-bottom: 12px !important;
+}
+.gt-ts-body.is-options > .gt-ts-sides {
+  flex-shrink: 0 !important;
+  margin-bottom: 10px !important;
 }
 .gt-ts-sides {
   display: grid !important;
@@ -2681,6 +2698,10 @@
   grid-template-columns: repeat(4, 1fr) !important;
   gap: 6px !important;
 }
+.gt-ts-lots .gt-ts-chips.is-lots {
+  grid-template-columns: repeat(3, 1fr) !important;
+  margin-top: 8px !important;
+}
 .gt-ts-chip {
   padding: 7px 4px !important;
   border-radius: 10px !important;
@@ -2694,6 +2715,50 @@
 .gt-ts-chip.active {
   background: #2563eb !important;
   color: #ffffff !important;
+}
+.gt-ts-lot-stepper {
+  display: grid !important;
+  grid-template-columns: 48px 1fr 48px !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.gt-ts-lot-btn {
+  height: 44px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 12px !important;
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+.gt-ts-lot-btn:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+}
+.gt-ts-lot-input {
+  height: 44px !important;
+  width: 100% !important;
+  border: 1px solid #93c5fd !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  padding: 0 8px !important;
+  outline: none !important;
+  -moz-appearance: textfield !important;
+}
+.gt-ts-lot-input::-webkit-outer-spin-button,
+.gt-ts-lot-input::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+.gt-ts-lot-input:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
 }
 .gt-ts-summary {
   display: flex !important;

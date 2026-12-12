@@ -149,6 +149,12 @@ const routes = [
     component: () => import("../views/profile/UserProfileTabs.vue"),
   },
   {
+    path: "/profile/support",
+    name: "profile_support",
+    meta: { requiresAuth: true, requiresUser: true, profileSection: "support" },
+    component: () => import("../views/profile/UserProfileTabs.vue"),
+  },
+  {
     path: "/admin/segment-requests",
     name: "admin_segment_requests",
     meta: { requiresAuth: true, requiresAdmin: true },
@@ -159,6 +165,18 @@ const routes = [
     name: "admin_leverage_settings",
     meta: { requiresAuth: true, requiresAdmin: true },
     component: () => import("../views/AdminSide/LeverageSettings.vue"),
+  },
+  {
+    path: "/admin/support-settings",
+    name: "admin_support_settings",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/SupportSettings.vue"),
+  },
+  {
+    path: "/admin/support-tickets",
+    name: "admin_support_tickets",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/SupportTickets.vue"),
   },
     {
     path: "/AddMoney",
@@ -249,7 +267,32 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.hash) return { el: to.hash, top: 0 };
+    return { top: 0, left: 0 };
+  },
 });
+
+function scrollAppToTop() {
+  try {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    document.querySelectorAll('.main_content_screen, .gt-prof-shell, .profile-tabs-container').forEach((el) => {
+      if (el && typeof el.scrollTop === 'number') el.scrollTop = 0;
+    });
+  } catch (_) {}
+}
+
+router.afterEach(() => {
+  // Wait a tick so the new view is painted, then force top (main_content_screen is the real scroller)
+  requestAnimationFrame(() => {
+    scrollAppToTop();
+    setTimeout(scrollAppToTop, 50);
+  });
+});
+
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('access_token');
   const userData = localStorage.getItem('userData');

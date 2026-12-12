@@ -26,6 +26,8 @@ use App\Http\Controllers\AlphaVantageController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\PasswordResetOtpController;
 use App\Http\Controllers\LeverageSettingController;
+use App\Http\Controllers\SupportSettingController;
+use App\Http\Controllers\SupportTicketController;
 
 
 
@@ -124,6 +126,21 @@ Route::middleware('auth:api')->group(function() {
     // Leverage Settings (admin only, enforced in controller)
     Route::get('/admin/leverage-settings', [LeverageSettingController::class, 'show']);
     Route::put('/admin/leverage-settings', [LeverageSettingController::class, 'update']);
+
+    // Support contacts (admin write; any auth user can read for Help/Support UI)
+    Route::get('/support-contacts', [SupportSettingController::class, 'publicShow']);
+    Route::get('/admin/support-settings', [SupportSettingController::class, 'show']);
+    Route::put('/admin/support-settings', [SupportSettingController::class, 'update']);
+
+    // In-app Support Tickets (no third party)
+    Route::get('/support-tickets/my', [SupportTicketController::class, 'myIndex']);
+    Route::post('/support-tickets', [SupportTicketController::class, 'store']);
+    Route::get('/support-tickets/{id}', [SupportTicketController::class, 'show']);
+    Route::get('/support-tickets/{id}/messages', [SupportTicketController::class, 'messages']);
+    Route::post('/support-tickets/{id}/reply', [SupportTicketController::class, 'reply']);
+    Route::post('/support-tickets/{id}/close', [SupportTicketController::class, 'close']);
+    Route::post('/support-tickets/{id}/reopen', [SupportTicketController::class, 'reopen']);
+    Route::get('/admin/support-tickets', [SupportTicketController::class, 'adminIndex']);
 });
 
 // Market Data API Routes (using free APIs)
@@ -277,6 +294,7 @@ Route::middleware('auth:api')->group(function() {
     Route::get('/segment-requests/my', [\App\Http\Controllers\SegmentRequestController::class, 'mySegments']);
     Route::post('/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'requestActivation']);
     Route::get('/admin/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'adminIndex']);
+    Route::get('/admin/segment-requests/{id}/statement', [\App\Http\Controllers\SegmentRequestController::class, 'viewStatement']);
     Route::post('/admin/segment-requests/{id}/approve', [\App\Http\Controllers\SegmentRequestController::class, 'approve']);
     Route::post('/admin/segment-requests/{id}/reject', [\App\Http\Controllers\SegmentRequestController::class, 'reject']);
 });

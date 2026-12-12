@@ -78,6 +78,19 @@
             </button>
           </div>
 
+          <!-- Help & Support -->
+          <div class="gt-pm-group-label">HELP &amp; SUPPORT</div>
+          <div class="gt-pm-card">
+            <button type="button" class="gt-pm-item" @click="$router.push('/profile/support')">
+              <span class="gt-pm-icon is-emerald"><i class="fas fa-headset"></i></span>
+              <span class="gt-pm-text">
+                <strong>Support</strong>
+                <small>Email, call &amp; WhatsApp helpdesk</small>
+              </span>
+              <i class="fas fa-chevron-right gt-pm-chev"></i>
+            </button>
+          </div>
+
           <!-- Security & Legal Group -->
           <div class="gt-pm-group-label">SECURITY &amp; LEGAL</div>
           <div class="gt-pm-card">
@@ -140,6 +153,9 @@
                   <div style="min-width:0;">
                     <div style="font-size:14.5px;font-weight:800;color:#0f172a;">{{ seg.title }}</div>
                     <div style="font-size:11.5px;color:#64748b;">{{ seg.desc }}</div>
+                    <div v-if="seg.key === 'FNO' && seg.status !== 'approved'" style="font-size:11px;color:#64748b;margin-top:2px;">
+                      Bank statement PDF required for activation
+                    </div>
                     <div v-if="seg.status === 'rejected' && seg.reject_reason" style="font-size:11px;color:#dc2626;margin-top:2px;">
                       {{ seg.reject_reason }}
                     </div>
@@ -163,7 +179,74 @@
                   </button>
                 </div>
               </div>
+
+              <!-- F&O bank statement upload modal -->
+              <div v-if="showFnoUpload" class="gt-fno-overlay" @click.self="closeFnoUpload">
+                <div class="gt-fno-modal">
+                  <div class="gt-fno-head">
+                    <div>
+                      <div class="gt-fno-eyebrow">F&amp;O ACTIVATION</div>
+                      <h4>Upload Bank Statement</h4>
+                      <p>Upload a recent bank statement PDF (last 3–6 months). Admin will review and activate F&amp;O.</p>
+                    </div>
+                    <button type="button" class="gt-fno-close" @click="closeFnoUpload" aria-label="Close">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </div>
+                  <label class="gt-fno-drop" :class="{ 'is-disabled': fnoUploading }">
+                    <input
+                      ref="fnoFileInput"
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      :disabled="fnoUploading"
+                      @change="onFnoFileChange"
+                    />
+                    <i class="fas fa-file-pdf"></i>
+                    <strong v-if="fnoFile">{{ fnoFile.name }}</strong>
+                    <strong v-else>Tap to select PDF</strong>
+                    <small>PDF only · Max 5 MB</small>
+                  </label>
+
+                  <div v-if="fnoUploading" class="gt-fno-progress-wrap">
+                    <div class="gt-fno-progress-meta">
+                      <span>
+                        <i class="fas fa-spinner fa-spin"></i>
+                        Uploading bank statement...
+                      </span>
+                      <strong>{{ fnoUploadProgress }}%</strong>
+                    </div>
+                    <div class="gt-fno-progress-track">
+                      <div class="gt-fno-progress-fill" :style="{ width: fnoUploadProgress + '%' }"></div>
+                    </div>
+                  </div>
+
+                  <div class="gt-fno-foot">
+                    <button type="button" class="gt-fno-btn is-ghost" :disabled="fnoUploading" @click="closeFnoUpload">Cancel</button>
+                    <button
+                      type="button"
+                      class="gt-fno-btn is-primary"
+                      :disabled="!fnoFile || fnoUploading"
+                      @click="submitFnoWithStatement"
+                    >
+                      {{ fnoUploading ? (`Uploading ${fnoUploadProgress}%`) : 'Submit for Review' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
+            <div v-else-if="activeView === 'support'" class="gt-sup-app">
+              <div v-if="supportLoading" class="gt-sup-app-loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Loading...</span>
+              </div>
+              <SupportTicketsPanel
+                v-else
+                :emails="supportEmails"
+                :phones="supportPhones"
+                :whatsapp="supportWhatsapp"
+              />
+            </div>
+
             <div v-else-if="activeView === 'terms'" class="gt-terms-wrap">
               <!-- Legal Hero Banner -->
               <div class="gt-terms-banner">
@@ -292,7 +375,8 @@
   import axios from '@axios';
   import Swal from 'sweetalert2';
   import GeneralTab from './GeneralTab.vue'; 
-  import ChangePasswordTab from './ChangePasswordTab.vue'; 
+  import ChangePasswordTab from './ChangePasswordTab.vue';
+  import SupportTicketsPanel from '../../components/SupportTicketsPanel.vue';
   
   export default {
     props: {
@@ -303,7 +387,8 @@
     },
     components: {
       GeneralTab,
-      ChangePasswordTab
+      ChangePasswordTab,
+      SupportTicketsPanel
     },
     data() {
       let parsed = {};
@@ -317,15 +402,34 @@
         userEmail: parsed.email || '',
         segmentsLoading: false,
         requestingSeg: null,
-        segmentMap: {}
+        segmentMap: {},
+        showFnoUpload: false,
+        fnoFile: null,
+        fnoUploading: false,
+        fnoUploadProgress: 0,
+        supportLoading: false,
+        supportEmails: [],
+        supportPhones: [],
+        supportWhatsapp: []
       };
     },
     watch: {
       activeView: {
         immediate: true,
         handler(val) {
+          this.$nextTick(() => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            document.querySelectorAll('.main_content_screen, .gt-prof-shell, .profile-tabs-container').forEach((el) => {
+              el.scrollTop = 0;
+            });
+          });
           if (val === 'segments') {
             this.loadMySegments();
+          }
+          if (val === 'support') {
+            this.loadSupportContacts();
           }
         }
       }
@@ -338,10 +442,14 @@
         const parts = (this.userName || 'T').trim().split(/\s+/);
         return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'T';
       },
+      hasSupportContacts() {
+        return this.supportEmails.length || this.supportPhones.length || this.supportWhatsapp.length;
+      },
       activeViewTitle() {
         if (this.activeView === 'details') return 'Profile & Bank Details';
         if (this.activeView === 'kyc') return 'KYC Documents';
         if (this.activeView === 'segments') return 'Trading Segments';
+        if (this.activeView === 'support') return 'Support';
         if (this.activeView === 'password') return 'Change Password';
         if (this.activeView === 'terms') return 'Terms & Conditions';
         return 'Account';
@@ -361,6 +469,26 @@
       }
     },
     methods: {
+      whatsappLink(phone) {
+        const digits = String(phone || '').replace(/\D/g, '');
+        return `https://wa.me/${digits}`;
+      },
+      async loadSupportContacts() {
+        this.supportLoading = true;
+        try {
+          const res = await axios.get('/support-contacts');
+          const data = res.data?.data || {};
+          this.supportEmails = Array.isArray(data.emails) ? data.emails : [];
+          this.supportPhones = Array.isArray(data.phones) ? data.phones : [];
+          this.supportWhatsapp = Array.isArray(data.whatsapp) ? data.whatsapp : [];
+        } catch (e) {
+          this.supportEmails = [];
+          this.supportPhones = [];
+          this.supportWhatsapp = [];
+        } finally {
+          this.supportLoading = false;
+        }
+      },
       async loadMySegments() {
         this.segmentsLoading = true;
         try {
@@ -374,7 +502,92 @@
           this.segmentsLoading = false;
         }
       },
-      async requestSegment(segment) {
+      requestSegment(segment) {
+        if (segment === 'FNO') {
+          this.fnoFile = null;
+          this.showFnoUpload = true;
+          return;
+        }
+        this.submitSegmentRequest(segment);
+      },
+      closeFnoUpload() {
+        if (this.fnoUploading) return;
+        this.showFnoUpload = false;
+        this.fnoFile = null;
+        this.fnoUploadProgress = 0;
+        this.fnoUploading = false;
+        if (this.$refs.fnoFileInput) this.$refs.fnoFileInput.value = '';
+      },
+      onFnoFileChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+          this.fnoFile = null;
+          return;
+        }
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (!isPdf) {
+          Swal.fire('Invalid file', 'Please upload a PDF bank statement only.', 'warning');
+          e.target.value = '';
+          this.fnoFile = null;
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          Swal.fire('File too large', 'Bank statement PDF must be under 5 MB.', 'warning');
+          e.target.value = '';
+          this.fnoFile = null;
+          return;
+        }
+        this.fnoFile = file;
+      },
+      async submitFnoWithStatement() {
+        if (!this.fnoFile) {
+          Swal.fire('Required', 'Please select your bank statement PDF first.', 'warning');
+          return;
+        }
+        if (this.fnoUploading) return;
+
+        const formData = new FormData();
+        formData.append('segment', 'FNO');
+        formData.append('bank_statement', this.fnoFile);
+        this.requestingSeg = 'FNO';
+        this.fnoUploading = true;
+        this.fnoUploadProgress = 0;
+        try {
+          const res = await axios.post('/segment-requests', formData, {
+            onUploadProgress: (evt) => {
+              if (!evt.total) {
+                this.fnoUploadProgress = Math.min(99, this.fnoUploadProgress + 1);
+                return;
+              }
+              this.fnoUploadProgress = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+            }
+          });
+          this.fnoUploadProgress = 100;
+          if (res.data?.success) {
+            this.fnoUploading = false;
+            this.showFnoUpload = false;
+            this.fnoFile = null;
+            this.fnoUploadProgress = 0;
+            if (this.$refs.fnoFileInput) this.$refs.fnoFileInput.value = '';
+            await this.loadMySegments();
+            Swal.fire({
+              icon: 'success',
+              title: 'Submitted!',
+              text: 'F&O request with bank statement sent for admin review.',
+              timer: 2200,
+              showConfirmButton: false
+            });
+          } else {
+            Swal.fire('Error', res.data?.message || 'Failed to submit request', 'error');
+          }
+        } catch (e) {
+          Swal.fire('Error', e?.response?.data?.message || 'Failed to submit request', 'error');
+        } finally {
+          this.requestingSeg = null;
+          this.fnoUploading = false;
+        }
+      },
+      async submitSegmentRequest(segment) {
         const segObj = this.segmentCards.find(s => s.key === segment);
         const label = segObj ? segObj.title : segment;
         const confirm = await Swal.fire({
@@ -644,6 +857,272 @@
     :deep(.nav-pills .nav-link) {
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+  }
+
+  .gt-sup-app {
+    padding: 8px 0 24px;
+  }
+  .gt-sup-app-hero {
+    text-align: center;
+    padding: 8px 12px 18px;
+  }
+  .gt-sup-app-avatar {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #2563eb, #1d4ed8);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+  }
+  .gt-sup-app-hero h4 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .gt-sup-app-hero p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .gt-sup-app-loading,
+  .gt-sup-app-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 16px;
+    color: #64748b;
+    text-align: center;
+  }
+  .gt-sup-app-empty i {
+    font-size: 28px;
+    margin-bottom: 4px;
+    color: #94a3b8;
+  }
+  .gt-sup-app-empty strong {
+    color: #0f172a;
+    font-size: 15px;
+  }
+  .gt-sup-app-empty span {
+    font-size: 12.5px;
+  }
+  .gt-sup-quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 18px;
+  }
+  .gt-sup-quick-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 84px;
+    border-radius: 16px;
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  }
+  .gt-sup-quick-btn i {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .gt-sup-quick-btn.is-call { color: #047857; }
+  .gt-sup-quick-btn.is-call i { background: #ecfdf5; color: #059669; }
+  .gt-sup-quick-btn.is-wa { color: #166534; }
+  .gt-sup-quick-btn.is-wa i { background: #f0fdf4; color: #16a34a; }
+  .gt-sup-quick-btn.is-mail { color: #1d4ed8; }
+  .gt-sup-quick-btn.is-mail i { background: #eff6ff; color: #2563eb; }
+  .gt-sup-quick-btn:active {
+    transform: scale(0.97);
+  }
+  .gt-sup-app-group {
+    margin-bottom: 14px;
+  }
+  .gt-sup-app-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin: 0 4px 8px;
+  }
+  .gt-sup-app-list .gt-pm-item {
+    text-decoration: none;
+    color: inherit;
+  }
+  .gt-sup-app-list .gt-pm-text strong {
+    word-break: break-all;
+  }
+  .gt-sup-quick:has(> :only-child) {
+    grid-template-columns: 1fr;
+  }
+  .gt-sup-quick:has(> :nth-child(2):last-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gt-fno-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px;
+  }
+  .gt-fno-modal {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 18px 18px 14px 14px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+  }
+  .gt-fno-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 18px 8px;
+  }
+  .gt-fno-eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #2563eb;
+  }
+  .gt-fno-head h4 {
+    margin: 2px 0 4px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .gt-fno-head p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #64748b;
+    line-height: 1.45;
+  }
+  .gt-fno-close {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .gt-fno-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 12px 18px;
+    padding: 28px 16px;
+    border: 1.5px dashed #93c5fd;
+    border-radius: 14px;
+    background: #eff6ff;
+    cursor: pointer;
+    text-align: center;
+  }
+  .gt-fno-drop input {
+    display: none;
+  }
+  .gt-fno-drop i {
+    font-size: 28px;
+    color: #dc2626;
+    margin-bottom: 4px;
+  }
+  .gt-fno-drop strong {
+    font-size: 13.5px;
+    color: #0f172a;
+    word-break: break-all;
+  }
+  .gt-fno-drop small {
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  .gt-fno-drop.is-disabled {
+    opacity: 0.65;
+    pointer-events: none;
+  }
+  .gt-fno-progress-wrap {
+    margin: 0 18px 12px;
+  }
+  .gt-fno-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .gt-fno-progress-meta strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: #2563eb;
+  }
+  .gt-fno-progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  .gt-fno-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    transition: width 0.15s ease;
+  }
+  .gt-fno-foot {
+    display: flex;
+    gap: 10px;
+    padding: 8px 18px 18px;
+  }
+  .gt-fno-btn {
+    flex: 1;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    font-weight: 800;
+  }
+  .gt-fno-btn.is-ghost {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .gt-fno-btn.is-primary {
+    background: #2563eb;
+    color: #fff;
+  }
+  .gt-fno-btn:disabled {
+    opacity: 0.55;
+  }
+  @media (min-width: 640px) {
+    .gt-fno-overlay {
+      align-items: center;
+    }
+    .gt-fno-modal {
+      border-radius: 18px;
     }
   }
   </style>
