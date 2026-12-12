@@ -11,6 +11,9 @@ Artisan::command('inspire', function () {
 // Smart Market Data scheduler that adjusts based on market hours
 Schedule::command('market:smart-schedule')->everyFiveSeconds()->withoutOverlapping();
 
+// Upstox live feed symbol map (instrument key -> symbol) for feed-worker.mjs
+Schedule::command('upstox:feed-map')->dailyAt('08:30')->timezone('Asia/Kolkata');
+
 // Final post-close sync (weekdays, 3:40 to 3:45 PM IST, every minute until it succeeds)
 // so official NSE closing prices are stored in DB. market:refresh --closing exits early once synced.
 Schedule::command('market:refresh --closing')
