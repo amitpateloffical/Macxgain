@@ -74,6 +74,17 @@ class Branding
         ];
     }
 
+    /** Absolute https URL for email <img src> (avoids CID embed spam flags) */
+    public static function logoAbsoluteUrl(): string
+    {
+        $url = self::logoUrl();
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+        $base = rtrim((string) config('app.url'), '/');
+        return $base . '/' . ltrim($url, '/');
+    }
+
     /** Variables shared into mail Blade views */
     public static function mailData(): array
     {
@@ -81,6 +92,7 @@ class Branding
             'siteName' => self::name(),
             'siteTitle' => self::title(),
             'siteLogoPath' => self::logoAbsolutePath(),
+            'siteLogoUrl' => self::logoAbsoluteUrl(),
         ];
     }
 

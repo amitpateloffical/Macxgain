@@ -17,9 +17,9 @@
           <!-- Header -->
           <tr>
             <td bgcolor="#2563eb" style="background-color:#2563eb;background-image:linear-gradient(135deg,#1d4ed8 0%,#2563eb 55%,#3b82f6 100%);padding:28px 32px;text-align:center;">
-              @if(isset($message) && !empty($siteLogoPath))
+              @if(!empty($siteLogoUrl))
               <div style="margin-bottom:12px;">
-                <img src="{{ $message->embed($siteLogoPath) }}" alt="{{ $siteName }}" width="56" height="56" style="display:inline-block;border-radius:14px;background:#ffffff;padding:6px;box-shadow:0 6px 18px rgba(15,23,42,0.2);" />
+                <img src="{{ $siteLogoUrl }}" alt="{{ $siteName }}" width="56" height="56" style="display:inline-block;border-radius:14px;background:#ffffff;padding:6px;box-shadow:0 6px 18px rgba(15,23,42,0.2);" />
               </div>
               @endif
               <div style="font-size:24px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">

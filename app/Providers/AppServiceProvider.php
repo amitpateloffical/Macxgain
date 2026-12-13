@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Support\Branding;
+use App\Support\OutboundMail;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Log;
@@ -58,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['emails.*', 'mail.*'], function ($view) {
             $view->with(Branding::mailData());
         });
+
+        // Align From + deliverability headers on every outbound mail
+        OutboundMail::applyRuntimeConfig();
+        Event::listen(MessageSending::class, [OutboundMail::class, 'improve']);
 
         // Schedule TrueData WebSocket script
         $this->scheduleTrueDataWebSocket();
