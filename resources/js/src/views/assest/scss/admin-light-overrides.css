@@ -2777,6 +2777,81 @@
   font-weight: 800 !important;
   color: #0f172a !important;
 }
+.gt-ts-lot-hint {
+  margin-left: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.gt-ts-margin {
+  margin: 10px 0 12px !important;
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+.gt-ts-margin-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+.gt-ts-margin-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+.gt-ts-margin-col.is-right {
+  text-align: right !important;
+  align-items: flex-end !important;
+}
+.gt-ts-margin-label {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+}
+.gt-ts-margin-label small {
+  color: #2563eb !important;
+  font-weight: 700 !important;
+}
+.gt-ts-margin-val {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.gt-ts-margin-val.is-low {
+  color: #dc2626 !important;
+}
+.gt-ts-margin-warn {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+.gt-ts-margin-warn i {
+  margin-top: 2px !important;
+  color: #64748b !important;
+  flex-shrink: 0 !important;
+}
+.gt-ts-margin-warn strong {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+.gt-ts-submit.is-funds {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28) !important;
+}
 .gt-ts-opt-list {
   display: flex !important;
   flex-direction: column !important;

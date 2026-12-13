@@ -10,9 +10,62 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use App\Models\User;
+use App\Support\TradingLeverage;
 
 class AITradingController extends Controller
 {
+    private function leverageForOptionType(?string $optionType): float
+    {
+        return TradingLeverage::forOptionType($optionType);
+    }
+
+    /** Required margin = full order value ÷ leverage (rounded to paise). */
+    private function requiredMargin(float $orderValue, ?string $optionType): float
+    {
+        return TradingLeverage::requiredMargin($orderValue, $optionType);
+    }
+
+    private function walletTotalBalance(int $userId): float
+    {
+        $total = DB::table('wallet_transactions')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->value('running_balance');
+
+        return (float) ($total ?? 0);
+    }
+
+    /** Sum of leveraged margins locked by open (COMPLETED) positions. */
+    private function blockedMarginForUser(int $userId): float
+    {
+        $orders = DB::table('ai_trading_orders')
+            ->where('user_id', $userId)
+            ->where('status', 'COMPLETED')
+            ->get(['total_amount', 'option_type']);
+
+        $sum = 0.0;
+        foreach ($orders as $order) {
+            $sum += $this->requiredMargin((float) $order->total_amount, $order->option_type ?? null);
+        }
+
+        return round($sum, 2);
+    }
+
+    private function availableBalanceForUser(int $userId): array
+    {
+        $totalBalance = $this->walletTotalBalance($userId);
+        $blockedAmount = $this->blockedMarginForUser($userId);
+        $availableBalance = round($totalBalance - $blockedAmount, 2);
+
+        return [
+            'total_balance' => $totalBalance,
+            'blocked_amount' => $blockedAmount,
+            'available_balance' => $availableBalance,
+            'options_leverage' => TradingLeverage::options(),
+            'cash_leverage' => TradingLeverage::cash(),
+        ];
+    }
+
     /**
      * Check if market is currently open
      */
@@ -130,25 +183,24 @@ class AITradingController extends Controller
                 ], 404);
             }
 
-            // Get user's current balance from wallet transactions
-            $totalBalance = DB::table('wallet_transactions')
-                ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->value('running_balance');
+            $balances = $this->availableBalanceForUser((int) $userId);
+            $totalBalance = $balances['total_balance'];
+            $blockedAmount = $balances['blocked_amount'];
+            $availableBalance = $balances['available_balance'];
+            $leverage = $this->leverageForOptionType($optionType);
+            $marginRequired = $this->requiredMargin((float) $totalAmount, $optionType);
 
-            // Calculate blocked amount from active trades
-            $blockedAmount = DB::table('ai_trading_orders')
-                ->where('user_id', $userId)
-                ->where('status', 'COMPLETED') // Active trades
-                ->sum('total_amount');
-
-            // Available balance = Total balance - Blocked amount
-            $availableBalance = ($totalBalance ?? 0) - ($blockedAmount ?? 0);
-
-            if ($availableBalance < $totalAmount) {
+            if ($availableBalance < $marginRequired) {
+                $shortfall = max(0, $marginRequired - $availableBalance);
                 return response()->json([
                     'success' => false,
-                    'message' => 'Insufficient available balance. Available: ₹' . number_format($availableBalance, 2) . ' (Total: ₹' . number_format($totalBalance ?? 0, 2) . ', Blocked: ₹' . number_format($blockedAmount ?? 0, 2) . ')'
+                    'message' => 'Insufficient margin. Required: ₹' . number_format($marginRequired, 2)
+                        . ' (' . rtrim(rtrim(number_format($leverage, 1), '0'), '.') . 'x). Available: ₹'
+                        . number_format($availableBalance, 2) . '. Please add ₹' . number_format(ceil($shortfall), 0) . '.',
+                    'margin_required' => $marginRequired,
+                    'available_balance' => $availableBalance,
+                    'leverage' => $leverage,
+                    'order_value' => (float) $totalAmount,
                 ], 400);
             }
 
@@ -172,15 +224,14 @@ class AITradingController extends Controller
                     'updated_at' => now()
                 ]);
 
-                // Create wallet transaction record (block amount - don't deduct from balance)
-                // Balance remains same, but amount is blocked for trading
+                // Block leveraged margin only (full premium stays on the order for P&L)
                 DB::table('wallet_transactions')->insert([
                     'user_id' => $userId,
                     'transaction_code' => 'AI_TRADE_BLOCK_' . $orderId,
                     'type' => 'block',
-                    'amount' => $totalAmount,
+                    'amount' => $marginRequired,
                     'running_balance' => $totalBalance, // Balance stays same
-                    'remark' => "AI Trading Block: {$action} {$quantity} {$optionType} {$stockSymbol} @ ₹{$strikePrice} (Amount: ₹{$totalAmount})",
+                    'remark' => "AI Trading Block: {$action} {$quantity} {$optionType} {$stockSymbol} @ ₹{$strikePrice} (Order ₹{$totalAmount}, Margin ₹{$marginRequired} @ {$leverage}x)",
                     'approved_by' => auth()->id() ?? 1, // Admin who executed the trade
                     'approved_at' => now(),
                     'created_at' => now(),
@@ -322,42 +373,34 @@ class AITradingController extends Controller
                 ], 404);
             }
 
-            // Get user's current balance from wallet transactions
-            $totalBalance = DB::table('wallet_transactions')
-                ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->value('running_balance');
+            $balances = $this->availableBalanceForUser((int) $userId);
+            $totalBalance = $balances['total_balance'];
+            $blockedAmount = $balances['blocked_amount'];
+            $availableBalance = $balances['available_balance'];
+            $leverage = $this->leverageForOptionType('STOCK');
+            $marginRequired = $this->requiredMargin((float) $totalAmount, 'STOCK');
 
-            // If no wallet transactions exist, balance is 0
-            $totalBalance = $totalBalance ?? 0;
-            
-            // Debug: Check wallet transactions for this user
-            $walletTransactions = DB::table('wallet_transactions')
-                ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->get();
-            
-            Log::info('Wallet transactions debug', [
+            Log::info('Wallet balance (cash leverage)', [
                 'user_id' => $userId,
-                'total_balance_from_query' => $totalBalance,
-                'wallet_transactions_count' => $walletTransactions->count(),
-                'latest_transaction' => $walletTransactions->first(),
-                'all_transactions' => $walletTransactions->toArray()
+                'total_balance' => $totalBalance,
+                'blocked_margin' => $blockedAmount,
+                'available_balance' => $availableBalance,
+                'order_value' => $totalAmount,
+                'margin_required' => $marginRequired,
+                'leverage' => $leverage,
             ]);
 
-            // Calculate blocked amount from active trades
-            $blockedAmount = DB::table('ai_trading_orders')
-                ->where('user_id', $userId)
-                ->where('status', 'COMPLETED') // Active trades
-                ->sum('total_amount');
-
-            // Available balance = Total balance - Blocked amount
-            $availableBalance = ($totalBalance ?? 0) - ($blockedAmount ?? 0);
-
-            if ($availableBalance < $totalAmount) {
+            if ($availableBalance < $marginRequired) {
+                $shortfall = max(0, $marginRequired - $availableBalance);
                 return response()->json([
                     'success' => false,
-                    'message' => 'Insufficient available balance. Available: ₹' . number_format($availableBalance, 2) . ' (Total: ₹' . number_format($totalBalance ?? 0, 2) . ', Blocked: ₹' . number_format($blockedAmount ?? 0, 2) . ')'
+                    'message' => 'Insufficient margin. Required: ₹' . number_format($marginRequired, 2)
+                        . ' (' . rtrim(rtrim(number_format($leverage, 1), '0'), '.') . 'x). Available: ₹'
+                        . number_format($availableBalance, 2) . '. Please add ₹' . number_format(ceil($shortfall), 0) . '.',
+                    'margin_required' => $marginRequired,
+                    'available_balance' => $availableBalance,
+                    'leverage' => $leverage,
+                    'order_value' => (float) $totalAmount,
                 ], 400);
             }
 
@@ -381,15 +424,14 @@ class AITradingController extends Controller
                     'updated_at' => now()
                 ]);
 
-                // Create wallet transaction record (block amount - don't deduct from balance)
-                // Balance remains same, but amount is blocked for trading
+                // Block leveraged margin only (order value stays on the order for P&L)
                 DB::table('wallet_transactions')->insert([
                     'user_id' => $userId,
                     'transaction_code' => 'STOCK_ORDER_' . $orderId,
                     'type' => 'block',
-                    'amount' => $totalAmount,
+                    'amount' => $marginRequired,
                     'running_balance' => $totalBalance, // Balance stays same
-                    'remark' => "Stock Order: {$action} {$quantity} shares of {$stockSymbol} @ ₹{$unitPrice} (Amount: ₹{$totalAmount})",
+                    'remark' => "Stock Order: {$action} {$quantity} shares of {$stockSymbol} @ ₹{$unitPrice} (Order ₹{$totalAmount}, Margin ₹{$marginRequired} @ {$leverage}x)",
                     'approved_by' => $userId, // Self-approved for stock orders
                     'approved_at' => now(),
                     'created_at' => now(),
@@ -574,12 +616,9 @@ class AITradingController extends Controller
                 ->value('running_balance');
             $totalBalance = $totalBalance ?? 0;
 
-            $blockedAmount = DB::table('ai_trading_orders')
-                ->where('user_id', $userId)
-                ->where('status', 'COMPLETED')
-                ->sum('total_amount');
-
-            $availableBalance = $totalBalance - $blockedAmount;
+            $balances = $this->availableBalanceForUser((int) $userId);
+            $blockedAmount = $balances['blocked_amount'];
+            $availableBalance = $balances['available_balance'];
 
             return response()->json([
                 'success' => true,
@@ -593,7 +632,9 @@ class AITradingController extends Controller
                     'active_trades' => $activeTrades->toArray(),
                     'blocked_amount' => $blockedAmount,
                     'available_balance' => $availableBalance,
-                    'calculation' => "Total: ₹{$totalBalance} - Blocked: ₹{$blockedAmount} = Available: ₹{$availableBalance}"
+                    'options_leverage' => $balances['options_leverage'],
+                    'cash_leverage' => $balances['cash_leverage'],
+                    'calculation' => "Total: ₹{$totalBalance} - Blocked margin: ₹{$blockedAmount} = Available: ₹{$availableBalance}"
                 ]
             ]);
 
@@ -772,38 +813,26 @@ class AITradingController extends Controller
     public function getUserBalance($userId): JsonResponse
     {
         try {
-            // Debug: Log the user ID being used for balance check
             Log::info('Getting balance for user', [
                 'requested_user_id' => $userId,
                 'authenticated_user_id' => auth()->id()
             ]);
-            
-            // Get total balance from all transactions
-            $totalBalance = DB::table('wallet_transactions')
-                ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->value('running_balance');
 
-            // If no wallet transactions exist, balance is 0
-            $totalBalance = $totalBalance ?? 0;
-
-            // Calculate blocked amount from active trades
-            $blockedAmount = DB::table('ai_trading_orders')
-                ->where('user_id', $userId)
-                ->where('status', 'COMPLETED') // Active trades
-                ->sum('total_amount');
-
-            // Available balance = Total balance - Blocked amount
-            $availableBalance = ($totalBalance ?? 0) - ($blockedAmount ?? 0);
+            $balances = $this->availableBalanceForUser((int) $userId);
+            $availableBalance = $balances['available_balance'];
+            $totalBalance = $balances['total_balance'];
+            $blockedAmount = $balances['blocked_amount'];
 
             return response()->json([
                 'success' => true,
                 'balance' => floatval($availableBalance),
-                'total_balance' => floatval($totalBalance ?? 0),
-                'blocked_amount' => floatval($blockedAmount ?? 0),
+                'total_balance' => floatval($totalBalance),
+                'blocked_amount' => floatval($blockedAmount),
+                'options_leverage' => $balances['options_leverage'],
+                'cash_leverage' => $balances['cash_leverage'],
                 'formatted_balance' => '₹' . number_format($availableBalance, 2),
-                'formatted_total_balance' => '₹' . number_format($totalBalance ?? 0, 2),
-                'formatted_blocked_amount' => '₹' . number_format($blockedAmount ?? 0, 2)
+                'formatted_total_balance' => '₹' . number_format($totalBalance, 2),
+                'formatted_blocked_amount' => '₹' . number_format($blockedAmount, 2)
             ]);
 
         } catch (\Exception $e) {

@@ -2,17 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TradingLeverage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LeverageSettingController extends Controller
 {
-    private const KEY = 'leverage_multiplier';
-    private const MIN = 1.0;
-    private const MAX = 10.0;
-    private const STEP = 0.5;
-
     public function show(Request $request): JsonResponse
     {
         if (!$this->isAdmin($request)) {
@@ -21,12 +16,7 @@ class LeverageSettingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'leverage_multiplier' => $this->current(),
-                'min' => self::MIN,
-                'max' => self::MAX,
-                'step' => self::STEP,
-            ],
+            'data' => $this->payload(),
         ]);
     }
 
@@ -37,38 +27,55 @@ class LeverageSettingController extends Controller
         }
 
         $validated = $request->validate([
-            'leverage_multiplier' => ['required', 'numeric', 'min:' . self::MIN, 'max:' . self::MAX],
+            'options_leverage' => [
+                'required',
+                'numeric',
+                'min:' . TradingLeverage::MIN,
+                'max:' . TradingLeverage::MAX,
+            ],
+            'cash_leverage' => [
+                'required',
+                'numeric',
+                'min:' . TradingLeverage::MIN,
+                'max:' . TradingLeverage::MAX,
+            ],
         ]);
 
-        $value = (float) $validated['leverage_multiplier'];
+        $options = (float) $validated['options_leverage'];
+        $cash = (float) $validated['cash_leverage'];
 
-        // Only steps of 0.5 are allowed (1, 1.5, 2, ... 10)
-        if (fmod($value * 2, 1.0) !== 0.0) {
+        if (!TradingLeverage::isValidStep($options) || !TradingLeverage::isValidStep($cash)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Leverage 0.5 ke step mein hona chahiye (jaise 1.5, 2, 3.5).',
+                'message' => 'Leverage 0.5 ke step mein hona chahiye (jaise 1.5, 2, 5, 10).',
             ], 422);
         }
 
-        DB::table('app_settings')->updateOrInsert(
-            ['key' => self::KEY],
-            ['value' => (string) $value, 'updated_at' => now()]
-        );
+        TradingLeverage::setOptions($options);
+        TradingLeverage::setCash($cash);
 
         return response()->json([
             'success' => true,
             'message' => 'Leverage updated successfully',
-            'data' => [
-                'leverage_multiplier' => $this->current(),
-            ],
+            'data' => $this->payload(),
         ]);
     }
 
-    private function current(): float
+    private function payload(): array
     {
-        $value = DB::table('app_settings')->where('key', self::KEY)->value('value');
-
-        return $value === null ? self::MIN : (float) $value;
+        return [
+            'options_leverage' => TradingLeverage::options(),
+            'cash_leverage' => TradingLeverage::cash(),
+            'defaults' => [
+                'options_leverage' => TradingLeverage::OPTIONS_DEFAULT,
+                'cash_leverage' => TradingLeverage::CASH_DEFAULT,
+            ],
+            'min' => TradingLeverage::MIN,
+            'max' => TradingLeverage::MAX,
+            'step' => TradingLeverage::STEP,
+            // Backward-compatible alias (legacy single multiplier UI)
+            'leverage_multiplier' => TradingLeverage::options(),
+        ];
     }
 
     private function isAdmin(Request $request): bool
