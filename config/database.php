@@ -58,9 +58,14 @@ return [
             'strict' => true,
             'timezone' => '+05:30',
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            // Avoid PDO::MYSQL_ATTR_SSL_CA on PHP 8.5+ unless SSL CA is set
+            'options' => (extension_loaded('pdo_mysql') && env('MYSQL_ATTR_SSL_CA'))
+                ? [
+                    (PHP_VERSION_ID >= 80500
+                        ? constant('Pdo\\Mysql::ATTR_SSL_CA')
+                        : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                ]
+                : [],
         ],
 
         'mariadb' => [
@@ -79,9 +84,13 @@ return [
             'strict' => true,
             'timezone' => '+05:30',
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => (extension_loaded('pdo_mysql') && env('MYSQL_ATTR_SSL_CA'))
+                ? [
+                    (PHP_VERSION_ID >= 80500
+                        ? constant('Pdo\\Mysql::ATTR_SSL_CA')
+                        : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                ]
+                : [],
         ],
 
         'pgsql' => [
