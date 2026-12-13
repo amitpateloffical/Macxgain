@@ -43,7 +43,7 @@
             <span class="ao-ticker-sym">{{ item.symbol }}</span>
             <span class="ao-ticker-price">₹{{ item.price }}</span>
             <span class="ao-ticker-chg" :class="item.positive ? 'is-up' : 'is-down'">
-              {{ item.positive ? '+' : '' }}{{ item.change }}%
+              {{ item.positive ? '▲' : '▼' }} {{ item.positive ? '+' : '' }}{{ item.change }}%
             </span>
           </div>
         </div>
@@ -52,6 +52,11 @@
 
     <!-- Hero Section -->
     <section class="ao-hero">
+      <div class="ao-hero-ambient" aria-hidden="true">
+        <span class="ao-orb ao-orb-blue"></span>
+        <span class="ao-orb ao-orb-mint"></span>
+        <span class="ao-grid-fade"></span>
+      </div>
       <div class="ao-container ao-hero-grid">
         <!-- Left Copy + Quick Account Form -->
         <div class="ao-hero-left">
@@ -146,24 +151,24 @@
               <svg viewBox="0 0 420 140" class="ao-chart-svg" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="aoArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#3f5bd9" stop-opacity="0.22" />
-                    <stop offset="100%" stop-color="#3f5bd9" stop-opacity="0.01" />
+                    <stop offset="0%" stop-color="#059669" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
                   </linearGradient>
                 </defs>
-                <line x1="0" y1="35" x2="420" y2="35" stroke="#e2e8f0" stroke-dasharray="4 4" />
-                <line x1="0" y1="75" x2="420" y2="75" stroke="#e2e8f0" stroke-dasharray="4 4" />
-                <line x1="0" y1="115" x2="420" y2="115" stroke="#e2e8f0" stroke-dasharray="4 4" />
+                <line x1="0" y1="35" x2="420" y2="35" stroke="#dbeafe" stroke-dasharray="4 4" />
+                <line x1="0" y1="75" x2="420" y2="75" stroke="#dbeafe" stroke-dasharray="4 4" />
+                <line x1="0" y1="115" x2="420" y2="115" stroke="#dbeafe" stroke-dasharray="4 4" />
                 <path :d="currentAsset.areaPath" fill="url(#aoArea)" />
                 <path
                   :d="currentAsset.linePath"
                   fill="none"
-                  stroke="#3f5bd9"
+                  stroke="#059669"
                   stroke-width="2.6"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
-                <circle :cx="currentAsset.dotX" :cy="currentAsset.dotY" r="5" fill="#3f5bd9" />
-                <circle :cx="currentAsset.dotX" :cy="currentAsset.dotY" r="10" fill="#3f5bd9" fill-opacity="0.18" />
+                <circle :cx="currentAsset.dotX" :cy="currentAsset.dotY" r="5" fill="#059669" />
+                <circle :cx="currentAsset.dotX" :cy="currentAsset.dotY" r="10" fill="#059669" fill-opacity="0.18" />
               </svg>
               <div class="ao-chart-times">
                 <span>09:15</span><span>10:30</span><span>12:00</span><span>13:30</span><span>15:30</span>
@@ -779,15 +784,22 @@ export default {
 
 <style scoped>
 .ao-page {
-  --ao-primary: #3f5bd9;
-  --ao-primary-dark: #2f47b8;
+  --ao-primary: #2563eb;
+  --ao-primary-dark: #1d4ed8;
   --ao-green: #059669;
+  --ao-green-soft: #ecfdf5;
   --ao-red: #dc2626;
-  --ao-ink: #1d2438;
-  --ao-muted: #5c6478;
-  --ao-border: #e5e9f2;
-  --ao-tint: #f4f6fb;
-  background: #ffffff;
+  --ao-red-soft: #fef2f2;
+  --ao-mint: #0d9488;
+  --ao-ink: #0f172a;
+  --ao-muted: #64748b;
+  --ao-border: #e2e8f0;
+  --ao-tint: #f0f7ff;
+  --ao-surface: #ffffff;
+  background:
+    radial-gradient(1200px 520px at 8% -10%, rgba(37, 99, 235, 0.07), transparent 55%),
+    radial-gradient(900px 480px at 92% 8%, rgba(13, 148, 136, 0.06), transparent 50%),
+    linear-gradient(180deg, #f7fbff 0%, #ffffff 28%, #f8fafc 100%);
   color: var(--ao-ink);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: clip;
@@ -900,9 +912,10 @@ export default {
 }
 
 .ao-btn-primary {
-  background: var(--ao-primary);
+  background: linear-gradient(135deg, #2563eb 0%, #0d9488 100%);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(63, 91, 217, 0.24);
+  border: none;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
 }
 
 .ao-btn-primary:hover {
@@ -942,10 +955,10 @@ export default {
 
 /* Ticker */
 .ao-ticker {
-  background: var(--ao-tint);
-  border-bottom: 1px solid var(--ao-border);
+  background: linear-gradient(90deg, #ecfdf5 0%, #eff6ff 45%, #f0fdfa 100%);
+  border-bottom: 1px solid #dbeafe;
   overflow: hidden;
-  padding: 9px 0;
+  padding: 10px 0;
 }
 
 .ao-ticker-track {
@@ -956,8 +969,8 @@ export default {
 
 .ao-ticker-group {
   display: flex;
-  gap: 32px;
-  padding-right: 32px;
+  gap: 18px;
+  padding-right: 18px;
 }
 
 .ao-ticker-item {
@@ -965,6 +978,11 @@ export default {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .ao-ticker-sym {
@@ -980,6 +998,19 @@ export default {
 .ao-ticker-chg {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.ao-ticker-chg.is-up {
+  background: var(--ao-green-soft);
+  color: var(--ao-green) !important;
+}
+
+.ao-ticker-chg.is-down {
+  background: var(--ao-red-soft);
+  color: var(--ao-red) !important;
 }
 
 .is-up {
@@ -997,11 +1028,56 @@ export default {
 
 /* Hero */
 .ao-hero {
+  position: relative;
   padding: 56px 0 64px;
-  background: radial-gradient(900px 420px at 85% 10%, rgba(63, 91, 217, 0.08), transparent 60%), #ffffff;
+  background: transparent;
+  overflow: hidden;
+}
+
+.ao-hero-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ao-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(8px);
+}
+
+.ao-orb-blue {
+  width: 420px;
+  height: 420px;
+  right: -40px;
+  top: -80px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.16), transparent 68%);
+}
+
+.ao-orb-mint {
+  width: 320px;
+  height: 320px;
+  left: -60px;
+  bottom: -40px;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.14), transparent 70%);
+}
+
+.ao-grid-fade {
+  position: absolute;
+  inset: 12% 6% 8% 42%;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 70% 40%, #000 20%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 70% 40%, #000 20%, transparent 72%);
 }
 
 .ao-hero-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.08fr 0.92fr;
   gap: 48px;
@@ -1014,8 +1090,8 @@ export default {
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #eef2ff;
-  border: 1px solid #dbe4ff;
+  background: linear-gradient(90deg, #ecfdf5, #eff6ff);
+  border: 1px solid #bfdbfe;
   color: var(--ao-primary);
   font-size: 12.5px;
   font-weight: 600;
@@ -1106,16 +1182,17 @@ export default {
   align-items: center;
   gap: 24px;
   padding: 16px 24px;
-  background: var(--ao-tint);
-  border: 1px solid var(--ao-border);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(236, 253, 245, 0.65));
+  border: 1px solid #dbeafe;
   border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.06);
 }
 
 .ao-stat strong {
   display: block;
   font-size: 20px;
   font-weight: 800;
-  color: var(--ao-ink);
+  color: var(--ao-primary);
 }
 
 .ao-stat span {
@@ -1131,11 +1208,13 @@ export default {
 
 /* Right Market Widget */
 .ao-market-widget {
-  background: #ffffff;
-  border: 1px solid var(--ao-border);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid #dbeafe;
   border-radius: 18px;
   padding: 20px;
-  box-shadow: 0 20px 50px rgba(29, 36, 56, 0.09);
+  box-shadow:
+    0 20px 50px rgba(37, 99, 235, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
 }
 
 .ao-widget-top {
@@ -1215,8 +1294,10 @@ export default {
 }
 
 .ao-chart-wrap {
-  background: #f8fafd;
-  border: 1px solid var(--ao-border);
+  background:
+    linear-gradient(180deg, rgba(236, 253, 245, 0.45), rgba(239, 246, 255, 0.7)),
+    #f8fafd;
+  border: 1px solid #dbeafe;
   border-radius: 12px;
   padding: 12px 12px 8px;
   margin-bottom: 14px;
@@ -1237,8 +1318,8 @@ export default {
 }
 
 .ao-signal-box {
-  background: var(--ao-tint);
-  border: 1px solid var(--ao-border);
+  background: linear-gradient(90deg, #ecfdf5, #eff6ff);
+  border: 1px solid #a7f3d0;
   border-radius: 12px;
   padding: 12px 14px;
   margin-bottom: 14px;
@@ -1319,9 +1400,9 @@ export default {
 }
 
 .ao-section-tint {
-  background: var(--ao-tint);
-  border-top: 1px solid var(--ao-border);
-  border-bottom: 1px solid var(--ao-border);
+  background: linear-gradient(180deg, #f0f9ff 0%, #ecfdf5 100%);
+  border-top: 1px solid #dbeafe;
+  border-bottom: 1px solid #bbf7d0;
 }
 
 .ao-sec-head {
@@ -1371,8 +1452,8 @@ export default {
 
 .ao-product-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 32px rgba(29, 36, 56, 0.07);
-  border-color: #c7d2fe;
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.1);
+  border-color: #93c5fd;
 }
 
 .ao-product-icon {

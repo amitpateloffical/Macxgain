@@ -86,7 +86,6 @@
           v-if="false"
           variant="primary"
           class="mb-0 ml-md-1 basicButton"
-          v-ripple.400="'rgba(113, 102, 240, 0.15)'"
           @click="showfilter = !showfilter"
         >
           Filter
@@ -125,12 +124,22 @@
           <b-row>
             <b-col md="3">
               <b-form-group label="From Date" label-for="from_date">
-                <b-form-datepicker v-model="search.from_date" id="from_date" />
+                <input
+                  id="from_date"
+                  type="date"
+                  class="form-control"
+                  v-model="search.from_date"
+                />
               </b-form-group>
             </b-col>
             <b-col md="3">
               <b-form-group label="To Date" label-for="to_date">
-                <b-form-datepicker v-model="search.to_date" id="to_date" />
+                <input
+                  id="to_date"
+                  type="date"
+                  class="form-control"
+                  v-model="search.to_date"
+                />
               </b-form-group>
             </b-col>
             <b-col md="2">
@@ -629,8 +638,8 @@ export default {
     const search = ref({
       transaction_id: "",
       status: null,
-      from_date: null,
-      to_date: null,
+      from_date: '',
+      to_date: '',
     });
     const currentPage = ref(1);
     const perPage = ref(10);
@@ -933,8 +942,8 @@ export default {
       this.search = {
         transaction_id: "",
         status: null,
-        from_date: null,
-        to_date: null,
+        from_date: "",
+        to_date: "",
       };
       this.currentPage = 1;
       this.fetchRequestss();

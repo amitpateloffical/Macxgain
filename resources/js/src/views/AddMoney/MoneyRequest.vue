@@ -665,7 +665,6 @@
 import "vue-select/dist/vue-select.css";
 import axios from "@axios";
 import vSelect from "vue-select";
-import { ref, computed, onMounted } from "vue";
 import AdminMobileNav from '../../components/AdminMobileNav.vue';
 
 // Human-readable date in the user's local timezone, e.g. "10 Dec 2026, 11:37 am"
@@ -731,6 +730,9 @@ export default {
       successMessage: "",
 
       totalrows: 0,
+      currentPage: 1,
+      perPage: 10,
+      perPageOptions: [10, 25, 50, 100],
       sortBy: "",
       sortDesc: true,
       modalLoading: false,
@@ -744,6 +746,11 @@ export default {
       primaryPaymentDetails: null,
       primaryPaymentLoading: false,
       showBarcodeModal: false,
+      // KPI counters (kept in data so template never warns before fetch)
+      totalRequests: 0,
+      pendingRequests: 0,
+      approvedRequests: 0,
+      rejectedRequests: 0,
     };
   },
   computed: {
@@ -779,48 +786,31 @@ export default {
       ];
     }
   },
-  setup() {
-    const currentPage = ref(1);
-    const perPage = ref(10);
-    const perPageOptions = [10, 25, 50, 100];
-
-    return {
-      currentPage,
-      perPage,
-      perPageOptions,
-    };
-  },
   mounted() {
     this.fetchUserInfo();
     this.fetchRequestss();
     this.fetchUserBalance();
     this.fetchPrimaryPaymentDetails();
-    
-    // Debug: Check initial state
-    console.log('🚨 Component mounted, initial stats:', {
-      totalRequests: this.totalRequests,
-      pendingRequests: this.pendingRequests,
-      approvedRequests: this.approvedRequests,
-      rejectedRequests: this.rejectedRequests
-    });
   },
   watch: {
     fetchRequests: {
-      handler(newVal) {
-        console.log('🚨 fetchRequests changed:', newVal);
-        console.log('🚨 Length:', newVal ? newVal.length : 0);
+      immediate: true,
+      handler() {
+        this.recomputeRequestStats();
       },
-      immediate: true
+    },
+    totalrows() {
+      this.recomputeRequestStats();
     },
     // Refetch when page changes
-    currentPage(val) {
+    currentPage() {
       this.fetchRequestss();
     },
     // Refetch when per-page changes and reset to first page
-    perPage(val) {
+    perPage() {
       this.currentPage = 1;
       this.fetchRequestss();
-    }
+    },
   },
   methods: {
     // Unified handler for pagination component @input
@@ -988,15 +978,8 @@ export default {
           },
         })
         .then((response) => {
-          console.log('🚨 API Response:', response.data);
-          console.log('🚨 fetchRequests:', response.data.data);
-          console.log('🚨 totalrows:', response.data.total);
           this.fetchRequests = response.data.data;
           this.totalrows = response.data.total;
-          
-          // Update stats based on fetched data
-          this.updateStats();
-          
           this.modalLoading = false;
         })
         .catch((error) => {
@@ -1174,32 +1157,15 @@ export default {
       this.sortDesc = ctx.sortDesc;
       this.fetchRequestss();
     },
+    recomputeRequestStats() {
+      const rows = Array.isArray(this.fetchRequests) ? this.fetchRequests : [];
+      this.totalRequests = Number(this.totalrows) > 0 ? Number(this.totalrows) : rows.length;
+      this.pendingRequests = rows.filter((req) => req.status === 'pending').length;
+      this.approvedRequests = rows.filter((req) => req.status === 'approved').length;
+      this.rejectedRequests = rows.filter((req) => req.status === 'rejected').length;
+    },
     updateStats() {
-      console.log('🚨 updateStats called with fetchRequests:', this.fetchRequests);
-      
-      if (!this.fetchRequests || this.fetchRequests.length === 0) {
-        console.log('🚨 No requests found, setting stats to 0');
-        this.totalRequests = 0;
-        this.pendingRequests = 0;
-        this.approvedRequests = 0;
-        this.rejectedRequests = 0;
-        return;
-      }
-      
-      this.totalRequests = this.fetchRequests.length;
-      this.pendingRequests = this.fetchRequests.filter(req => req.status === 'pending').length;
-      this.approvedRequests = this.fetchRequests.filter(req => req.status === 'approved').length;
-      this.rejectedRequests = this.fetchRequests.filter(req => req.status === 'rejected').length;
-      
-      console.log('🚨 Stats Updated:', {
-        total: this.totalRequests,
-        pending: this.pendingRequests,
-        approved: this.approvedRequests,
-        rejected: this.rejectedRequests
-      });
-      
-      // Force reactivity update
-      this.$forceUpdate();
+      this.fetchRequestss();
     },
   },
 };

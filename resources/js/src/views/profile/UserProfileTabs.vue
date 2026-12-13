@@ -135,8 +135,8 @@
           </div>
 
           <div class="gt-prof-body">
-            <GeneralTab v-if="activeView === 'details' || activeView === 'kyc'" :userId="userId" :section="activeView" />
-            <ChangePasswordTab v-else-if="activeView === 'password'" :userId="userId" />
+            <GeneralTab v-if="activeView === 'details' || activeView === 'kyc'" :userId="resolvedUserId" :section="activeView" />
+            <ChangePasswordTab v-else-if="activeView === 'password'" :userId="resolvedUserId" />
             <div v-else-if="activeView === 'segments'" class="gt-terms-wrap">
               <div class="gt-terms-banner">
                 <div class="gt-terms-badge"><i class="fas fa-layer-group"></i> TRADING SEGMENTS</div>
@@ -381,9 +381,11 @@
   
   export default {
     props: {
+      // Optional when used as a route page — falls back to logged-in user from localStorage
       userId: {
-        type: String,
-        required: true
+        type: [String, Number],
+        required: false,
+        default: null
       }
     },
     components: {
@@ -441,6 +443,19 @@
       }
     },
     computed: {
+      /** Prop when parent passes it; otherwise logged-in user id (route usage). */
+      resolvedUserId() {
+        if (this.userId != null && this.userId !== '') {
+          return String(this.userId);
+        }
+        try {
+          const u = JSON.parse(localStorage.getItem('userData') || '{}') || {};
+          const id = u.id || u.user_id || null;
+          return id != null ? String(id) : '';
+        } catch (e) {
+          return '';
+        }
+      },
       activeView() {
         return (this.$route && this.$route.meta && this.$route.meta.profileSection) || 'menu';
       },

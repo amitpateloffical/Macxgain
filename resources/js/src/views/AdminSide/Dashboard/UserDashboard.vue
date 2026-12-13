@@ -77,147 +77,303 @@
       </div>
     </div> -->
 
-    <!-- Mobile-First Trading App UI -->
+    <!-- Light Upstox-style Markets Home (Good Trade brand) -->
     <div class="gt-mobile-app">
-      <!-- Top App Header -->
+      <!-- Indices ticker -->
       <header class="gt-app-header">
-        <!-- Horizontal Indices Strip -->
         <div class="gt-indices-strip" v-if="indexStocks.length">
-          <div
+          <button
             v-for="idx in indexStocks"
             :key="idx.symbol"
+            type="button"
             class="gt-index-pill"
-            style="cursor: pointer;"
-            @click="openTradeSheet(idx)"
             :class="Number(idx.change_percent) >= 0 ? 'is-up' : 'is-down'"
+            @click="onIndexPillClick(idx)"
           >
-            <span class="gt-idx-name">{{ idx.symbol }}</span>
-            <span class="gt-idx-ltp">₹{{ formatNumber(idx.ltp) }}</span>
+            <span class="gt-idx-name">{{ shortSymbol(idx.symbol) }}</span>
+            <span class="gt-idx-expiry" v-if="indexExpiryLabel(idx.symbol)">
+              Exp {{ indexExpiryLabel(idx.symbol) }}
+            </span>
+            <span class="gt-idx-ltp">{{ formatNumber(idx.ltp) }}</span>
             <span class="gt-idx-chg">
               {{ Number(idx.change_percent) >= 0 ? '+' : '' }}{{ Number(idx.change_percent || 0).toFixed(2) }}%
             </span>
-          </div>
+          </button>
         </div>
       </header>
 
-      <!-- Promo Banners Carousel (Auto-Scrolling Mobile App Style) -->
-      <div
-        ref="bannerStripRef"
-        class="gt-banners-strip"
-        @touchstart="pauseBannerAuto"
-        @touchend="resumeBannerAuto"
-        @mouseenter="pauseBannerAuto"
-        @mouseleave="resumeBannerAuto"
-        @scroll="onBannerScroll"
-      >
-        <router-link to="/MoneyRequest" class="gt-banner is-blue">
-          <div class="gt-banner-body">
-            <span class="gt-banner-tag">INSTANT WALLET</span>
-            <h3 class="gt-banner-title">Zero-Delay UPI Deposits</h3>
-            <p class="gt-banner-desc">Add funds in seconds &amp; withdraw anytime via IMPS.</p>
-            <span class="gt-banner-cta">Add Funds <i class="fas fa-arrow-right"></i></span>
-          </div>
-          <div class="gt-banner-ico"><i class="fas fa-wallet"></i></div>
-        </router-link>
-
-        <router-link to="/user/orders" class="gt-banner is-indigo">
-          <div class="gt-banner-body">
-            <span class="gt-banner-tag">{{ siteName.toUpperCase() }} AI</span>
-            <h3 class="gt-banner-title">Live NSE &amp; F&amp;O Desk</h3>
-            <p class="gt-banner-desc">Track active positions, live P&amp;L &amp; instant exits.</p>
-            <span class="gt-banner-cta">My Orders <i class="fas fa-arrow-right"></i></span>
-          </div>
-          <div class="gt-banner-ico"><i class="fas fa-chart-line"></i></div>
-        </router-link>
-
-        <router-link to="/profile" class="gt-banner is-emerald">
-          <div class="gt-banner-body">
-            <span class="gt-banner-tag">FAST VERIFICATION</span>
-            <h3 class="gt-banner-title">Complete KYC in 60s</h3>
-            <p class="gt-banner-desc">Upload Aadhaar &amp; PAN to unlock seamless trading.</p>
-            <span class="gt-banner-cta">Verify Now <i class="fas fa-arrow-right"></i></span>
-          </div>
-          <div class="gt-banner-ico"><i class="fas fa-shield-alt"></i></div>
-        </router-link>
-      </div>
-      <div class="gt-banner-dots">
-        <button
-          v-for="idx in 3"
-          :key="idx"
-          type="button"
-          class="gt-banner-dot"
-          :class="{ active: activeBanner === idx - 1 }"
-          @click="scrollToBanner(idx - 1)"
-          :aria-label="`Banner ${idx}`"
-        ></button>
-      </div>
-
-      <!-- Search + Quick Filter Chips -->
-      <div class="gt-search-wrap">
+      <!-- Search row -->
+      <div class="gt-search-bar">
+        <div class="gt-brand-mark" :title="siteName">{{ brandInitials }}</div>
         <div class="gt-search-box">
           <i class="fas fa-search"></i>
           <input
             type="text"
             v-model="searchQuery"
-            placeholder="Search NSE stocks, indices..."
+            placeholder="Search for a scrip"
             @input="filterStocks"
           />
-          <button v-if="searchQuery" class="gt-clear-btn" @click="searchQuery = ''; filterStocks()">
+          <button v-if="searchQuery" type="button" class="gt-clear-btn" @click="searchQuery = ''; filterStocks()">
             <i class="fas fa-times"></i>
           </button>
         </div>
-
-        <div class="gt-filter-chips">
-          <button class="gt-chip" :class="{ active: activeFilter === 'all' }" @click="setFilter('all')">
-            All <span>{{ totalSymbols }}</span>
-          </button>
-          <button class="gt-chip is-green" :class="{ active: activeFilter === 'gainers' }" @click="setFilter('gainers')">
-            Gainers <span>{{ gainersCount }}</span>
-          </button>
-          <button class="gt-chip is-red" :class="{ active: activeFilter === 'losers' }" @click="setFilter('losers')">
-            Losers <span>{{ losersCount }}</span>
-          </button>
-        </div>
+        <router-link to="/MoneyRequest" class="gt-wallet-btn" title="Wallet">
+          <i class="fas fa-wallet"></i>
+        </router-link>
       </div>
 
-      <!-- Watchlist Rows -->
-      <section class="gt-watchlist-card">
+      <!-- Slim promo -->
+      <router-link to="/MoneyRequest" class="gt-slim-banner">
+        <span>Add funds via UPI — trade on {{ siteName }}</span>
+        <i class="fas fa-chevron-right"></i>
+      </router-link>
+
+      <!-- Primary tabs (Upstox Ideas-style) -->
+      <div class="gt-primary-tabs">
+        <button type="button" class="gt-ptab" :class="{ active: listTab === 'ideas' }" @click="listTab = 'ideas'">
+          Ideas
+        </button>
+        <button type="button" class="gt-ptab" :class="{ active: listTab === 'watchlist' }" @click="listTab = 'watchlist'">
+          Stocks
+        </button>
+        <button type="button" class="gt-ptab" :class="{ active: listTab === 'options' }" @click="listTab = 'options'">
+          Options
+        </button>
+        <button type="button" class="gt-ptab" @click="$router.push('/user/orders')">
+          Orders
+        </button>
+      </div>
+
+      <!-- Ideas home: Top Movers + Trending Now -->
+      <div v-if="listTab === 'ideas'" class="gt-ideas-home">
+        <section class="gt-idea-sec">
+          <div class="gt-idea-head">
+            <h3>Top Movers</h3>
+            <button type="button" class="gt-idea-link" @click="listTab = 'watchlist'">See all</button>
+          </div>
+          <div class="gt-sub-filters gt-sub-filters--flush">
+            <button
+              v-for="p in moversPills"
+              :key="p.id"
+              type="button"
+              class="gt-pill"
+              :class="{ active: moversFilter === p.id }"
+              @click="moversFilter = p.id"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="gt-stock-list">
+            <button
+              v-for="(stock, i) in topMoversStocks"
+              :key="'m-' + (stock.symbol || i)"
+              type="button"
+              class="gt-stock-row gt-stock-row--logo"
+              @click="openTradeSheet(stock)"
+            >
+              <div class="gt-stock-left">
+                <div class="gt-logo-wrap">
+                  <img
+                    v-if="!logoFailed[stock.symbol]"
+                    :src="stockLogoUrl(stock.symbol)"
+                    :alt="stock.symbol"
+                    class="gt-stock-logo"
+                    loading="lazy"
+                    @error="onLogoError(stock.symbol)"
+                  />
+                  <span v-else class="gt-stock-logo-fb">{{ logoInitials(stock.symbol) }}</span>
+                </div>
+                <div class="gt-stock-meta">
+                  <span class="gt-stock-sym">{{ stock.symbol }}</span>
+                  <span class="gt-stock-ex">NSE EQ</span>
+                </div>
+              </div>
+              <div class="gt-stock-right">
+                <span class="gt-stock-ltp" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ formatNumber(stock.ltp) }}
+                </span>
+                <span class="gt-stock-chg" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ Number(stock.change_percent) >= 0 ? '+' : '' }}{{ Number(stock.change_percent || 0).toFixed(2) }}%
+                </span>
+              </div>
+            </button>
+            <div v-if="!topMoversStocks.length" class="gt-empty gt-empty--sm">
+              <p>Loading movers...</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="gt-idea-sec">
+          <div class="gt-idea-head">
+            <h3>Trending Now</h3>
+          </div>
+          <div class="gt-sub-filters gt-sub-filters--flush">
+            <button
+              v-for="p in trendingPills"
+              :key="p.id"
+              type="button"
+              class="gt-pill"
+              :class="{ active: trendingFilter === p.id }"
+              @click="trendingFilter = p.id"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="gt-stock-list">
+            <button
+              v-for="(stock, i) in trendingStocks"
+              :key="'t-' + (stock.symbol || i)"
+              type="button"
+              class="gt-stock-row gt-stock-row--logo"
+              @click="openTradeSheet(stock)"
+            >
+              <div class="gt-stock-left">
+                <div class="gt-logo-wrap">
+                  <img
+                    v-if="!logoFailed[stock.symbol]"
+                    :src="stockLogoUrl(stock.symbol)"
+                    :alt="stock.symbol"
+                    class="gt-stock-logo"
+                    loading="lazy"
+                    @error="onLogoError(stock.symbol)"
+                  />
+                  <span v-else class="gt-stock-logo-fb">{{ logoInitials(stock.symbol) }}</span>
+                </div>
+                <div class="gt-stock-meta">
+                  <span class="gt-stock-sym">{{ stock.symbol }}</span>
+                  <span class="gt-stock-ex">NSE · Stocks</span>
+                </div>
+              </div>
+              <div class="gt-stock-right">
+                <span class="gt-stock-ltp" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ formatNumber(stock.ltp) }}
+                </span>
+                <span class="gt-stock-chg" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ Number(stock.change_percent) >= 0 ? '+' : '' }}{{ Number(stock.change_percent || 0).toFixed(2) }}%
+                </span>
+              </div>
+            </button>
+            <div v-if="!trendingStocks.length" class="gt-empty gt-empty--sm">
+              <p>No trending stocks</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Stocks filters -->
+      <div v-else-if="listTab === 'watchlist'" class="gt-sub-filters">
+        <button type="button" class="gt-pill" :class="{ active: activeFilter === 'all' }" @click="setFilter('all')">
+          All
+        </button>
+        <button type="button" class="gt-pill" :class="{ active: activeFilter === 'gainers' }" @click="setFilter('gainers')">
+          Top Gainers
+        </button>
+        <button type="button" class="gt-pill" :class="{ active: activeFilter === 'losers' }" @click="setFilter('losers')">
+          Top Losers
+        </button>
+      </div>
+      <div v-else-if="listTab === 'options'" class="gt-sub-filters">
+        <button
+          v-for="u in optionUnderlyings"
+          :key="u.symbol"
+          type="button"
+          class="gt-pill"
+          :class="{ active: selectedOptionsSymbol === u.symbol }"
+          @click="selectedOptionsSymbol = u.symbol"
+        >
+          {{ shortSymbol(u.symbol) }}
+        </button>
+      </div>
+
+      <!-- Stocks / Options lists -->
+      <section v-if="listTab !== 'ideas'" class="gt-watchlist-card">
         <div v-if="loading && !liveStocks.length" class="gt-empty">
           <div class="gt-spinner"></div>
           <p>Loading live prices...</p>
         </div>
 
-        <div v-else-if="!displayStocks.length" class="gt-empty">
-          <i class="fas fa-chart-line"></i>
-          <p>No matching stocks found</p>
-        </div>
-
-        <div v-else class="gt-stock-list">
-          <div
-            v-for="(stock, i) in displayStocks"
-            :key="stock.symbol || i"
-            class="gt-stock-row"
-            style="cursor: pointer;"
-            @click="openTradeSheet(stock)"
-          >
-            <div class="gt-stock-left">
-              <div class="gt-stock-avatar" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
-                {{ (stock.symbol || 'ST').slice(0, 2) }}
-              </div>
-              <div class="gt-stock-meta">
-                <span class="gt-stock-sym">{{ stock.symbol }}</span>
-                <span class="gt-stock-ex">NSE • Vol {{ formatCompact(stock.volume) }}</span>
-              </div>
-            </div>
-
-            <div class="gt-stock-right">
-              <span class="gt-stock-ltp">₹{{ formatNumber(stock.ltp) }}</span>
-              <span class="gt-stock-chg" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
-                {{ Number(stock.change_percent) >= 0 ? '+' : '' }}{{ Number(stock.change_percent || 0).toFixed(2) }}%
-              </span>
-            </div>
+        <template v-else-if="listTab === 'options'">
+          <div v-if="hubExpiriesLoading" class="gt-empty">
+            <div class="gt-spinner"></div>
+            <p>Loading expiries...</p>
           </div>
-        </div>
+          <div v-else-if="!hubExpiries.length" class="gt-empty">
+            <i class="fas fa-calendar-alt"></i>
+            <p>No expiries available</p>
+          </div>
+          <div v-else class="gt-stock-list">
+            <button
+              v-for="(exp, i) in hubExpiries"
+              :key="exp.value || i"
+              type="button"
+              class="gt-stock-row"
+              @click="openUnderlyingOptions(selectedOptionsUnderlying, exp.value)"
+            >
+              <div class="gt-stock-left">
+                <div class="gt-stock-meta">
+                  <span class="gt-stock-sym">{{ shortSymbol(selectedOptionsSymbol) }}</span>
+                  <span class="gt-stock-ex">NSE FO · Expiry {{ exp.short || exp.label }}</span>
+                </div>
+              </div>
+              <div class="gt-stock-right" v-if="selectedOptionsUnderlying">
+                <span
+                  class="gt-stock-ltp"
+                  :class="Number(selectedOptionsUnderlying.change_percent) >= 0 ? 'is-up' : 'is-down'"
+                >
+                  {{ formatNumber(selectedOptionsUnderlying.ltp) }}
+                </span>
+                <span
+                  class="gt-stock-chg"
+                  :class="Number(selectedOptionsUnderlying.change_percent) >= 0 ? 'is-up' : 'is-down'"
+                >
+                  {{ formatChangeLine(selectedOptionsUnderlying) }}
+                </span>
+              </div>
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div v-if="!displayStocks.length" class="gt-empty">
+            <i class="fas fa-chart-line"></i>
+            <p>No matching stocks found</p>
+          </div>
+          <div v-else class="gt-stock-list">
+            <button
+              v-for="(stock, i) in displayStocks"
+              :key="stock.symbol || i"
+              type="button"
+              class="gt-stock-row gt-stock-row--logo"
+              @click="openTradeSheet(stock)"
+            >
+              <div class="gt-stock-left">
+                <div class="gt-logo-wrap">
+                  <img
+                    v-if="!logoFailed[stock.symbol]"
+                    :src="stockLogoUrl(stock.symbol)"
+                    :alt="stock.symbol"
+                    class="gt-stock-logo"
+                    loading="lazy"
+                    @error="onLogoError(stock.symbol)"
+                  />
+                  <span v-else class="gt-stock-logo-fb">{{ logoInitials(stock.symbol) }}</span>
+                </div>
+                <div class="gt-stock-meta">
+                  <span class="gt-stock-sym">{{ stock.symbol }}</span>
+                  <span class="gt-stock-ex">NSE EQ</span>
+                </div>
+              </div>
+              <div class="gt-stock-right">
+                <span class="gt-stock-ltp" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ formatNumber(stock.ltp) }}
+                </span>
+                <span class="gt-stock-chg" :class="Number(stock.change_percent) >= 0 ? 'is-up' : 'is-down'">
+                  {{ formatChangeLine(stock) }}
+                </span>
+              </div>
+            </button>
+          </div>
+        </template>
       </section>
     </div>
 
@@ -228,7 +384,7 @@
           <div>
             <div class="gt-ts-sym">{{ tradeStock.symbol }} <span class="gt-ts-ex">NSE</span></div>
             <div class="gt-ts-price">
-              ₹{{ formatNumber(tradeStock.ltp) }}
+              {{ formatNumber(tradeStock.ltp) }}
               <span :class="Number(tradeStock.change_percent) >= 0 ? 'is-up' : 'is-down'">
                 {{ Number(tradeStock.change_percent) >= 0 ? '+' : '' }}{{ Number(tradeStock.change_percent || 0).toFixed(2) }}%
               </span>
@@ -440,6 +596,74 @@ import { useBranding, loadBranding } from "../../../branding";
 const router = useRouter();
 const { siteName } = useBranding();
 loadBranding();
+
+const listTab = ref('ideas');
+const brandInitials = computed(() => {
+  const parts = String(siteName.value || 'Good Trade').trim().split(/\s+/);
+  return ((parts[0]?.[0] || 'G') + (parts[1]?.[0] || 'T')).toUpperCase();
+});
+const logoFailed = ref({});
+const moversFilter = ref('gainers');
+const trendingFilter = ref('bought');
+const moversPills = [
+  { id: 'gainers', label: 'Top Gainers' },
+  { id: 'losers', label: 'Top Losers' },
+  { id: 'active', label: 'Most Active' },
+];
+const trendingPills = [
+  { id: 'bought', label: 'Most Bought' },
+  { id: 'under500', label: 'Under 500' },
+  { id: 'gainers', label: 'Top Gainers' },
+  { id: 'volume', label: 'High Volume' },
+];
+
+const stockLogoUrl = (symbol) => {
+  const sym = String(symbol || '')
+    .toUpperCase()
+    .replace(/\s+/g, '')
+    .replace(/[^A-Z0-9]/g, '');
+  if (!sym) return '';
+  return `https://api.dharun.dev/v1/logos/NSE:${encodeURIComponent(sym)}?format=png&size=64`;
+};
+
+const logoInitials = (symbol) => {
+  const s = String(symbol || '').replace(/[^A-Za-z0-9]/g, '');
+  return (s.slice(0, 2) || 'GT').toUpperCase();
+};
+
+const onLogoError = (symbol) => {
+  if (!symbol) return;
+  logoFailed.value = { ...logoFailed.value, [symbol]: true };
+};
+
+const shortSymbol = (sym) => {
+  const s = String(sym || '');
+  const u = s.toUpperCase();
+  if (u.includes('NIFTY 50')) return 'NIFTY 50';
+  if (u.includes('BANK')) return 'BANKNIFTY';
+  if (u.includes('SENSEX')) return 'SENSEX';
+  if (u.includes('VIX')) return 'INDIA VIX';
+  return s.length > 12 ? s.slice(0, 12) : s;
+};
+
+const formatChangeLine = (stock) => {
+  const pct = Number(stock?.change_percent || 0);
+  let abs = Number(stock?.change);
+  if (!Number.isFinite(abs)) {
+    const ltp = Number(stock?.ltp);
+    const prev = Number(stock?.prev_close);
+    abs = Number.isFinite(ltp) && Number.isFinite(prev) ? ltp - prev : 0;
+  }
+  const absStr = `${abs >= 0 ? '+' : '-'}${Math.abs(abs).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const pctStr = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+  return `${absStr} (${pctStr})`;
+};
+
+const selectedOptionsSymbol = ref('NIFTY 50');
+const hubExpiries = ref([]);
+const hubExpiriesLoading = ref(false);
+/** Nearest expiry per index symbol for top strip cards */
+const indexExpiryMap = ref({});
 
 /** Default cash leverage (overridden from /ai-trading/user-balance) */
 const CASH_LEVERAGE = 10;
@@ -722,11 +946,13 @@ const optionChainRows = computed(() => {
   }));
 });
 
-const switchToOptions = async () => {
+const switchToOptions = async ({ preferExpiry = null } = {}) => {
   tradeMode.value = 'options';
   tradeError.value = '';
   if (!tradeStock.value) return;
+  if (preferExpiry) selectedExpiry.value = preferExpiry;
   await fetchExpiries();
+  if (preferExpiry) selectedExpiry.value = preferExpiry;
   await fetchOptionChain();
   if (optionsMarketOpen.value) startOptionsPoll();
 };
@@ -791,11 +1017,184 @@ const indexStocks = computed(() => {
   return picked.length ? picked : liveStocks.value.slice(0, 4);
 });
 
+const optionUnderlyings = computed(() => {
+  const preferred = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'NIFTY FIN SERVICE'];
+  const bySym = new Map(
+    liveStocks.value.map((s) => [String(s.symbol || '').toUpperCase(), s])
+  );
+  const list = preferred.map((k) => bySym.get(k)).filter(Boolean);
+  if (list.length) return list;
+  return indexStocks.value.filter((s) => !String(s.symbol || '').toUpperCase().includes('VIX'));
+});
+
+const selectedOptionsUnderlying = computed(() => {
+  const sym = String(selectedOptionsSymbol.value || '').toUpperCase();
+  return (
+    optionUnderlyings.value.find((s) => String(s.symbol || '').toUpperCase() === sym)
+    || optionUnderlyings.value[0]
+    || null
+  );
+});
+
+const fetchHubExpiries = async (symbol) => {
+  const sym = symbol || selectedOptionsSymbol.value;
+  if (!sym) {
+    hubExpiries.value = [];
+    return;
+  }
+  hubExpiriesLoading.value = true;
+  try {
+    const res = await axios.get(`/truedata/options/expiries/${encodeURIComponent(sym)}`);
+    const list = Array.isArray(res.data?.data) ? res.data.data : [];
+    hubExpiries.value = list.map((e) => ({
+      value: e.value,
+      label: e.label || e.value,
+      short: e.short || e.label || e.value,
+    }));
+  } catch (_) {
+    hubExpiries.value = [];
+  } finally {
+    hubExpiriesLoading.value = false;
+  }
+};
+
+const openUnderlyingOptions = async (stock, expiryValue = null) => {
+  const underlying = stock || selectedOptionsUnderlying.value;
+  if (!underlying) return;
+  openTradeSheet(underlying);
+  if (expiryValue) selectedExpiry.value = expiryValue;
+  await nextTick();
+  await switchToOptions({ preferExpiry: expiryValue });
+};
+
+const indexExpiryLabel = (symbol) => {
+  const hit = indexExpiryMap.value[String(symbol || '').toUpperCase()];
+  return hit?.short || '';
+};
+
+const indexExpiryValue = (symbol) => {
+  const hit = indexExpiryMap.value[String(symbol || '').toUpperCase()];
+  return hit?.value || null;
+};
+
+const isOptionableIndex = (symbol) => {
+  const u = String(symbol || '').toUpperCase();
+  return u.includes('NIFTY') || u.includes('SENSEX') || u.includes('BANK');
+};
+
+const onIndexPillClick = (idx) => {
+  if (!idx) return;
+  if (isOptionableIndex(idx.symbol) && indexExpiryValue(idx.symbol)) {
+    selectedOptionsSymbol.value = idx.symbol;
+    listTab.value = 'options';
+    openUnderlyingOptions(idx, indexExpiryValue(idx.symbol));
+    return;
+  }
+  openTradeSheet(idx);
+};
+
+const fetchIndexStripExpiries = async () => {
+  const targets = optionUnderlyings.value.length
+    ? optionUnderlyings.value
+    : indexStocks.value.filter((s) => isOptionableIndex(s.symbol));
+  await Promise.all(
+    targets.map(async (s) => {
+      const key = String(s.symbol || '').toUpperCase();
+      if (!key || indexExpiryMap.value[key]) return;
+      try {
+        const res = await axios.get(`/truedata/options/expiries/${encodeURIComponent(s.symbol)}`);
+        const first = Array.isArray(res.data?.data) ? res.data.data[0] : null;
+        if (!first) return;
+        indexExpiryMap.value = {
+          ...indexExpiryMap.value,
+          [key]: {
+            value: first.value,
+            short: first.short || first.label || first.value,
+          },
+        };
+      } catch (_) {}
+    })
+  );
+};
+
+watch(listTab, (tab) => {
+  if (tab === 'options') {
+    if (!selectedOptionsSymbol.value && optionUnderlyings.value[0]) {
+      selectedOptionsSymbol.value = optionUnderlyings.value[0].symbol;
+    }
+    fetchHubExpiries(selectedOptionsSymbol.value);
+  }
+});
+
+watch(selectedOptionsSymbol, (sym) => {
+  if (listTab.value === 'options' && sym) fetchHubExpiries(sym);
+});
+
+watch(optionUnderlyings, (list) => {
+  if (!list.length) return;
+  const exists = list.some((s) => s.symbol === selectedOptionsSymbol.value);
+  if (!exists) selectedOptionsSymbol.value = list[0].symbol;
+  fetchIndexStripExpiries();
+});
+
 const displayStocks = computed(() => {
   const list = filteredStocks.value;
   if (activeFilter.value === 'gainers') return list.filter(s => Number(s.change_percent) > 0);
   if (activeFilter.value === 'losers') return list.filter(s => Number(s.change_percent) < 0);
   return list;
+});
+
+const equityOnly = computed(() => {
+  const skip = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'INDIA VIX', 'NIFTY FIN SERVICE'];
+  return liveStocks.value.filter((s) => {
+    const u = String(s.symbol || '').toUpperCase();
+    return u && !skip.includes(u) && !u.includes('NIFTY') && !u.includes('SENSEX') && !u.includes('VIX');
+  });
+});
+
+const sortByAbsChange = (list) =>
+  [...list].sort((a, b) => Math.abs(Number(b.change_percent || 0)) - Math.abs(Number(a.change_percent || 0)));
+
+const topMoversStocks = computed(() => {
+  const base = equityOnly.value;
+  if (moversFilter.value === 'losers') {
+    return [...base]
+      .filter((s) => Number(s.change_percent) < 0)
+      .sort((a, b) => Number(a.change_percent) - Number(b.change_percent))
+      .slice(0, 5);
+  }
+  if (moversFilter.value === 'active') {
+    return [...base]
+      .sort((a, b) => Number(b.volume || 0) - Number(a.volume || 0))
+      .slice(0, 5);
+  }
+  return [...base]
+    .filter((s) => Number(s.change_percent) > 0)
+    .sort((a, b) => Number(b.change_percent) - Number(a.change_percent))
+    .slice(0, 5);
+});
+
+const trendingStocks = computed(() => {
+  const base = equityOnly.value;
+  if (trendingFilter.value === 'under500') {
+    return [...base]
+      .filter((s) => Number(s.ltp) > 0 && Number(s.ltp) < 500)
+      .sort((a, b) => Math.abs(Number(b.change_percent || 0)) - Math.abs(Number(a.change_percent || 0)))
+      .slice(0, 8);
+  }
+  if (trendingFilter.value === 'gainers') {
+    return [...base]
+      .filter((s) => Number(s.change_percent) > 0)
+      .sort((a, b) => Number(b.change_percent) - Number(a.change_percent))
+      .slice(0, 8);
+  }
+  if (trendingFilter.value === 'volume') {
+    return [...base]
+      .sort((a, b) => Number(b.volume || 0) - Number(a.volume || 0))
+      .slice(0, 8);
+  }
+  // Most Bought ≈ high absolute move + some volume proxy
+  return sortByAbsChange(base).slice(0, 8);
 });
 
 const formatCompact = (num) => {
@@ -830,9 +1229,10 @@ const filterStocks = () => {
     filteredStocks.value = liveStocks.value;
   } else {
     const query = searchQuery.value.toLowerCase();
-    filteredStocks.value = liveStocks.value.filter(stock => 
+    filteredStocks.value = liveStocks.value.filter(stock =>
       stock.symbol.toLowerCase().includes(query)
     );
+    if (listTab.value === 'ideas') listTab.value = 'watchlist';
   }
 };
 
@@ -945,56 +1345,6 @@ let marketWs = null;
 let wsReconnectTimer = null;
 let clockInterval = null;
 
-// Promo banner auto-scroll
-const bannerStripRef = ref(null);
-const activeBanner = ref(0);
-let bannerTimer = null;
-const BANNER_COUNT = 3;
-
-const scrollToBanner = (index) => {
-  activeBanner.value = index;
-  const el = bannerStripRef.value;
-  if (!el) return;
-  const cards = el.querySelectorAll('.gt-banner');
-  const target = cards[index];
-  if (target) {
-    // Position relative to the scroll container's content (independent of offsetParent)
-    const targetLeft = target.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
-    el.scrollTo({ left: targetLeft - 16, behavior: 'smooth' });
-  }
-};
-
-const startBannerAuto = () => {
-  if (bannerTimer) clearInterval(bannerTimer);
-  bannerTimer = setInterval(() => {
-    const next = (activeBanner.value + 1) % BANNER_COUNT;
-    scrollToBanner(next);
-  }, 3500);
-};
-
-const pauseBannerAuto = () => {
-  if (bannerTimer) {
-    clearInterval(bannerTimer);
-    bannerTimer = null;
-  }
-};
-
-const resumeBannerAuto = () => {
-  startBannerAuto();
-};
-
-const onBannerScroll = () => {
-  const el = bannerStripRef.value;
-  if (!el) return;
-  const cards = el.querySelectorAll('.gt-banner');
-  if (!cards.length) return;
-  const cardWidth = cards[0].offsetWidth + 12;
-  if (cardWidth > 0) {
-    const idx = Math.round(el.scrollLeft / cardWidth);
-    activeBanner.value = Math.max(0, Math.min(BANNER_COUNT - 1, idx));
-  }
-};
-
 const applyMarketSnapshot = (data) => {
   if (!data || typeof data !== 'object') return;
   const incoming = Array.isArray(data) ? data : Object.values(data);
@@ -1080,15 +1430,11 @@ onMounted(() => {
   clockInterval = setInterval(() => {
     currentTime.value = new Date();
   }, 1000);
-
-  // Start promo banner auto-scroll every 3.5s
-  startBannerAuto();
 });
 
 onUnmounted(() => {
   if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
   if (clockInterval) clearInterval(clockInterval);
-  if (bannerTimer) clearInterval(bannerTimer);
   if (marketWs) {
     marketWs.onclose = null;
     try { marketWs.close(); } catch (_) {}
@@ -1099,8 +1445,17 @@ onUnmounted(() => {
 
 <style scoped>
 .modern-dashboard {
+  --gt-blue: #2563eb;
+  --gt-mint: #0d9488;
+  --gt-green: #059669;
+  --gt-green-soft: #ecfdf5;
+  --gt-red: #dc2626;
+  --gt-red-soft: #fef2f2;
   min-height: 100vh;
-  background: #f4f7fc !important;
+  background:
+    radial-gradient(900px 420px at 12% -8%, rgba(37, 99, 235, 0.08), transparent 55%),
+    radial-gradient(700px 380px at 92% 0%, rgba(13, 148, 136, 0.07), transparent 50%),
+    linear-gradient(180deg, #f0f7ff 0%, #f7fbff 40%, #f8fafc 100%) !important;
   color: #0f172a !important;
   padding: 0 0 92px !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1111,15 +1466,16 @@ onUnmounted(() => {
   max-width: 520px;
   margin: 0 auto;
   min-height: 100vh;
-  background: #f4f7fc;
+  background: transparent;
 }
 
 .gt-app-header {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
-  color: #ffffff;
-  padding: 18px 16px 16px;
-  border-radius: 0 0 24px 24px;
-  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.25);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 244, 0.55));
+  color: #0f172a;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid #dbeafe;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .gt-app-brand {
@@ -1203,164 +1559,183 @@ onUnmounted(() => {
 
 .gt-index-pill {
   flex: 0 0 auto;
-  min-width: 124px;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 14px;
-  padding: 10px 12px;
+  min-width: 108px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  gap: 1px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
+  cursor: pointer;
+  text-align: left;
+}
+.gt-index-pill.is-up {
+  background: linear-gradient(180deg, #ffffff, #ecfdf5);
+  border-color: #a7f3d0;
+}
+.gt-index-pill.is-down {
+  background: linear-gradient(180deg, #ffffff, #fef2f2);
+  border-color: #fecaca;
 }
 .gt-idx-name {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.gt-idx-expiry {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gt-blue);
+  letter-spacing: 0.01em;
 }
 .gt-idx-ltp {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 .gt-idx-chg {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
+  display: inline-flex;
+  width: fit-content;
+  padding: 1px 6px;
+  border-radius: 999px;
 }
-.gt-index-pill.is-up .gt-idx-chg { color: #059669; }
-.gt-index-pill.is-down .gt-idx-chg { color: #dc2626; }
+.gt-index-pill.is-up .gt-idx-chg {
+  color: var(--gt-green);
+  background: var(--gt-green-soft);
+}
+.gt-index-pill.is-down .gt-idx-chg {
+  color: var(--gt-red);
+  background: var(--gt-red-soft);
+}
 
-.gt-banners-strip {
+.gt-search-bar {
   display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 14px 16px 2px;
-  scroll-padding: 0 16px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  background: linear-gradient(180deg, #ffffff, #f0f9ff);
 }
-.gt-banners-strip::-webkit-scrollbar { display: none; }
-
-.gt-banner {
-  flex: 0 0 100%;
-  min-width: 100%;
-  box-sizing: border-box;
-  scroll-snap-align: start;
+.gt-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb 0%, #0d9488 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: -0.02em;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
+}
+.gt-wallet-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none !important;
+  flex-shrink: 0;
+}
+.gt-slim-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  min-height: 118px;
-  border-radius: 18px;
+  gap: 8px;
+  margin: 0 14px 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ecfdf5, #eff6ff);
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8 !important;
   text-decoration: none !important;
-  color: #ffffff !important;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
+  font-size: 12px;
+  font-weight: 700;
 }
-.gt-banner.is-blue {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%);
-}
-.gt-banner.is-indigo {
-  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #6366f1 100%);
-}
-.gt-banner.is-emerald {
-  background: linear-gradient(135deg, #047857 0%, #059669 55%, #10b981 100%);
-}
-
-.gt-banner-body {
+.gt-primary-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid #dbeafe;
+  background: rgba(255, 255, 255, 0.92);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.gt-banner-tag {
-  display: inline-block;
-  width: fit-content;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-}
-.gt-banner-title {
-  margin: 2px 0 0;
-  font-size: 15.5px;
-  font-weight: 800;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-.gt-banner-desc {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.9) !important;
-}
-.gt-banner-cta {
-  margin-top: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #ffffff;
-}
-.gt-banner-ico {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
-.gt-banner-dots {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding-top: 8px;
-}
-.gt-banner-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
+.gt-primary-tabs::-webkit-scrollbar { display: none; }
+.gt-ptab {
+  flex: 0 0 auto;
   border: none;
-  padding: 0;
-  background: #cbd5e1;
+  background: transparent;
+  padding: 12px 14px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #64748b;
   cursor: pointer;
-  transition: width 0.25s ease, background 0.25s ease;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
 }
-.gt-banner-dot.active {
-  width: 22px;
-  background: #2563eb;
+.gt-ptab.active {
+  color: var(--gt-blue);
+  border-bottom-color: var(--gt-mint);
+}
+.gt-sub-filters {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, #ffffff, #f8fbff);
+  align-items: center;
+}
+.gt-sub-filters::-webkit-scrollbar { display: none; }
+.gt-pill {
+  flex: 0 0 auto;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gt-pill.active {
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  background: linear-gradient(90deg, #eff6ff, #ecfdf5);
 }
 
-.gt-search-wrap {
-  padding: 14px 16px 10px;
+.gt-search-bar .gt-search-box {
+  flex: 1;
+  min-width: 0;
 }
 
 .gt-search-box {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #ffffff;
-  border: 1px solid #dbeafe;
-  border-radius: 14px;
-  padding: 0 14px;
-  height: 44px;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06);
+  background: linear-gradient(180deg, #ffffff, #f0fdfa);
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 40px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05);
 }
 .gt-search-box i {
-  color: #64748b;
+  color: #2563eb;
   font-size: 14px;
 }
 .gt-search-box input {
@@ -1386,62 +1761,85 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-.gt-filter-chips {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
+.gt-ideas-home {
+  padding: 4px 0 16px;
 }
-.gt-chip {
-  flex: 1;
-  display: inline-flex;
+.gt-idea-sec {
+  margin: 0 0 10px;
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid #dbeafe;
+  border-bottom: 1px solid #e2e8f0;
+}
+.gt-idea-head {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #475569;
+  justify-content: space-between;
+  padding: 14px 16px 4px;
+}
+.gt-idea-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+.gt-idea-link {
+  border: none;
+  background: transparent;
+  color: #2563eb;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.18s ease;
+  padding: 0;
 }
-.gt-chip span {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 999px;
+.gt-sub-filters--flush {
+  padding-top: 8px;
+  padding-bottom: 6px;
+  background: transparent;
+}
+.gt-logo-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
   background: #f1f5f9;
-  color: #475569;
+  border: 1px solid #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.gt-chip.active {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-  color: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.24);
+.gt-stock-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
 }
-.gt-chip.active span {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.gt-stock-logo-fb {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1d4ed8;
+  letter-spacing: -0.02em;
 }
-.gt-chip.is-green.active {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  border-color: #059669;
-  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.24);
+.gt-stock-row--logo .gt-stock-left {
+  gap: 12px;
 }
-.gt-chip.is-red.active {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  border-color: #dc2626;
-  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.24);
+.gt-empty--sm {
+  padding: 20px 16px;
+}
+.gt-empty--sm p {
+  margin: 0;
+  font-size: 13px;
 }
 
 .gt-watchlist-card {
-  margin: 4px 16px 0;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.94);
+  border: none;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
+  border-top: 1px solid #dbeafe;
 }
 
 .gt-stock-list {
@@ -1453,12 +1851,17 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
   border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
   transition: background 0.15s ease;
+  cursor: pointer;
+  text-align: left;
 }
 .gt-stock-row:last-child { border-bottom: none; }
-.gt-stock-row:active { background: #eff6ff; }
+.gt-stock-row:active { background: #f8fafc; }
 
 .gt-stock-left {
   display: flex;
@@ -1467,36 +1870,15 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-.gt-stock-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-.gt-stock-avatar.is-up {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
-}
-.gt-stock-avatar.is-down {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-}
-
 .gt-stock-meta {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  gap: 2px;
 }
 .gt-stock-sym {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 14.5px;
+  font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -1518,22 +1900,26 @@ onUnmounted(() => {
 }
 .gt-stock-ltp {
   font-size: 14.5px;
-  font-weight: 800;
-  color: #0f172a;
-}
-.gt-stock-chg {
-  font-size: 11.5px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 6px;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.gt-stock-ltp.is-up { color: #16a34a; }
+.gt-stock-ltp.is-down { color: #dc2626; }
+.gt-stock-chg {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
 }
 .gt-stock-chg.is-up {
-  background: #dcfce7;
-  color: #15803d;
+  background: transparent;
+  color: #16a34a;
 }
 .gt-stock-chg.is-down {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: transparent;
+  color: #dc2626;
 }
 
 .gt-empty {
@@ -1568,16 +1954,6 @@ onUnmounted(() => {
   50% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
 }
 
-@keyframes gtShimmer {
-  0% { transform: translateX(-120%) skewX(-20deg); }
-  100% { transform: translateX(220%) skewX(-20deg); }
-}
-
-@keyframes gtFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
 .gt-app-header {
   animation: gtSlideUp 0.35s ease-out both;
 }
@@ -1587,38 +1963,10 @@ onUnmounted(() => {
 }
 
 .gt-index-pill {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.gt-index-pill:active,
-.gt-index-pill:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
-}
-
-.gt-banner::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 45%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  animation: gtShimmer 3.8s ease-in-out infinite;
-  pointer-events: none;
-}
-.gt-banner {
-  animation: gtSlideUp 0.45s ease-out both;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.gt-banner:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.24);
-}
-.gt-banner:active {
-  transform: scale(0.98);
-}
-.gt-banner-ico {
-  animation: gtFloat 3.2s ease-in-out infinite;
+.gt-index-pill:active {
+  background: #f1f5f9;
 }
 
 .gt-search-box {
@@ -1629,10 +1977,6 @@ onUnmounted(() => {
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
 }
 
-.gt-chip:active {
-  transform: scale(0.96);
-}
-
 .gt-watchlist-card {
   animation: gtSlideUp 0.55s ease-out both;
 }
@@ -1641,7 +1985,7 @@ onUnmounted(() => {
   transition: background 0.18s ease, transform 0.15s ease;
 }
 .gt-stock-row:hover {
-  background: #f8fbff;
+  background: linear-gradient(90deg, #f0f9ff, #ecfdf5);
 }
 .gt-stock-row:active {
   background: #eff6ff;
@@ -1650,9 +1994,6 @@ onUnmounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .gt-app-header,
-  .gt-banner,
-  .gt-banner::after,
-  .gt-banner-ico,
   .gt-live-pill.is-live .gt-live-dot,
   .gt-watchlist-card {
     animation: none !important;
