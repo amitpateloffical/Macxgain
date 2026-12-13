@@ -13,7 +13,7 @@
           {{ expiryLabel }} {{ strikeLabel }} {{ typeLabel }}
         </div>
         <div class="gt-oo-ltp">
-          ₹{{ formatNumber(ltp) }}
+          {{ formatNumber(ltp) }}
           <span v-if="changePct != null" :class="Number(changePct) >= 0 ? 'is-up' : 'is-dn'">
             {{ Number(changePct) >= 0 ? '+' : '' }}{{ Number(changePct).toFixed(2) }}%
           </span>
@@ -391,9 +391,15 @@ onMounted(async () => {
   letter-spacing: -0.02em;
 }
 .gt-oo-ltp {
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 700;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .gt-oo-ltp .is-up { color: #bbf7d0; }
 .gt-oo-ltp .is-dn { color: #fecaca; }
