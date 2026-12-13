@@ -20,3 +20,9 @@ Schedule::command('market:refresh --closing')
     ->cron('40-45 15 * * 1-5')
     ->timezone('Asia/Kolkata')
     ->withoutOverlapping();
+
+// AI prediction tips once an hour inside the 09:15–15:15 IST window
+Schedule::command('ai:generate-predictions')
+    ->cron('15 9-15 * * 1-5')
+    ->timezone('Asia/Kolkata')
+    ->withoutOverlapping();

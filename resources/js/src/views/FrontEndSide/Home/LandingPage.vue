@@ -10,8 +10,6 @@
 
         <nav class="ao-nav" :class="{ 'is-open': mobileMenuOpen }">
           <a href="#products" class="ao-nav-link" @click="mobileMenuOpen = false">Trade &amp; Invest</a>
-          <a href="/markets" class="ao-nav-link" @click="mobileMenuOpen = false">Markets</a>
-          <a href="#market-pulse" class="ao-nav-link" @click="mobileMenuOpen = false">Live Pulse</a>
           <a href="#pricing" class="ao-nav-link" @click="mobileMenuOpen = false">Pricing</a>
           <a href="#faq" class="ao-nav-link" @click="mobileMenuOpen = false">Support</a>
           <div class="ao-nav-mobile-actions">
@@ -291,10 +289,6 @@
                 </tr>
               </tbody>
             </table>
-          </div>
-          <div class="ao-table-foot">
-            <span>Live prices synced via WebSocket during NSE trading hours (9:00 AM – 3:45 PM IST)</span>
-            <a href="/markets" class="ao-link">View All Markets →</a>
           </div>
         </div>
       </div>

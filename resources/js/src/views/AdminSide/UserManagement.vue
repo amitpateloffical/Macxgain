@@ -127,6 +127,7 @@
           <div class="col-phone">Phone</div>
           <div class="col-role">Role</div>
           <div class="col-status">Status</div>
+          <div class="col-ai">AI Pred.</div>
           <div class="col-joined">Joined</div>
           <div class="col-actions">Actions</div>
         </div>
@@ -170,6 +171,15 @@
           <div class="col-status">
             <span class="status-badge" :class="getStatusClass(user.status)">
               {{ user.status }}
+            </span>
+          </div>
+
+          <div class="col-ai">
+            <span
+              class="status-badge"
+              :class="user.ai_predictions_enabled ? 'status-active' : 'status-inactive'"
+            >
+              {{ user.ai_predictions_enabled ? 'On' : 'Off' }}
             </span>
           </div>
           
@@ -516,6 +526,13 @@
                   </select>
                 </div>
                 <div class="gt-uv-field">
+                  <label for="editAiPredictions">AI Prediction</label>
+                  <select id="editAiPredictions" v-model="editingUser.ai_predictions_enabled" class="gt-uv-input">
+                    <option :value="true">Active</option>
+                    <option :value="false">Inactive</option>
+                  </select>
+                </div>
+                <div class="gt-uv-field">
                   <label for="editPassword">New Password (Optional)</label>
                   <input
                     type="password"
@@ -839,6 +856,7 @@ const editingUser = ref({
   phone: '',
   role: 'user',
   status: 'active',
+  ai_predictions_enabled: false,
   newPassword: ''
 })
 
@@ -903,6 +921,7 @@ const fetchUsers = async () => {
           phone: user.phone || null,
           role: user.is_admin ? 'admin' : 'user',
           status: mapUserStatus(user.status) || 'active',
+          ai_predictions_enabled: !!user.ai_predictions_enabled,
           avatar: avatarUrl,
           created_at: user.created_at,
           last_login: user.last_login_at || null, // Use real last_login_at data
@@ -1429,6 +1448,7 @@ const editUser = (user) => {
     phone: user.phone,
     role: user.role,
     status: user.status,
+    ai_predictions_enabled: !!user.ai_predictions_enabled,
     newPassword: ''
   }
   showEditUserModal.value = true
@@ -1442,6 +1462,7 @@ const editUserFromView = () => {
     phone: viewingUser.value.phone,
     role: viewingUser.value.role,
     status: viewingUser.value.status,
+    ai_predictions_enabled: !!viewingUser.value.ai_predictions_enabled,
     newPassword: ''
   }
   showEditUserModal.value = true
@@ -1513,7 +1534,8 @@ const updateUser = async () => {
       email: editingUser.value.email,
       phone: editingUser.value.phone,
       is_admin: editingUser.value.role === 'admin' ? 1 : 0,
-      status: mapStatusToDb(editingUser.value.status) // Add status field
+      status: mapStatusToDb(editingUser.value.status), // Add status field
+      ai_predictions_enabled: !!editingUser.value.ai_predictions_enabled,
     }
 
     // Add password if provided
@@ -1554,7 +1576,8 @@ const updateUser = async () => {
           email: data.data.email,
           phone: data.data.phone,
           role: data.data.is_admin ? 'admin' : 'user',
-          status: mapUserStatus(data.data.status) // Map database status to frontend
+          status: mapUserStatus(data.data.status), // Map database status to frontend
+          ai_predictions_enabled: !!data.data.ai_predictions_enabled,
         }
       }
       
@@ -2199,7 +2222,7 @@ const handleClickOutside = (event, modalRef) => {
 
 .table-row {
   display: grid;
-  grid-template-columns: 2fr 2fr 1.5fr 1fr 1fr 1.5fr 1.5fr;
+  grid-template-columns: 2fr 2fr 1.5fr 1fr 1fr 0.9fr 1.3fr 1.4fr;
   gap: 16px;
   align-items: center;
   padding: 16px;
@@ -2696,7 +2719,7 @@ const handleClickOutside = (event, modalRef) => {
   }
   
   .table-row {
-    grid-template-columns: 2fr 2fr 1.5fr 1fr 1fr 1.5fr 1.2fr;
+    grid-template-columns: 2fr 2fr 1.5fr 1fr 1fr 0.9fr 1.3fr 1.2fr;
     gap: 12px;
   }
 }
@@ -2749,6 +2772,7 @@ const handleClickOutside = (event, modalRef) => {
   .col-phone,
   .col-role,
   .col-status,
+  .col-ai,
   .col-joined,
   .col-actions {
     display: flex;
@@ -2782,6 +2806,12 @@ const handleClickOutside = (event, modalRef) => {
   
   .col-status::before {
     content: "Status: ";
+    font-weight: 600;
+    color: #059669;
+  }
+
+  .col-ai::before {
+    content: "AI Pred.: ";
     font-weight: 600;
     color: #059669;
   }
@@ -5645,11 +5675,11 @@ const handleClickOutside = (event, modalRef) => {
 .user-management-screen .table-row.header-row,
 .user-management-screen .table-row.user-row {
   display: grid !important;
-  grid-template-columns: minmax(170px, 1.35fr) minmax(215px, 1.85fr) 125px 84px 96px 112px 156px !important;
+  grid-template-columns: minmax(190px, 1.5fr) minmax(190px, 1.7fr) 120px 78px 90px 78px 108px 152px !important;
   align-items: center !important;
-  gap: 14px !important;
-  padding: 13px 22px !important;
-  min-width: 960px !important;
+  gap: 12px !important;
+  padding: 10px 18px !important;
+  min-width: 1120px !important;
   box-sizing: border-box !important;
 }
 
@@ -5702,10 +5732,29 @@ const handleClickOutside = (event, modalRef) => {
 }
 
 .user-management-screen .col-role,
-.user-management-screen .col-status {
+.user-management-screen .col-status,
+.user-management-screen .col-ai {
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
+  white-space: nowrap !important;
+}
+
+.user-management-screen .user-info {
+  min-width: 0 !important;
+}
+
+.user-management-screen .user-details {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+.user-management-screen .user-details h4,
+.user-management-screen .user-id {
+  margin: 0 !important;
+  white-space: nowrap !important;
 }
 
 .user-management-screen .col-actions {

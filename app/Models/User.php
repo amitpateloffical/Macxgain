@@ -27,6 +27,7 @@ class User extends Authenticatable
         'phone',
         'is_admin',
         'status',
+        'ai_predictions_enabled',
         'last_login_at',
         'bank_name',
         'account_no',
@@ -63,6 +64,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'ai_predictions_enabled' => 'boolean',
             // 'password' => 'hashed',
         ];
     }

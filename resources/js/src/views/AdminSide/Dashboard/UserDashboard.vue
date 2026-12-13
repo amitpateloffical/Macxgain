@@ -117,6 +117,15 @@
             <i class="fas fa-times"></i>
           </button>
         </div>
+        <button
+          v-if="aiPredictionsEnabled"
+          type="button"
+          class="gt-ai-btn"
+          title="AI Predictions"
+          @click="$router.push('/user/ai-predictions')"
+        >
+          <i class="fas fa-robot"></i>
+        </button>
         <router-link to="/MoneyRequest" class="gt-wallet-btn" title="Wallet">
           <i class="fas fa-wallet"></i>
         </router-link>
@@ -605,6 +614,39 @@ const brandInitials = computed(() => {
 const logoFailed = ref({});
 const moversFilter = ref('gainers');
 const trendingFilter = ref('bought');
+
+const aiPredictionsEnabled = ref(false);
+let aiTipsTimer = null;
+
+const syncAiFlagFromStorage = () => {
+  try {
+    const raw = localStorage.getItem('userData');
+    if (!raw) return;
+    const u = JSON.parse(raw);
+    aiPredictionsEnabled.value = !!u.ai_predictions_enabled;
+  } catch (_) {
+    aiPredictionsEnabled.value = false;
+  }
+};
+
+const fetchAiTips = async () => {
+  syncAiFlagFromStorage();
+  try {
+    const res = await axios.get('/ai-predictions/today');
+    const data = res.data || {};
+    aiPredictionsEnabled.value = !!data.enabled;
+    try {
+      const raw = localStorage.getItem('userData');
+      if (raw) {
+        const u = JSON.parse(raw);
+        u.ai_predictions_enabled = !!data.enabled;
+        localStorage.setItem('userData', JSON.stringify(u));
+      }
+    } catch (_) {}
+  } catch (e) {
+    console.warn('AI tips flag check failed', e);
+  }
+};
 const moversPills = [
   { id: 'gainers', label: 'Top Gainers' },
   { id: 'losers', label: 'Top Losers' },
@@ -1425,6 +1467,8 @@ onMounted(() => {
   fetchMarketStatus();
   fetchLiveData();
   connectMarketWebSocket();
+  fetchAiTips();
+  aiTipsTimer = setInterval(fetchAiTips, 5 * 60 * 1000);
 
   // Update current time every second for real-time clock
   clockInterval = setInterval(() => {
@@ -1435,6 +1479,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
   if (clockInterval) clearInterval(clockInterval);
+  if (aiTipsTimer) clearInterval(aiTipsTimer);
   if (marketWs) {
     marketWs.onclose = null;
     try { marketWs.close(); } catch (_) {}
@@ -1759,6 +1804,24 @@ onUnmounted(() => {
   justify-content: center;
   font-size: 11px;
   cursor: pointer;
+}
+
+.gt-ai-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+}
+.gt-ai-btn:active {
+  transform: scale(0.96);
 }
 
 .gt-ideas-home {

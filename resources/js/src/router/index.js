@@ -11,13 +11,14 @@ const routes = [
     path: "/login",
     name: "login",
     meta: { layout: 'full' },
-    component: () => import("../views/authentication/Login.vue"),
+    // Same component as register so AuthFlipCard stays mounted and the 3D flip can play
+    component: () => import("../views/authentication/AuthFlipCard.vue"),
   },
   {
     path: "/register",
     name: "register",
     meta: { layout: 'full' },
-    component: () => import("../views/authentication/Register.vue"),
+    component: () => import("../views/authentication/AuthFlipCard.vue"),
   },
 
   {
@@ -97,6 +98,12 @@ const routes = [
     name: "user-ashboard",
     meta: { requiresAuth: true, requiresUser: true },
     component: () => import("../views/AdminSide/Dashboard/UserDashboard.vue"),
+  },
+  {
+    path: "/user/ai-predictions",
+    name: "user-ai-predictions",
+    meta: { requiresAuth: true, requiresUser: true },
+    component: () => import("../views/AdminSide/Dashboard/AiPredictionsPage.vue"),
   },
   {
     path: "/user/option-order",

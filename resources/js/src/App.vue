@@ -166,6 +166,7 @@ const shouldShowAppBar = computed(() => {
   // Show app bar on employee/user pages, hide on admin and auth pages
   const employeePages = [
     '/user/dashboard',
+    '/user/ai-predictions',
     '/user/portfolio',
     '/MoneyRequest',
     '/Withdrawal/Request',

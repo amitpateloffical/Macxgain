@@ -28,6 +28,7 @@ class UserController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'is_admin' => $user->is_admin,
+            'ai_predictions_enabled' => (bool) $user->ai_predictions_enabled,
         ]);
     }
 
@@ -46,6 +47,7 @@ class UserController extends Controller
                 'phone',
                 'is_admin',
                 'status',
+                'ai_predictions_enabled',
                 'created_at',
                 'last_login_at',
                 'bank_name',
@@ -166,6 +168,7 @@ class UserController extends Controller
                 'phone' => 'nullable|string|max:20',
                 'is_admin' => 'boolean',
                 'status' => 'required|in:A,I,D', // Add status validation
+                'ai_predictions_enabled' => 'sometimes|boolean',
                 'password' => 'nullable|string|min:6|confirmed'
             ]);
 
@@ -176,6 +179,10 @@ class UserController extends Controller
                 'is_admin' => $request->is_admin ? 1 : 0,
                 'status' => $request->status // Add status to update data
             ];
+
+            if ($request->has('ai_predictions_enabled')) {
+                $updateData['ai_predictions_enabled'] = $request->boolean('ai_predictions_enabled');
+            }
 
             // Only update password if provided
             if ($request->filled('password')) {
