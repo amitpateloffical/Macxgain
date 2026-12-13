@@ -80,18 +80,18 @@
 
       <div class="gt-oo-summary">
         <span>Order Value</span>
-        <strong>₹{{ formatNumber(orderValue) }}</strong>
+        <strong>{{ formatNumber(orderValue) }}</strong>
       </div>
 
       <div class="gt-oo-margin">
         <div class="gt-oo-margin-row">
           <div>
             <span class="gt-oo-m-label">Margin Required <small>({{ optionsLeverage }}x)</small></span>
-            <strong>₹{{ formatNumber(marginRequired) }}</strong>
+            <strong>{{ formatNumber(marginRequired) }}</strong>
           </div>
           <div class="is-right">
             <span class="gt-oo-m-label">Available Margin</span>
-            <strong :class="{ 'is-low': shortfall > 0 }">₹{{ formatNumber(availableMargin) }}</strong>
+            <strong :class="{ 'is-low': shortfall > 0 }">{{ formatNumber(availableMargin) }}</strong>
           </div>
         </div>
         <div v-if="shortfall > 0" class="gt-oo-warn">
@@ -99,7 +99,7 @@
           <span>
             Order may get rejected due to insufficient margin. To {{ action.toLowerCase() }}
             <strong>{{ lots }} lot</strong>, please add
-            <strong>₹{{ formatNumber(Math.ceil(shortfall)) }}</strong>
+            <strong>{{ formatNumber(Math.ceil(shortfall)) }}</strong>
           </span>
         </div>
       </div>
@@ -226,8 +226,11 @@ const marginRequired = computed(() => {
 const shortfall = computed(() => Math.max(0, marginRequired.value - Number(availableMargin.value || 0)));
 
 const formatNumber = (num) => {
-  if (num == null || num === '') return '0.00';
-  return parseFloat(num).toLocaleString('en-IN', {
+  const n = Number(num);
+  if (!Number.isFinite(n)) return '0.00';
+  // ASCII digits only — avoid ₹ glyph overlap on some Android fonts
+  return n.toLocaleString('en-IN', {
+    useGrouping: true,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
