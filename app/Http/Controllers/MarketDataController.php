@@ -727,29 +727,90 @@ class MarketDataController extends Controller
     {
         try {
             Log::info("MarketDataController: Getting expiry dates for symbol: {$symbol}");
-            
+
+            // Prefer Upstox contract list (reliable live expiries)
+            $upstox = app(\App\Services\UpstoxAnalyticsService::class);
+            if ($upstox->isConfigured()) {
+                $contracts = $upstox->getOptionContracts($symbol);
+                $raw = $contracts['expiries'] ?? [];
+                if (!empty($contracts['success']) && !empty($raw)) {
+                    $today = now('Asia/Kolkata')->startOfDay();
+                    $formatted = [];
+                    foreach ($raw as $expiry) {
+                        try {
+                            $date = \Carbon\Carbon::parse($expiry)->timezone('Asia/Kolkata')->startOfDay();
+                        } catch (\Throwable $e) {
+                            continue;
+                        }
+                        if ($date->lt($today)) {
+                            continue;
+                        }
+                        $formatted[] = [
+                            'value' => $date->format('Y-m-d'),
+                            'label' => $date->format('d M Y'),
+                            'short' => $date->format('d M'),
+                            'date' => $date->format('Y-m-d'),
+                            'timestamp' => $date->timestamp,
+                        ];
+                    }
+                    if (!empty($formatted)) {
+                        return response()->json([
+                            'success' => true,
+                            'data' => $formatted,
+                            'symbol' => $symbol,
+                            'source' => 'upstox',
+                            'message' => 'Available expiry dates fetched successfully',
+                        ]);
+                    }
+                }
+            }
+
             $result = $this->optionsService->getAvailableExpiries($symbol);
-            
+
             if ($result['success']) {
+                $data = array_map(function ($row) {
+                    $value = (string) ($row['value'] ?? '');
+                    // Normalize Ymd -> Y-m-d for Upstox/frontend consistency
+                    if (preg_match('/^\d{8}$/', $value)) {
+                        $value = substr($value, 0, 4) . '-' . substr($value, 4, 2) . '-' . substr($value, 6, 2);
+                    }
+                    $label = $row['label'] ?? $value;
+                    $short = $row['short'] ?? null;
+                    if (!$short) {
+                        try {
+                            $short = \Carbon\Carbon::parse($value)->format('d M');
+                        } catch (\Throwable $e) {
+                            $short = $label;
+                        }
+                    }
+                    return array_merge($row, [
+                        'value' => $value,
+                        'label' => $label,
+                        'short' => $short,
+                    ]);
+                }, $result['data'] ?? []);
+
                 return response()->json([
                     'success' => true,
-                    'data' => $result['data'],
-                    'symbol' => $result['symbol'],
-                    'message' => $result['message']
+                    'data' => $data,
+                    'symbol' => $result['symbol'] ?? $symbol,
+                    'message' => $result['message'],
                 ]);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'error' => $result['error'],
-                    'message' => $result['message']
-                ], 400);
             }
+
+            return response()->json([
+                'success' => false,
+                'error' => $result['error'] ?? 'No expiries',
+                'message' => $result['message'] ?? 'No expiry data available',
+                'data' => [],
+            ], 200);
         } catch (\Exception $e) {
             Log::error('MarketDataController: Exception in getOptionExpiries - ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'error' => 'Server error',
-                'message' => 'Failed to fetch expiry dates'
+                'message' => 'Failed to fetch expiry dates',
+                'data' => [],
             ], 500);
         }
     }
@@ -760,8 +821,9 @@ class MarketDataController extends Controller
     public function getOptionChain($symbol): JsonResponse
     {
         try {
-            // Get expiry from query parameter or use default
-            $expiry = request()->query('expiry', '20250916');
+            // Get expiry from query parameter (YYYY-MM-DD or Ymd); null = nearest/current week
+            $expiryRaw = request()->query('expiry');
+            $expiry = $this->normalizeExpiryDate(is_string($expiryRaw) ? $expiryRaw : null);
             
             // Get market status
             $marketStatus = $this->marketStatusService->getMarketStatus();
@@ -771,7 +833,7 @@ class MarketDataController extends Controller
             $underlyingPrice = 25000;
 
             // Try free market data service for option chain first
-            $freeResp = $this->freeMarketDataService->getOptionChain($symbol);
+            $freeResp = $this->freeMarketDataService->getOptionChain($symbol, $expiry);
             if ($freeResp['success'] && !empty($freeResp['data'])) {
                 $isCached = $freeResp['is_cached'] ?? false;
                 $marketStatusFromResponse = $freeResp['market_status'] ?? ($isMarketOpen ? 'OPEN' : 'CLOSED');
@@ -1124,6 +1186,26 @@ class MarketDataController extends Controller
                 'message' => 'Error: ' . $e->getMessage(),
                 'symbol' => $symbol
             ]);
+        }
+    }
+
+    /** Normalize expiry to YYYY-MM-DD (accepts Y-m-d or Ymd). */
+    private function normalizeExpiryDate(?string $expiry): ?string
+    {
+        $expiry = trim((string) $expiry);
+        if ($expiry === '') {
+            return null;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiry)) {
+            return $expiry;
+        }
+        if (preg_match('/^\d{8}$/', $expiry)) {
+            return substr($expiry, 0, 4) . '-' . substr($expiry, 4, 2) . '-' . substr($expiry, 6, 2);
+        }
+        try {
+            return \Carbon\Carbon::parse($expiry)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 }

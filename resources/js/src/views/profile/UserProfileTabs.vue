@@ -187,7 +187,7 @@
                     <div>
                       <div class="gt-fno-eyebrow">F&amp;O ACTIVATION</div>
                       <h4>Upload Bank Statement</h4>
-                      <p>Upload a recent bank statement PDF (last 3–6 months). Admin will review and activate F&amp;O.</p>
+                      <p>Upload a recent bank statement PDF (last 3–6 months). {{ siteName }} team will review and activate F&amp;O.</p>
                     </div>
                     <button type="button" class="gt-fno-close" @click="closeFnoUpload" aria-label="Close">
                       <i class="fas fa-times"></i>

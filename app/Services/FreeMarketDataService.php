@@ -114,10 +114,11 @@ class FreeMarketDataService
      * @param string $symbol
      * @return array
      */
-    public function getOptionChain(string $symbol): array
+    public function getOptionChain(string $symbol, ?string $expiry = null): array
     {
-        $cacheKey = "free_option_chain_{$symbol}";
-        $lastRealDataKey = "free_option_chain_last_real_{$symbol}"; // Persistent cache for last real data
+        $expiryKey = $expiry ? preg_replace('/[^0-9\-]/', '', $expiry) : 'default';
+        $cacheKey = "free_option_chain_{$symbol}_{$expiryKey}";
+        $lastRealDataKey = "free_option_chain_last_real_{$symbol}_{$expiryKey}"; // Persistent cache for last real data
         
         // Check market status
         $marketStatusService = app(\App\Services\MarketStatusService::class);
@@ -269,7 +270,9 @@ class FreeMarketDataService
         $apis = [];
         $upstox = app(\App\Services\UpstoxAnalyticsService::class);
         if ($upstox->isConfigured()) {
-            $apis['upstox'] = function() use ($upstox, $symbol) { return $upstox->getOptionChain($symbol); };
+            $apis['upstox'] = function () use ($upstox, $symbol, $expiry) {
+                return $upstox->getOptionChain($symbol, $expiry ?: 'current_week');
+            };
         }
         $apis['groww'] = function() use ($symbol) { return $this->getOptionChainFromGroww($symbol); };
         $apis['nse'] = function() use ($symbol) { return $this->getOptionChainFromNSE($symbol); };

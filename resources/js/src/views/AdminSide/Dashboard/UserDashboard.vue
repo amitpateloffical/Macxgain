@@ -318,11 +318,31 @@
 
           <!-- Option Chain Mode -->
           <template v-else>
+            <!-- Expiry chips (Angel One / Groww style) -->
+            <div class="gt-moc-expiry" v-if="availableExpiries.length || expiriesLoading">
+              <div class="gt-moc-expiry-label">Expiry</div>
+              <div class="gt-moc-expiry-scroll" ref="expiryScrollRef">
+                <span v-if="expiriesLoading" class="gt-moc-expiry-loading">
+                  <i class="fas fa-spinner fa-spin"></i> Loading dates...
+                </span>
+                <button
+                  v-for="exp in availableExpiries"
+                  :key="exp.value"
+                  type="button"
+                  class="gt-moc-expiry-chip"
+                  :class="{ active: selectedExpiry === exp.value }"
+                  @click="selectExpiry(exp.value)"
+                >
+                  {{ exp.short || exp.label }}
+                </button>
+              </div>
+            </div>
+
             <div v-if="optionsLoading" class="gt-ts-opt-empty">
               <i class="fas fa-spinner fa-spin"></i> Loading option chain...
             </div>
             <div v-else-if="!optionChain.length" class="gt-ts-opt-empty">
-              No active option contracts for {{ tradeStock.symbol }}. Switch to <strong>Equity</strong> to trade shares.
+              No active option contracts for {{ tradeStock.symbol }}{{ selectedExpiry ? ` (${formatExpiryLabel(selectedExpiry)})` : '' }}. Switch to <strong>Equity</strong> to trade shares.
             </div>
             <template v-else>
               <div class="gt-moc-panel">
@@ -486,6 +506,10 @@ const tradeSuccess = ref('');
 const optionsLoading = ref(false);
 const optionChain = ref([]);
 const selectedOption = ref(null);
+const availableExpiries = ref([]);
+const selectedExpiry = ref(null);
+const expiriesLoading = ref(false);
+const expiryScrollRef = ref(null);
 
 const getLoggedInUserId = () => {
   try {
@@ -506,11 +530,15 @@ const openTradeSheet = (stock) => {
   tradeSuccess.value = '';
   optionChain.value = [];
   selectedOption.value = null;
+  availableExpiries.value = [];
+  selectedExpiry.value = null;
 };
 
 const closeTradeSheet = () => {
   stopOptionsPoll();
   tradeStock.value = null;
+  availableExpiries.value = [];
+  selectedExpiry.value = null;
 };
 
 /* ---------- Live Option Chain (5s refresh while market is OPEN) ---------- */
@@ -536,11 +564,64 @@ const scrollToAtm = async () => {
   if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 };
 
+const formatExpiryLabel = (value) => {
+  if (!value) return '';
+  const hit = availableExpiries.value.find((e) => e.value === value);
+  if (hit) return hit.short || hit.label;
+  try {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+  } catch (_) {}
+  return String(value);
+};
+
+const fetchExpiries = async () => {
+  if (!tradeStock.value) return;
+  expiriesLoading.value = true;
+  try {
+    const res = await axios.get(`/truedata/options/expiries/${encodeURIComponent(tradeStock.value.symbol)}`);
+    const list = Array.isArray(res.data?.data) ? res.data.data : [];
+    availableExpiries.value = list.map((e) => ({
+      value: e.value,
+      label: e.label || e.value,
+      short: e.short || e.label || e.value,
+    }));
+    if (!selectedExpiry.value && availableExpiries.value.length) {
+      selectedExpiry.value = availableExpiries.value[0].value;
+    }
+    await nextTick();
+    const active = expiryScrollRef.value?.querySelector('.gt-moc-expiry-chip.active');
+    if (active) active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  } catch (_) {
+    availableExpiries.value = [];
+  } finally {
+    expiriesLoading.value = false;
+  }
+};
+
+const selectExpiry = async (value) => {
+  if (!value || value === selectedExpiry.value) return;
+  selectedExpiry.value = value;
+  selectedOption.value = null;
+  stopOptionsPoll();
+  await fetchOptionChain();
+  if (optionsMarketOpen.value) startOptionsPoll();
+  await nextTick();
+  const active = expiryScrollRef.value?.querySelector('.gt-moc-expiry-chip.active');
+  if (active) active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+};
+
 const fetchOptionChain = async ({ silent = false } = {}) => {
   if (!tradeStock.value) return;
   if (!silent) optionsLoading.value = true;
   try {
-    const res = await axios.get(`/truedata/options/chain/${encodeURIComponent(tradeStock.value.symbol)}`);
+    let url = `/truedata/options/chain/${encodeURIComponent(tradeStock.value.symbol)}`;
+    if (selectedExpiry.value) {
+      url += `?expiry=${encodeURIComponent(selectedExpiry.value)}`;
+    }
+    const res = await axios.get(url);
     const raw = res.data?.data || res.data?.options || res.data?.chain || [];
     const list = Array.isArray(raw) ? raw : [];
 
@@ -551,6 +632,17 @@ const fetchOptionChain = async ({ silent = false } = {}) => {
     optionChain.value = list;
     optionsMarketOpen.value = (res.data?.market_status || '').toUpperCase() === 'OPEN';
     optionsLastUpdated.value = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    // If API returned a resolved expiry and we have no list yet, seed one chip
+    const resolved = res.data?.expiry;
+    if (resolved && !availableExpiries.value.length) {
+      availableExpiries.value = [{
+        value: resolved,
+        label: formatExpiryLabel(resolved) || resolved,
+        short: formatExpiryLabel(resolved) || resolved,
+      }];
+      selectedExpiry.value = resolved;
+    }
 
     if (prevKey) {
       selectedOption.value = list.find(
@@ -626,6 +718,7 @@ const switchToOptions = async () => {
   tradeError.value = '';
   if (!tradeStock.value) return;
   selectedOption.value = null;
+  await fetchExpiries();
   await fetchOptionChain();
   if (optionsMarketOpen.value) startOptionsPoll();
 };
@@ -2123,6 +2216,63 @@ onUnmounted(() => {
   .stock-metrics {
     align-items: flex-start;
   }
+}
+
+/* Expiry date chips — Angel One / Groww style */
+.gt-moc-expiry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+.gt-moc-expiry-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.gt-moc-expiry-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  min-width: 0;
+  flex: 1;
+}
+.gt-moc-expiry-scroll::-webkit-scrollbar { display: none; }
+.gt-moc-expiry-loading {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gt-moc-expiry-chip {
+  flex-shrink: 0;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.gt-moc-expiry-chip:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.gt-moc-expiry-chip.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 
 /* Angel One / Groww Mobile Style 3-Column Option Chain */
