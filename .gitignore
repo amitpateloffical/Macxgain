@@ -59,3 +59,4 @@ Thumbs.db
 # Temporary files
 test-security.html
 
+.phpunit.result.cache
