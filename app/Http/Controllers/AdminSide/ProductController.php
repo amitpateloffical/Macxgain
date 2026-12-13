@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
-use Intervention\Image\Facades\Image;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 
 class ProductController extends Controller
 {
@@ -122,8 +123,9 @@ public function imageUpload($id, $avatar)
     $originalimgpath = $originalImgStorage . '/' . $filename;
     $thumbnailimgpath = $thumbnailImgStorage . '/' . $filename;
 
-    Image::make(file_get_contents($avatar))->save($originalimgpath);
-    Image::make(file_get_contents($avatar))->fit(75, 75)->save($thumbnailimgpath);
+    $manager = new ImageManager(new Driver());
+    $manager->read(file_get_contents($avatar))->save($originalimgpath);
+    $manager->read(file_get_contents($avatar))->cover(75, 75)->save($thumbnailimgpath);
 
     return $filename;
 }

@@ -150,7 +150,6 @@ return [
         Illuminate\Translation\TranslationServiceProvider::class,
         Illuminate\Validation\ValidationServiceProvider::class,
         Illuminate\View\ViewServiceProvider::class,
-        Intervention\Image\ImageServiceProvider::class,
         App\Providers\UtitlityServiceProvider::class,
 
 
@@ -168,8 +167,6 @@ return [
     ],
     'aliases' => Facade::defaultAliases()->merge([
         'Helper' => App\Utility\UtilityFacade::class,
-        'Image' => Intervention\Image\Facades\Image::class,
-
     ])->toArray(),
 
 ];

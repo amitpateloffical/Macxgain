@@ -5,19 +5,16 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
-        "http-interop/http-factory-guzzle": "^1.2",
-        "intervention/image": "2.5.0",
-        "laravel/framework": "^11.9",
+        "php": "^8.3",
+        "intervention/image": "^3.0",
+        "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.16",
-        "laravel/tinker": "^2.9",
-        "maatwebsite/excel": "^1.1",
+        "laravel/tinker": "^3.0",
         "microsoft/microsoft-graph": "^2.21",
         "predis/predis": "^3.8",
         "ratchet/pawl": "^0.4.1",
-        "textalk/websocket": "^1.6",
-        "vlucas/phpdotenv": "^5.6"
+        "textalk/websocket": "^1.6"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -25,7 +22,7 @@
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.0",
-        "phpunit/phpunit": "^11.0.1"
+        "phpunit/phpunit": "^12.0"
     },
     "autoload": {
         "psr-4": {
