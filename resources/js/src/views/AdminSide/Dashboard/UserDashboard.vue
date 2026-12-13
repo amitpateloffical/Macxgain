@@ -259,8 +259,8 @@
           </template>
 
           <template v-else>
-          <!-- BUY / SELL Toggle -->
-          <div class="gt-ts-sides">
+          <!-- BUY / SELL Toggle (equity only — options open a full order page) -->
+          <div v-if="tradeMode === 'equity'" class="gt-ts-sides">
             <button type="button" class="gt-ts-side is-buy" :class="{ active: tradeAction === 'BUY' }" @click="tradeAction = 'BUY'">
               BUY
             </button>
@@ -372,12 +372,9 @@
                       <button
                         type="button"
                         class="gt-moc-cell is-call"
-                        :class="{
-                          'is-itm': row.ceItm,
-                          'is-selected': row.ce && selectedOption === row.ce
-                        }"
+                        :class="{ 'is-itm': row.ceItm }"
                         :disabled="!row.ce"
-                        @click="row.ce && (selectedOption = row.ce)"
+                        @click="row.ce && openOptionOrder(row.ce)"
                       >
                         <template v-if="row.ce">
                           <strong>{{ fmtLtp(row.ce) }}</strong>
@@ -396,12 +393,9 @@
                       <button
                         type="button"
                         class="gt-moc-cell is-put"
-                        :class="{
-                          'is-itm': row.peItm,
-                          'is-selected': row.pe && selectedOption === row.pe
-                        }"
+                        :class="{ 'is-itm': row.peItm }"
                         :disabled="!row.pe"
-                        @click="row.pe && (selectedOption = row.pe)"
+                        @click="row.pe && openOptionOrder(row.pe)"
                       >
                         <template v-if="row.pe">
                           <strong>{{ fmtLtp(row.pe) }}</strong>
@@ -415,86 +409,15 @@
                   </div>
                 </div>
 
-                <div class="gt-moc-foot">
+                <div class="gt-moc-foot is-hint">
                   <div class="gt-moc-live">
                     <span v-if="optionsMarketOpen" class="gt-moc-live-on"><i class="fas fa-circle"></i> LIVE · {{ optionsLastUpdated }}</span>
                     <span v-else class="gt-moc-live-off">Market closed · closing prices</span>
                   </div>
-
-                  <div v-if="selectedOption" class="gt-moc-picked">
-                    <span>
-                      <strong>{{ Number(selectedOption.strike_price || selectedOption.strike || 0).toLocaleString('en-IN') }} {{ (selectedOption.option_type || selectedOption.type || 'CE').toUpperCase() }}</strong>
-                    </span>
-                    <strong class="gt-moc-picked-ltp">₹{{ Number(selectedOption.ltp || 0).toFixed(2) }}</strong>
+                  <div class="gt-moc-tap-hint">
+                    <i class="fas fa-hand-pointer"></i>
+                    Call / Put pe tap karo — Angel One style order page khulegi
                   </div>
-
-                  <div v-if="selectedOption" class="gt-ts-field gt-ts-lots">
-                    <label>No. of Lots <small class="gt-ts-lot-hint">1 Lot Size = {{ optionLotSize }}</small></label>
-                    <div class="gt-ts-lot-stepper">
-                      <button type="button" class="gt-ts-lot-btn" :disabled="Number(tradeLots) <= 1" @click="tradeLots = Math.max(1, Number(tradeLots) - 1)">−</button>
-                      <input
-                        v-model.number="tradeLots"
-                        class="gt-ts-lot-input"
-                        type="number"
-                        min="1"
-                        step="1"
-                        inputmode="numeric"
-                        aria-label="Lots"
-                        @blur="tradeLots = Math.max(1, Number(tradeLots) || 1)"
-                      />
-                      <button type="button" class="gt-ts-lot-btn" @click="tradeLots = Math.max(1, Number(tradeLots) || 1) + 1">+</button>
-                    </div>
-                    <div class="gt-ts-chips is-lots">
-                      <button
-                        v-for="l in [1, 2, 4]"
-                        :key="l"
-                        type="button"
-                        class="gt-ts-chip"
-                        :class="{ active: Number(tradeLots) === l }"
-                        @click="tradeLots = l"
-                      >{{ l }}</button>
-                    </div>
-                  </div>
-
-                  <div v-if="selectedOption" class="gt-ts-margin">
-                    <div class="gt-ts-margin-row">
-                      <div class="gt-ts-margin-col">
-                        <span class="gt-ts-margin-label">Margin Required <small>({{ optionsLeverage }}x)</small></span>
-                        <strong class="gt-ts-margin-val">₹{{ formatNumber(optionMarginRequired) }}</strong>
-                      </div>
-                      <div class="gt-ts-margin-col is-right">
-                        <span class="gt-ts-margin-label">Available Margin</span>
-                        <strong class="gt-ts-margin-val" :class="{ 'is-low': optionShortfall > 0 }">₹{{ formatNumber(availableMargin) }}</strong>
-                      </div>
-                    </div>
-                    <div v-if="optionShortfall > 0" class="gt-ts-margin-warn">
-                      <i class="fas fa-info-circle"></i>
-                      <span>Order may get rejected due to insufficient margin. To {{ tradeAction.toLowerCase() }} <strong>{{ Number(tradeLots) || 1 }} lot</strong>, please add <strong>₹{{ formatNumber(Math.ceil(optionShortfall)) }}</strong></span>
-                    </div>
-                  </div>
-
-                  <div v-if="tradeError" class="gt-ts-err">{{ tradeError }}</div>
-                  <div v-if="tradeSuccess" class="gt-ts-ok">{{ tradeSuccess }}</div>
-
-                  <button
-                    v-if="selectedOption && optionShortfall > 0"
-                    type="button"
-                    class="gt-ts-submit is-funds"
-                    @click="goAddFunds"
-                  >
-                    ADD FUNDS
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="gt-ts-submit"
-                    :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
-                    :disabled="tradeSubmitting || !selectedOption"
-                    @click="submitOptionOrder"
-                  >
-                    <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
-                    {{ tradeSubmitting ? 'Executing...' : `${tradeAction} Option` }}
-                  </button>
                 </div>
               </div>
             </template>
@@ -518,8 +441,7 @@ const router = useRouter();
 const { siteName } = useBranding();
 loadBranding();
 
-/** Fixed leverage — Options 5x, Cash/Equity 10x (Angel One / Groww style) */
-const OPTIONS_LEVERAGE = 5;
+/** Default cash leverage (overridden from /ai-trading/user-balance) */
 const CASH_LEVERAGE = 10;
 
 const showToast = (icon, title) => {
@@ -540,19 +462,16 @@ const tradeStock = ref(null);
 const tradeMode = ref('equity');
 const tradeAction = ref('BUY');
 const tradeQty = ref(1);
-const tradeLots = ref(1);
 const tradeSubmitting = ref(false);
 const tradeError = ref('');
 const tradeSuccess = ref('');
 const optionsLoading = ref(false);
 const optionChain = ref([]);
-const selectedOption = ref(null);
 const availableExpiries = ref([]);
 const selectedExpiry = ref(null);
 const expiriesLoading = ref(false);
 const expiryScrollRef = ref(null);
 const availableMargin = ref(0);
-const optionsLeverage = ref(OPTIONS_LEVERAGE);
 const cashLeverage = ref(CASH_LEVERAGE);
 const balanceLoading = ref(false);
 
@@ -564,23 +483,6 @@ const getLoggedInUserId = () => {
     return null;
   }
 };
-
-const defaultLotSizeForSymbol = (symbol) => {
-  const s = String(symbol || '').toUpperCase();
-  if (s.includes('SENSEX')) return 20;
-  if (s.includes('BANK')) return 35;
-  if (s.includes('FINNIFTY') || s.includes('FIN NIFTY')) return 65;
-  if (s.includes('MIDCP') || s.includes('MIDCAP')) return 120;
-  if (s.includes('NIFTY')) return 65;
-  return 50;
-};
-
-const optionLotSize = computed(() => {
-  const opt = selectedOption.value;
-  const fromOpt = Number(opt?.lot_size || 0);
-  if (fromOpt > 0) return fromOpt;
-  return defaultLotSizeForSymbol(tradeStock.value?.symbol);
-});
 
 const equityOrderValue = computed(() => {
   const qty = Number(tradeQty.value) || 0;
@@ -595,21 +497,6 @@ const equityMarginRequired = computed(() => {
 
 const equityShortfall = computed(() => Math.max(0, equityMarginRequired.value - Number(availableMargin.value || 0)));
 
-const optionOrderValue = computed(() => {
-  const opt = selectedOption.value;
-  if (!opt) return 0;
-  const unit = Number(opt.ltp || opt.last_price || opt.price || 0);
-  const lots = Number(tradeLots.value) || 1;
-  return Math.round(unit * optionLotSize.value * lots * 100) / 100;
-});
-
-const optionMarginRequired = computed(() => {
-  const lev = Number(optionsLeverage.value) || OPTIONS_LEVERAGE;
-  return Math.round((optionOrderValue.value / lev) * 100) / 100;
-});
-
-const optionShortfall = computed(() => Math.max(0, optionMarginRequired.value - Number(availableMargin.value || 0)));
-
 const fetchAvailableMargin = async () => {
   const userId = getLoggedInUserId();
   if (!userId) {
@@ -621,7 +508,6 @@ const fetchAvailableMargin = async () => {
     const res = await axios.get(`/ai-trading/user-balance/${userId}`);
     if (res.data?.success) {
       availableMargin.value = Number(res.data.balance || 0);
-      if (res.data.options_leverage) optionsLeverage.value = Number(res.data.options_leverage);
       if (res.data.cash_leverage) cashLeverage.value = Number(res.data.cash_leverage);
     }
   } catch (e) {
@@ -636,16 +522,35 @@ const goAddFunds = () => {
   router.push('/MoneyRequest');
 };
 
+const openOptionOrder = (opt) => {
+  if (!opt || !tradeStock.value) return;
+  const payload = {
+    underlying: {
+      symbol: tradeStock.value.symbol,
+      ltp: Number(tradeStock.value.ltp) || 0,
+      change_percent: Number(tradeStock.value.change_percent) || 0,
+      exchange: 'NSE',
+    },
+    option: { ...opt },
+    action: tradeAction.value === 'SELL' ? 'SELL' : 'BUY',
+    expiry: selectedExpiry.value || opt.expiry || opt.expiry_date || null,
+    lots: 1,
+  };
+  try {
+    sessionStorage.setItem('gt_pending_option_order', JSON.stringify(payload));
+  } catch (_) {}
+  closeTradeSheet();
+  router.push({ name: 'user-option-order' });
+};
+
 const openTradeSheet = (stock) => {
   tradeStock.value = stock;
   tradeMode.value = 'equity';
   tradeAction.value = 'BUY';
   tradeQty.value = 1;
-  tradeLots.value = 1;
   tradeError.value = '';
   tradeSuccess.value = '';
   optionChain.value = [];
-  selectedOption.value = null;
   availableExpiries.value = [];
   selectedExpiry.value = null;
   fetchAvailableMargin();
@@ -721,7 +626,6 @@ const fetchExpiries = async () => {
 const selectExpiry = async (value) => {
   if (!value || value === selectedExpiry.value) return;
   selectedExpiry.value = value;
-  selectedOption.value = null;
   stopOptionsPoll();
   await fetchOptionChain();
   if (optionsMarketOpen.value) startOptionsPoll();
@@ -742,10 +646,6 @@ const fetchOptionChain = async ({ silent = false } = {}) => {
     const raw = res.data?.data || res.data?.options || res.data?.chain || [];
     const list = Array.isArray(raw) ? raw : [];
 
-    // Keep the user's currently selected contract (by strike + type) across refreshes
-    const prev = selectedOption.value;
-    const prevKey = prev ? `${prev.strike_price ?? prev.strike}-${(prev.option_type ?? prev.type ?? '').toUpperCase()}` : null;
-
     optionChain.value = list;
     optionsMarketOpen.value = (res.data?.market_status || '').toUpperCase() === 'OPEN';
     optionsLastUpdated.value = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -761,15 +661,7 @@ const fetchOptionChain = async ({ silent = false } = {}) => {
       selectedExpiry.value = resolved;
     }
 
-    if (prevKey) {
-      selectedOption.value = list.find(
-        (o) => `${o.strike_price ?? o.strike}-${(o.option_type ?? o.type ?? '').toUpperCase()}` === prevKey
-      ) || selectedOption.value;
-    } else {
-      const atmRow = optionChainRows.value.find((r) => r.isAtm) || optionChainRows.value[0];
-      selectedOption.value = atmRow?.ce || atmRow?.pe || list[0] || null;
-      scrollToAtm();
-    }
+    if (!silent) scrollToAtm();
   } catch (e) {
     if (!silent) optionChain.value = [];
   } finally {
@@ -834,7 +726,6 @@ const switchToOptions = async () => {
   tradeMode.value = 'options';
   tradeError.value = '';
   if (!tradeStock.value) return;
-  selectedOption.value = null;
   await fetchExpiries();
   await fetchOptionChain();
   if (optionsMarketOpen.value) startOptionsPoll();
@@ -882,51 +773,6 @@ const submitEquityOrder = async () => {
   }
 };
 
-const submitOptionOrder = async () => {
-  const userId = getLoggedInUserId();
-  if (!userId || !tradeStock.value || !selectedOption.value) return;
-  tradeSubmitting.value = true;
-  tradeError.value = '';
-  tradeSuccess.value = '';
-  try {
-    const opt = selectedOption.value;
-    const unitPrice = Number(opt.ltp || opt.last_price || opt.price || 0);
-    const lotSize = optionLotSize.value;
-    const lots = Number(tradeLots.value) || 1;
-    // Backend accepts only CALL / PUT; option chain returns CE / PE
-    const rawType = String(opt.option_type || opt.type || '').toUpperCase();
-    const normalizedType = (rawType === 'CE' || rawType === 'CALL') ? 'CALL' : 'PUT';
-    const res = await axios.post('/ai-trading/execute-trade', {
-      user_id: userId,
-      stock_symbol: tradeStock.value.symbol,
-      option_type: normalizedType,
-      action: tradeAction.value,
-      strike_price: Number(opt.strike_price || opt.strike || 0),
-      unit_price: unitPrice,
-      lot_size: lotSize,
-      quantity: lots,
-      total_shares: lotSize * lots,
-      total_amount: unitPrice * lotSize * lots,
-      option_price: unitPrice
-    });
-    if (res.data?.success) {
-      tradeSuccess.value = `Option order #${res.data.order_id || ''} executed!`;
-      showToast('success', tradeSuccess.value);
-      await fetchAvailableMargin();
-      setTimeout(() => closeTradeSheet(), 1200);
-    } else {
-      tradeError.value = res.data?.message || 'Failed to execute option trade';
-      showToast('error', tradeError.value);
-      await fetchAvailableMargin();
-    }
-  } catch (err) {
-    tradeError.value = err?.response?.data?.message || 'Failed to execute option trade';
-    showToast('error', tradeError.value);
-    await fetchAvailableMargin();
-  } finally {
-    tradeSubmitting.value = false;
-  }
-};
 const marketStatus = ref({});
 const liveStocks = ref([]);
 const filteredStocks = ref([]);

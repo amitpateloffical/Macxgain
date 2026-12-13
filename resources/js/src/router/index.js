@@ -99,6 +99,12 @@ const routes = [
     component: () => import("../views/AdminSide/Dashboard/UserDashboard.vue"),
   },
   {
+    path: "/user/option-order",
+    name: "user-option-order",
+    meta: { requiresAuth: true, requiresUser: true },
+    component: () => import("../views/AdminSide/Dashboard/OptionOrderPage.vue"),
+  },
+  {
     path: "/user/watchlist",
     name: "user-watchlist",
     meta: { requiresAuth: true, requiresUser: true },

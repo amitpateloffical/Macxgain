@@ -184,6 +184,11 @@ const shouldShowAppBar = computed(() => {
     '/reset-password',
     '/admin'
   ];
+
+  // Full-screen order ticket (Angel/Groww style) — no bottom bar
+  if (currentPath.startsWith('/user/option-order')) {
+    return false;
+  }
   
   // Don't show on admin pages
   if (currentPath.startsWith('/admin')) {
