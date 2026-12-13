@@ -852,11 +852,15 @@ class MarketDataController extends Controller
                     }
                 }
                 
+                $resolvedExpiry = $freeResp['expiry']
+                    ?? ($freeResp['data'][0]['expiry'] ?? null)
+                    ?? $expiry;
+
                 return response()->json([
                     'success' => true,
                     'data' => $freeResp['data'],
                     'symbol' => $symbol,
-                    'expiry' => $expiry,
+                    'expiry' => $resolvedExpiry,
                     'underlying_price' => $underlyingPrice,
                     'data_source' => $freeResp['source'] ?? 'Free API (1-2 min delayed)',
                     'message' => $message,

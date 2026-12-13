@@ -132,16 +132,21 @@ class FreeMarketDataService
             // First, try to get last real data from persistent cache (24 hour cache)
             $lastRealData = Cache::get($lastRealDataKey);
             if ($lastRealData && !empty($lastRealData['data'])) {
-                Log::info("FreeMarketDataService: Using last real prices from persistent cache for {$symbol} (market closed) - " . count($lastRealData['data']) . " options");
-                $lastRealData['is_cached'] = true;
-                $lastRealData['market_status'] = 'CLOSED';
-                $lastRealData['message'] = 'Market is closed - showing last available prices from ' . ($lastRealData['timestamp'] ?? 'previous session');
-                return $lastRealData;
+                $lastRealData['data'] = $this->filterOptionsByExpiry($lastRealData['data'], $expiry ?: ($lastRealData['expiry'] ?? null));
+                if (!empty($lastRealData['data']) && $this->cachedExpiryMatches($lastRealData, $expiry)) {
+                    Log::info("FreeMarketDataService: Using last real prices from persistent cache for {$symbol} (market closed) - " . count($lastRealData['data']) . " options");
+                    $lastRealData['is_cached'] = true;
+                    $lastRealData['market_status'] = 'CLOSED';
+                    $lastRealData['message'] = 'Market is closed - showing last available prices from ' . ($lastRealData['timestamp'] ?? 'previous session');
+                    return $lastRealData;
+                }
+                Cache::forget($lastRealDataKey);
             }
             
             // Fallback to regular cache (might have shorter expiry)
             $cached = Cache::get($cacheKey);
             if ($cached && !empty($cached['data'])) {
+                $cached['data'] = $this->filterOptionsByExpiry($cached['data'], $expiry ?: ($cached['expiry'] ?? null));
                 // Check if it's real data (has is_real_data flag or source indicates real data)
                 $isRealData = ($cached['is_real_data'] ?? false) || 
                               (isset($cached['source']) && (strpos($cached['source'], 'NSE') !== false || strpos($cached['source'], 'Real') !== false || strpos($cached['source'], 'API') !== false));
@@ -155,7 +160,7 @@ class FreeMarketDataService
                     }
                 }
                 
-                if ($isRealData || $hasValidPrices) {
+                if (($isRealData || $hasValidPrices) && !empty($cached['data']) && $this->cachedExpiryMatches($cached, $expiry)) {
                     Log::info("FreeMarketDataService: Using cached data for {$symbol} (market closed) - " . count($cached['data']) . " options");
                     // Store in persistent cache for next time
                     Cache::put($lastRealDataKey, $cached, 86400); // 24 hours
@@ -164,19 +169,24 @@ class FreeMarketDataService
                     $cached['message'] = 'Market is closed - showing last available prices';
                     return $cached;
                 }
+                Cache::forget($cacheKey);
             }
             
-            // Market closed: if Upstox Analytics Token is configured, fetch closing option chain once and cache for 24h
+            // Market closed: if Upstox Analytics Token is configured, fetch closing option chain for the selected expiry
             $upstoxClosed = app(\App\Services\UpstoxAnalyticsService::class);
             if ($upstoxClosed->isConfigured()) {
-                $upstoxRes = $upstoxClosed->getOptionChain($symbol);
+                $upstoxRes = $upstoxClosed->getOptionChain($symbol, $expiry ?: 'current_week');
                 if (!empty($upstoxRes['success']) && !empty($upstoxRes['data'])) {
-                    $upstoxRes['is_cached'] = false;
-                    $upstoxRes['market_status'] = 'CLOSED';
-                    $upstoxRes['message'] = 'Market is closed - showing last closing option chain';
-                    Cache::put($lastRealDataKey, $upstoxRes, 86400);
-                    Cache::put($cacheKey, $upstoxRes, $this->delayedCacheTimeout);
-                    return $upstoxRes;
+                    $upstoxRes['data'] = $this->filterOptionsByExpiry($upstoxRes['data'], $expiry ?: ($upstoxRes['expiry'] ?? null));
+                    if (!empty($upstoxRes['data'])) {
+                        $upstoxRes['is_cached'] = false;
+                        $upstoxRes['market_status'] = 'CLOSED';
+                        $upstoxRes['expiry'] = $expiry ?: ($upstoxRes['expiry'] ?? null);
+                        $upstoxRes['message'] = 'Market is closed - showing last closing option chain';
+                        Cache::put($lastRealDataKey, $upstoxRes, 86400);
+                        Cache::put($cacheKey, $upstoxRes, $this->delayedCacheTimeout);
+                        return $upstoxRes;
+                    }
                 }
             }
 
@@ -241,13 +251,14 @@ class FreeMarketDataService
             
             // Try to get from database (OptionChain model) as last resort
             try {
-                $dbData = $this->getOptionChainFromDatabase($symbol);
+                $dbData = $this->getOptionChainFromDatabase($symbol, $expiry);
                 if ($dbData && !empty($dbData['data'])) {
                     Log::info("FreeMarketDataService: Using last real prices from database for {$symbol} (market closed) - " . count($dbData['data']) . " options");
                     // Store in persistent cache for next time
                     Cache::put($lastRealDataKey, $dbData, 86400); // 24 hours
                     $dbData['is_cached'] = true;
                     $dbData['market_status'] = 'CLOSED';
+                    $dbData['expiry'] = $expiry ?: ($dbData['expiry'] ?? null);
                     $dbData['message'] = 'Market is closed - showing last available prices from database';
                     return $dbData;
                 }
@@ -266,7 +277,8 @@ class FreeMarketDataService
         }
         
         // Market is open - try to fetch fresh data
-        // Try multiple API sources in order of preference (Upstox Analytics first when configured)
+        // Prefer Upstox (supports selected expiry). Groww/NSE/Opify ignore expiry, so only use them
+        // when no specific expiry was requested.
         $apis = [];
         $upstox = app(\App\Services\UpstoxAnalyticsService::class);
         if ($upstox->isConfigured()) {
@@ -274,9 +286,11 @@ class FreeMarketDataService
                 return $upstox->getOptionChain($symbol, $expiry ?: 'current_week');
             };
         }
-        $apis['groww'] = function() use ($symbol) { return $this->getOptionChainFromGroww($symbol); };
-        $apis['nse'] = function() use ($symbol) { return $this->getOptionChainFromNSE($symbol); };
-        $apis['opify'] = function() use ($symbol) { return $this->getOptionChainFromOpify($symbol); };
+        if ($expiry === null || $expiry === '') {
+            $apis['groww'] = function () use ($symbol) { return $this->getOptionChainFromGroww($symbol); };
+            $apis['nse'] = function () use ($symbol) { return $this->getOptionChainFromNSE($symbol); };
+            $apis['opify'] = function () use ($symbol) { return $this->getOptionChainFromOpify($symbol); };
+        }
         
         // Try each API source
         foreach ($apis as $apiName => $apiCall) {
@@ -338,10 +352,16 @@ class FreeMarketDataService
                     }
                     
                     if (!empty($validOptions)) {
+                        $validOptions = $this->filterOptionsByExpiry($validOptions, $expiry ?: ($result['expiry'] ?? null));
+                        if (empty($validOptions)) {
+                            Log::warning("FreeMarketDataService: {$apiName} data for {$symbol} did not match expiry {$expiry}");
+                            continue;
+                        }
                         Log::info("FreeMarketDataService: Using {$apiName} data for {$symbol} - " . count($validOptions) . " options with prices");
                         $result['data'] = $validOptions;
                         $result['is_real_data'] = true;
                         $result['timestamp'] = now()->toISOString();
+                        $result['expiry'] = $expiry ?: ($result['expiry'] ?? null);
                         
                         // Cache the result (5s during market hours for live option chain)
                         Cache::put($cacheKey, $result, $this->cacheTimeout);
@@ -1759,9 +1779,68 @@ class FreeMarketDataService
     }
 
     /**
+     * Keep only contracts that match the requested expiry (when option rows include expiry).
+     */
+    private function filterOptionsByExpiry(array $options, ?string $expiry): array
+    {
+        if ($expiry === null || $expiry === '' || empty($options)) {
+            return $options;
+        }
+
+        try {
+            $wanted = \Carbon\Carbon::parse($expiry)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return $options;
+        }
+
+        $matched = [];
+        $sawTagged = false;
+        foreach ($options as $option) {
+            $raw = $option['expiry'] ?? $option['expiry_date'] ?? null;
+            if ($raw === null || $raw === '') {
+                continue; // specific expiry requested — skip untagged rows
+            }
+            $sawTagged = true;
+            try {
+                if (\Carbon\Carbon::parse($raw)->format('Y-m-d') === $wanted) {
+                    $matched[] = $option;
+                }
+            } catch (\Throwable $e) {
+                // ignore unparseable
+            }
+        }
+
+        return $sawTagged ? array_values($matched) : [];
+    }
+
+    /** True when cached payload is for the requested expiry (or no specific expiry requested). */
+    private function cachedExpiryMatches(array $payload, ?string $expiry): bool
+    {
+        if ($expiry === null || $expiry === '') {
+            return true;
+        }
+        try {
+            $wanted = \Carbon\Carbon::parse($expiry)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return true;
+        }
+
+        $cachedExpiry = $payload['expiry'] ?? ($payload['data'][0]['expiry'] ?? $payload['data'][0]['expiry_date'] ?? null);
+        if ($cachedExpiry === null || $cachedExpiry === '') {
+            // Untagged cache under a specific expiry key is untrusted (old bug)
+            return false;
+        }
+        try {
+            return \Carbon\Carbon::parse($cachedExpiry)->format('Y-m-d') === $wanted;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * Get option chain from database (last stored data)
      */
-    private function getOptionChainFromDatabase(string $symbol): ?array
+    private function getOptionChainFromDatabase(string $symbol, ?string $expiry = null): ?array
     {
         try {
             // Map symbol to database format
@@ -1772,14 +1851,23 @@ class FreeMarketDataService
                 $mappedSymbol = 'BANKNIFTY';
             }
             
-            // Get latest option chain data from database
-            $optionChainModel = new \App\Models\OptionChain();
-            
-            // Get the most recent expiry date for this symbol
-            $latestExpiry = \App\Models\OptionChain::where('symbol', $mappedSymbol)
-                ->whereNotNull('data_timestamp')
-                ->orderBy('data_timestamp', 'desc')
-                ->value('expiry_date');
+            // Prefer requested expiry; otherwise latest stored expiry
+            if ($expiry) {
+                try {
+                    $latestExpiry = \Carbon\Carbon::parse($expiry)->toDateString();
+                } catch (\Throwable $e) {
+                    $latestExpiry = null;
+                }
+            } else {
+                $latestExpiry = null;
+            }
+
+            if (!$latestExpiry) {
+                $latestExpiry = \App\Models\OptionChain::where('symbol', $mappedSymbol)
+                    ->whereNotNull('data_timestamp')
+                    ->orderBy('data_timestamp', 'desc')
+                    ->value('expiry_date');
+            }
             
             if (!$latestExpiry) {
                 return null;
