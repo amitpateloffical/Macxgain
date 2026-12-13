@@ -5,9 +5,9 @@
   <aside class="gt-admin-sidebar" :class="{ 'is-open': mobileOpen }">
     <!-- Brand -->
     <div class="gt-sb-brand" @click="go('/admin/dashboard')">
-      <img src="../views/FrontEndSide/logo.png" alt="Good Trade" class="gt-sb-logo" />
+      <img :src="siteLogoUrl" :alt="siteName" class="gt-sb-logo" />
       <div class="gt-sb-brand-info">
-        <span class="gt-sb-name">Good <strong>Trade</strong></span>
+        <span class="gt-sb-name">{{ siteName }}</span>
         <span class="gt-sb-tag">ADMIN PANEL</span>
       </div>
       <button class="gt-sb-close" type="button" @click.stop="$emit('close')" aria-label="Close sidebar">
@@ -57,7 +57,9 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useBranding, loadBranding } from '../branding';
 
 defineProps({
   mobileOpen: { type: Boolean, default: false }
@@ -65,6 +67,11 @@ defineProps({
 
 const emit = defineEmits(['close']);
 const router = useRouter();
+const { siteName, siteLogoUrl } = useBranding();
+
+onMounted(() => {
+  loadBranding();
+});
 
 const mainNav = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-table-cells-large' },
@@ -84,6 +91,7 @@ const opsNav = [
   { to: '/admin/leverage-settings', label: 'Leverage Settings', icon: 'fa-solid fa-scale-balanced' },
   { to: '/admin/support-tickets', label: 'Support Tickets', icon: 'fa-solid fa-ticket' },
   { to: '/admin/support-settings', label: 'Support Contacts', icon: 'fa-solid fa-headset' },
+  { to: '/admin/system-settings', label: 'System Settings', icon: 'fa-solid fa-gear' },
   { to: '/admin/backup', label: 'System Backup', icon: 'fa-solid fa-database' },
 ];
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Branding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -72,13 +73,14 @@ class PasswordResetOtpController extends Controller
         Cache::forget($this->key($email, 'token'));
 
         try {
+            $siteName = Branding::name();
             Mail::send(
                 ['html' => 'emails.password-reset-otp', 'text' => 'emails.password-reset-otp-text'],
                 ['name' => $user->name ?: 'there', 'otp' => $otp],
-                function ($message) use ($email, $user) {
-                    $message->from(config('mail.from.address'), 'Good Trade')
+                function ($message) use ($email, $user, $siteName) {
+                    $message->from(config('mail.from.address'), $siteName)
                         ->to($email, $user->name)
-                        ->subject('Good Trade - Password reset code');
+                        ->subject($siteName . ' - Password reset code');
                 }
             );
             Log::info('Password reset OTP sent', ['user_id' => $user->id]);

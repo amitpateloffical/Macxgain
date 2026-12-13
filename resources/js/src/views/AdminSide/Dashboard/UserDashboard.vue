@@ -139,7 +139,7 @@
 
         <router-link to="/user/orders" class="gt-banner is-indigo">
           <div class="gt-banner-body">
-            <span class="gt-banner-tag">GOOD TRADE AI</span>
+            <span class="gt-banner-tag">{{ siteName.toUpperCase() }} AI</span>
             <h3 class="gt-banner-title">Live NSE &amp; F&amp;O Desk</h3>
             <p class="gt-banner-desc">Track active positions, live P&amp;L &amp; instant exits.</p>
             <span class="gt-banner-cta">My Orders <i class="fas fa-arrow-right"></i></span>
@@ -456,6 +456,10 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import axios from "@axios";
 import Swal from "sweetalert2";
 import CandlestickChart from "@/components/CandlestickChart.vue";
+import { useBranding, loadBranding } from "../../../branding";
+
+const { siteName } = useBranding();
+loadBranding();
 
 const showToast = (icon, title) => {
   Swal.fire({

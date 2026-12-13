@@ -52,7 +52,7 @@
                   v-model="formData.account_holder_name"
                   type="text"
                   class="mg-input"
-                  placeholder="e.g. Good Trade Technologies"
+                  placeholder="e.g. Your Company Pvt Ltd"
                 />
               </div>
 

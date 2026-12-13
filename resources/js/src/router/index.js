@@ -173,6 +173,12 @@ const routes = [
     component: () => import("../views/AdminSide/SupportSettings.vue"),
   },
   {
+    path: "/admin/system-settings",
+    name: "admin_system_settings",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/SystemSettings.vue"),
+  },
+  {
     path: "/admin/support-tickets",
     name: "admin_support_tickets",
     meta: { requiresAuth: true, requiresAdmin: true },

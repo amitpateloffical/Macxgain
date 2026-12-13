@@ -40,8 +40,8 @@
     <header class="main-header">
       <div class="header-container">
         <div class="logo-section">
-          <img src="../logo.png" alt="Good Trade Logo" class="logo" />
-          <h1 class="brand-name">Good Trade</h1>
+          <img :src="siteLogoUrl" :alt="siteName" class="logo" />
+          <h1 class="brand-name">{{ siteName }}</h1>
         </div>
         
         <!-- Mobile Menu Toggle -->
@@ -697,6 +697,11 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useBranding, loadBranding } from '../../../branding'
+
+const { siteName, siteLogoUrl } = useBranding()
+loadBranding()
+
 
 const router = useRouter()
 const goBack = () => {

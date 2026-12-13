@@ -6,8 +6,8 @@
         class="mg-brand"
         @click="storedUser.is_admin ? router.push('/admin/dashboard') : router.push('/user/dashboard')"
       >
-        <img src="../FrontEndSide/logo.png" alt="Good Trade Logo" class="mg-logo" />
-        <span class="mg-brand-text">Good <span>Trade</span></span>
+        <img :src="siteLogoUrl" :alt="siteName" class="mg-logo" />
+        <span class="mg-brand-text">{{ siteName }}</span>
         <span v-if="storedUser.is_admin" class="mg-role-badge">ADMIN</span>
       </div>
 
@@ -46,7 +46,7 @@
         <!-- Profile Pill + Dropdown -->
         <div class="mg-profile-wrap" ref="profileMenuRef">
           <button class="mg-profile-pill" @click.stop="profileDropdownOpen = !profileDropdownOpen" type="button">
-            <img src="../FrontEndSide/logo.png" alt="Good Trade" class="mg-avatar-img mg-logo-avatar" />
+            <img :src="siteLogoUrl" :alt="siteName" class="mg-avatar-img mg-logo-avatar" />
             <span class="mg-profile-name">{{ storedUser?.name || 'Admin' }}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -76,7 +76,7 @@
     <aside :class="['mg-drawer', { 'is-open': sidebarOpen }]">
       <div class="mg-drawer-head">
         <div class="mg-drawer-user">
-          <img src="../FrontEndSide/logo.png" alt="Profile" class="mg-drawer-avatar mg-logo-avatar" />
+          <img :src="siteLogoUrl" :alt="siteName" class="mg-drawer-avatar mg-logo-avatar" />
           <div>
             <h3>{{ storedUser?.name || 'User' }}</h3>
             <div class="mg-drawer-balance">₹{{ storedUser?.total_balance || '0.00' }}</div>
@@ -129,6 +129,10 @@
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import axios from "@axios";
+import { useBranding, loadBranding } from "../../branding";
+
+const { siteName, siteLogoUrl } = useBranding();
+loadBranding();
 
 const router = useRouter();
 const sidebarOpen = ref(false);
@@ -186,6 +190,7 @@ let intervalId = null;
 onMounted(() => {
   checkDeviceType();
   window.addEventListener("resize", checkDeviceType);
+  document.addEventListener("click", handleOutsideProfile);
   fetchTotalBalance();
   intervalId = setInterval(fetchTotalBalance, 10000);
 });

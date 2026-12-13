@@ -228,6 +228,10 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import AdminMobileNav from '../../components/AdminMobileNav.vue';
+import { useBranding, loadBranding } from '../../branding'
+
+const { siteName } = useBranding()
+loadBranding()
 
 // Reactive Data
 const loading = ref(false)
@@ -588,7 +592,7 @@ const exportToPDF = () => {
   printWin.document.write(`<!DOCTYPE html>
   <html>
     <head>
-      <title>Good Trade - Registration Requests Report</title>
+      <title>${siteName.value} - Registration Requests Report</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; padding: 32px; }
         .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 20px; }
@@ -610,7 +614,7 @@ const exportToPDF = () => {
     <body>
       <div class="head">
         <div>
-          <div class="brand">Good <span>Trade</span> — Registration Requests</div>
+          <div class="brand">${siteName.value} — Registration Requests</div>
         </div>
         <div class="meta">
           Generated: ${new Date().toLocaleString('en-IN')}<br/>

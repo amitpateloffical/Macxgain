@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\Branding;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Queue\Events\JobFailed;
 
 class AppServiceProvider extends ServiceProvider
@@ -52,6 +54,11 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
         
+        // Share dynamic site name/logo into all email templates
+        View::composer(['emails.*', 'mail.*'], function ($view) {
+            $view->with(Branding::mailData());
+        });
+
         // Schedule TrueData WebSocket script
         $this->scheduleTrueDataWebSocket();
     }

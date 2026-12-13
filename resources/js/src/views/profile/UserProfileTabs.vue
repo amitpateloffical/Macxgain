@@ -9,7 +9,7 @@
                 {{ userInitials }}
               </div>
               <div class="gt-prof-user-info">
-                <div class="gt-prof-eyebrow">GOOD TRADE ACCOUNT</div>
+                <div class="gt-prof-eyebrow">{{ siteName.toUpperCase() }} ACCOUNT</div>
                 <h1 class="gt-prof-title">{{ userName }}</h1>
                 <p class="gt-prof-sub">{{ userEmail }}</p>
               </div>
@@ -251,7 +251,7 @@
               <!-- Legal Hero Banner -->
               <div class="gt-terms-banner">
                 <div class="gt-terms-badge"><i class="fas fa-shield-check"></i> USER AGREEMENT</div>
-                <h4>Good Trade — Terms &amp; Conditions</h4>
+                <h4>{{ siteName }} — Terms &amp; Conditions</h4>
                 <p>Please read these terms carefully before using our trading, wallet, and AI execution services.</p>
                 <div class="gt-terms-meta">
                   <span><i class="fas fa-calendar"></i> Effective: Dec 2026</span>
@@ -265,7 +265,7 @@
                   <span class="gt-terms-num">01</span>
                   <h5>Eligibility &amp; Account Registration</h5>
                 </div>
-                <p>To open and operate a Good Trade account, you must be at least 18 years of age, an Indian resident legally competent to enter into a binding contract, and hold a valid bank account in your own name.</p>
+                <p>To open and operate a {{ siteName }} account, you must be at least 18 years of age, an Indian resident legally competent to enter into a binding contract, and hold a valid bank account in your own name.</p>
                 <ul>
                   <li>Each user is permitted to maintain only one active trading account.</li>
                   <li>All registration details including full name, email address, and mobile number must be accurate and up to date.</li>
@@ -280,9 +280,9 @@
                 </div>
                 <p>In compliance with regulatory and anti-money-laundering standards, users are required to complete Know Your Customer (KYC) verification by uploading clear copies of their Aadhar Card and PAN Card.</p>
                 <ul>
-                  <li>Bank account holder name must match the registered KYC name on your Good Trade profile.</li>
+                  <li>Bank account holder name must match the registered KYC name on your {{ siteName }} profile.</li>
                   <li>Incorrect IFSC codes or mismatched bank details may lead to payout delays or rejection.</li>
-                  <li>Good Trade reserves the right to request re-verification if any document appears unclear or expired.</li>
+                  <li>{{ siteName }} reserves the right to request re-verification if any document appears unclear or expired.</li>
                 </ul>
               </div>
 
@@ -350,7 +350,7 @@
                   <span class="gt-terms-num">08</span>
                   <h5>Account Security &amp; Privacy</h5>
                 </div>
-                <p>You are responsible for safeguarding your password, OTPs, and device access. Good Trade encrypts sensitive credentials and never asks for your password over phone or chat.</p>
+                <p>You are responsible for safeguarding your password, OTPs, and device access. {{ siteName }} encrypts sensitive credentials and never asks for your password over phone or chat.</p>
                 <ul>
                   <li>Update your password periodically from the <strong>Change Password</strong> section.</li>
                   <li>Immediately log out from shared devices and report any suspicious activity to support.</li>
@@ -362,7 +362,7 @@
                   <span class="gt-terms-num">09</span>
                   <h5>Amendments &amp; Governing Law</h5>
                 </div>
-                <p>Good Trade may update these Terms &amp; Conditions from time to time to reflect regulatory or product changes. Continued use of the platform constitutes acceptance of the revised terms. All disputes are governed by the laws of India.</p>
+                <p>{{ siteName }} may update these Terms &amp; Conditions from time to time to reflect regulatory or product changes. Continued use of the platform constitutes acceptance of the revised terms. All disputes are governed by the laws of India.</p>
               </div>
             </div>
           </div>
@@ -377,6 +377,7 @@
   import GeneralTab from './GeneralTab.vue'; 
   import ChangePasswordTab from './ChangePasswordTab.vue';
   import SupportTicketsPanel from '../../components/SupportTicketsPanel.vue';
+  import { useBranding, loadBranding } from '../../branding';
   
   export default {
     props: {
@@ -389,6 +390,11 @@
       GeneralTab,
       ChangePasswordTab,
       SupportTicketsPanel
+    },
+    setup() {
+      const { siteName, siteLogoUrl } = useBranding();
+      loadBranding();
+      return { siteName, siteLogoUrl };
     },
     data() {
       let parsed = {};

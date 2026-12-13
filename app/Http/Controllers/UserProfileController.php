@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Support\Branding;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Auth;
@@ -197,13 +198,14 @@ class UserProfileController extends Controller
             ], now()->addMinutes(10));
 
             $name = $request->name;
+            $siteName = Branding::name();
             \Illuminate\Support\Facades\Mail::send(
                 ['html' => 'emails.register-otp', 'text' => 'emails.register-otp-text'],
                 ['name' => $name, 'otp' => $otp],
-                function ($message) use ($email, $name) {
-                    $message->from(config('mail.from.address'), 'Good Trade')
+                function ($message) use ($email, $name, $siteName) {
+                    $message->from(config('mail.from.address'), $siteName)
                         ->to($email, $name)
-                        ->subject('Good Trade - Verify your email address');
+                        ->subject($siteName . ' - Verify your email address');
                 }
             );
 

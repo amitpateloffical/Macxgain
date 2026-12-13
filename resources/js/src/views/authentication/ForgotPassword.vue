@@ -5,8 +5,8 @@
       <aside class="ao-login-left">
         <div class="ao-login-left-top">
           <a href="/" class="ao-login-brand">
-            <img src="../assest/img/logo.png" alt="Good Trade" class="ao-login-logo" />
-            <span>Good <strong>Trade</strong></span>
+            <img :src="siteLogoUrl" :alt="siteName" class="ao-login-logo" />
+            <span>{{ siteName }}</span>
           </a>
 
           <div class="ao-login-pill">
@@ -36,14 +36,14 @@
         </div>
 
         <div class="ao-login-left-foot">
-          © {{ new Date().getFullYear() }} Good Trade • Built for Indian Markets
+          © {{ new Date().getFullYear() }} {{ siteName }} • Built for Indian Markets
         </div>
       </aside>
 
       <!-- Right: Step-based Reset Form -->
       <main class="ao-login-right">
         <a href="/" class="ao-mobile-brand">
-          <img src="../assest/img/logo.png" alt="Good Trade" class="ao-mobile-logo" />
+          <img :src="siteLogoUrl" :alt="siteName" class="ao-mobile-logo" />
         </a>
         <div class="ao-login-head">
           <h2>{{ headTitle }}</h2>
@@ -182,7 +182,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
+import { useBranding, loadBranding } from '../../branding'
+
+const { siteName, siteLogoUrl } = useBranding()
+onMounted(() => loadBranding())
+
 import { useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
 import axios from '@axios'

@@ -342,6 +342,7 @@ class MarketData extends Model
     public static function clearCache()
     {
         Cache::forget('market_data_all');
+        Cache::forget(self::LATEST_CACHE_KEY);
         
         // Clear symbol-specific caches (this is a simplified approach)
         // In production, you might want to track cache keys more precisely

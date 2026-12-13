@@ -800,6 +800,10 @@
 import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminMobileNav from '../../components/AdminMobileNav.vue';
+import { useBranding, loadBranding } from '../../branding'
+
+const { siteName } = useBranding()
+loadBranding()
 
 const router = useRouter()
 
@@ -1659,7 +1663,7 @@ const exportUsersPDF = () => {
     <!doctype html>
     <html>
       <head>
-        <title>Good Trade Users Report</title>
+        <title>${siteName.value} Users Report</title>
         <style>
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 28px; color: #0f172a; }
           h1 { margin: 0 0 4px; font-size: 22px; }
@@ -1671,7 +1675,7 @@ const exportUsersPDF = () => {
         </style>
       </head>
       <body>
-        <h1>Good Trade — Users Report</h1>
+        <h1>${siteName.value} — Users Report</h1>
         <div class="meta">Total Users: ${filteredUsers.value.length} &nbsp;|&nbsp; Generated (IST): ${generatedAt}</div>
         <table>
           <thead>

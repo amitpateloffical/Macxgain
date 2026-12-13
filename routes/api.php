@@ -1,8 +1,6 @@
 <?php
 
 use App\Http\Controllers\LoginController;
-use App\Http\Controllers\SystemController;
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\ResetPasswordController;
@@ -28,6 +26,7 @@ use App\Http\Controllers\PasswordResetOtpController;
 use App\Http\Controllers\LeverageSettingController;
 use App\Http\Controllers\SupportSettingController;
 use App\Http\Controllers\SupportTicketController;
+use App\Http\Controllers\SystemSettingController;
 
 
 
@@ -51,6 +50,8 @@ use App\Http\Controllers\SupportTicketController;
 
 Route::get('/auth/token', [AuthController::class, 'displayAccessToken']);
 
+// Public site branding (name + logo) for login/landing/app chrome
+Route::get('/branding', [SystemSettingController::class, 'branding']);
 
 Route::middleware('throttle:5,1')->group(function () {
     Route::post('/login', [LoginController::class, 'store']);
@@ -131,6 +132,10 @@ Route::middleware('auth:api')->group(function() {
     Route::get('/support-contacts', [SupportSettingController::class, 'publicShow']);
     Route::get('/admin/support-settings', [SupportSettingController::class, 'show']);
     Route::put('/admin/support-settings', [SupportSettingController::class, 'update']);
+
+    // System branding (site name + logo)
+    Route::get('/admin/system-settings', [SystemSettingController::class, 'show']);
+    Route::post('/admin/system-settings', [SystemSettingController::class, 'update']);
 
     // In-app Support Tickets (no third party)
     Route::get('/support-tickets/my', [SupportTicketController::class, 'myIndex']);

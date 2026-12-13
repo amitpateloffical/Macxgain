@@ -5,8 +5,8 @@
       <aside class="ao-login-left">
         <div class="ao-login-left-top">
           <a href="/" class="ao-login-brand">
-            <img src="../assest/img/logo.png" alt="Good Trade" class="ao-login-logo" />
-            <span>Good <strong>Trade</strong></span>
+            <img :src="siteLogoUrl" :alt="siteName" class="ao-login-logo" />
+            <span>{{ siteName }}</span>
           </a>
 
           <div class="ao-login-pill">
@@ -18,7 +18,7 @@
             Start Trading with Institutional AI Edge
           </h1>
           <p class="ao-login-sub">
-            Join active Indian traders using Good Trade for real-time NSE &amp; F&amp;O feeds, AI breakout alerts, and instant UPI settlements.
+            Join active Indian traders using {{ siteName }} for real-time NSE &amp; F&amp;O feeds, AI breakout alerts, and instant UPI settlements.
           </p>
 
           <div class="ao-login-points">
@@ -38,18 +38,18 @@
         </div>
 
         <div class="ao-login-left-foot">
-          © {{ new Date().getFullYear() }} Good Trade • Built for Indian Markets
+          © {{ new Date().getFullYear() }} {{ siteName }} • Built for Indian Markets
         </div>
       </aside>
 
       <!-- Right: Crisp White Register Form -->
       <main class="ao-login-right ao-reg-right">
         <a href="/" class="ao-mobile-brand">
-          <img src="../assest/img/logo.png" alt="Good Trade" class="ao-mobile-logo" />
+          <img :src="siteLogoUrl" :alt="siteName" class="ao-mobile-logo" />
         </a>
         <div class="ao-login-head">
           <h2>{{ otpStep ? 'Verify your email' : 'Create your account' }}</h2>
-          <p v-if="!otpStep">Fill in your details to get started with Good Trade</p>
+          <p v-if="!otpStep">Fill in your details to get started with {{ siteName }}</p>
           <p v-else>Enter the 6-digit OTP sent to <strong>{{ form.email }}</strong></p>
         </div>
 
@@ -239,12 +239,23 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { useBranding, loadBranding } from '../../branding'
+import { useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue3-toastify'
 import axios from "@axios";
 
+const { siteName, siteLogoUrl } = useBranding()
 const router = useRouter()
+const route = useRoute()
+
+onMounted(() => {
+  loadBranding()
+  const phoneFromQuery = String(route.query.phone || '').trim()
+  if (phoneFromQuery) {
+    form.value.phone = phoneFromQuery.replace(/\D/g, '').slice(0, 10)
+  }
+})
 
 // Form data
 const form = ref({

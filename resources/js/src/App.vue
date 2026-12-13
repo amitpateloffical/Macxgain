@@ -22,7 +22,7 @@
               class="gt-admin-user-pill"
               @click.stop="adminProfileOpen = !adminProfileOpen"
             >
-              <img src="./views/FrontEndSide/logo.png" alt="Good Trade" class="gt-admin-avatar gt-logo-avatar" />
+              <img :src="siteLogoUrl" :alt="siteName" class="gt-admin-avatar gt-logo-avatar" />
               <div class="gt-admin-user-meta">
                 <span class="gt-admin-user-name">{{ adminUserName }}</span>
                 <span class="gt-admin-user-role">Administrator</span>
@@ -70,12 +70,14 @@ import Header from "./views/Layout/Header.vue";
 import AdminSidebar from "./components/AdminSidebar.vue";
 import BottomAppBar from "./components/BottomAppBar.vue";
 import { useRouter } from 'vue-router';
+import { useBranding, loadBranding } from './branding';
 
 const route = useRouter();
 const isMobile = ref(false);
 const adminSidebarOpen = ref(false);
 const adminProfileOpen = ref(false);
 const adminMenuRef = ref(null);
+const { siteName, siteLogoUrl } = useBranding();
 
 const scrollPageToTop = () => {
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -139,6 +141,7 @@ const adminPageTitle = computed(() => {
     '/admin/segment-requests': 'Segment Requests',
     '/admin/leverage-settings': 'Leverage Settings',
     '/admin/support-settings': 'Support Contacts',
+    '/admin/system-settings': 'System Settings',
     '/admin/support-tickets': 'Support Tickets',
     '/admin/analytics': 'Analytics & Reports',
     '/admin/ai-trading': 'AI Trading',
@@ -205,9 +208,9 @@ const checkDeviceType = () => {
   isMobile.value = window.innerWidth <= 768;
 };
 
-// Set default title
+// Load branding (site name + logo) then bind title
 onMounted(() => {
-  document.title = 'Good Trade - Trading with AI and Gain Profit';
+  loadBranding();
   checkDeviceType();
   window.addEventListener('resize', checkDeviceType);
   document.addEventListener('click', handleOutsideAdminMenu);

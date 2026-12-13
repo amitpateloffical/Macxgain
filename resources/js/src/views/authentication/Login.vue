@@ -5,8 +5,8 @@
       <aside class="ao-login-left">
         <div class="ao-login-left-top">
           <a href="/" class="ao-login-brand">
-            <img src="../assest/img/logo.png" alt="Good Trade" class="ao-login-logo" />
-            <span>Good <strong>Trade</strong></span>
+            <img :src="siteLogoUrl" :alt="siteName" class="ao-login-logo" />
+            <span>{{ siteName }}</span>
           </a>
 
           <h1 class="ao-login-heading">
@@ -33,18 +33,18 @@
         </div>
 
         <div class="ao-login-left-foot">
-          © {{ new Date().getFullYear() }} Good Trade • Built for Indian Markets
+          © {{ new Date().getFullYear() }} {{ siteName }} • Built for Indian Markets
         </div>
       </aside>
 
       <!-- Right: Crisp White Sign-In Form -->
       <main class="ao-login-right">
         <a href="/" class="ao-mobile-brand">
-          <img src="../assest/img/logo.png" alt="Good Trade" class="ao-mobile-logo" />
+          <img :src="siteLogoUrl" :alt="siteName" class="ao-mobile-logo" />
         </a>
         <div class="ao-login-head">
           <h2>Welcome back</h2>
-          <p>Sign in to continue to your Good Trade account</p>
+          <p>Sign in to continue to your {{ siteName }} account</p>
         </div>
 
         <form @submit.prevent="login" class="ao-login-form">
@@ -113,7 +113,7 @@
         </form>
 
         <div class="ao-login-foot">
-          New to Good Trade?
+          New to {{ siteName }}?
           <router-link to="/register">Open Free Account</router-link>
         </div>
       </main>
@@ -122,12 +122,16 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import mitt from 'mitt';
 import axios from '@axios';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
+import { useBranding, loadBranding } from '../../branding';
+
+const { siteName, siteLogoUrl } = useBranding();
+onMounted(() => loadBranding());
 
 // Form data
 const formData = ref({
@@ -142,13 +146,21 @@ const formData = ref({
 const router = useRouter();
 const emitter = mitt();
 
-// Retrieve stored credentials
+// Remember me: email only (never store password)
 const retrieveStoredCredentials = () => {
   const storedCredentials = localStorage.getItem('user_credentials');
-  if (storedCredentials) {
+  if (!storedCredentials) return;
+  try {
     const credentials = JSON.parse(storedCredentials);
-    formData.value.email = credentials.email;
-    formData.value.password = credentials.password;
+    if (credentials.email) {
+      formData.value.email = credentials.email;
+    }
+    // Drop any legacy stored password
+    if (credentials.password) {
+      localStorage.setItem('user_credentials', JSON.stringify({ email: credentials.email || '' }));
+    }
+  } catch {
+    localStorage.removeItem('user_credentials');
   }
 }
 
@@ -157,6 +169,8 @@ const storedStatus = localStorage.getItem('rememberMeStatus');
 formData.value.status = storedStatus === 'true';
 if (formData.value.status) {
   retrieveStoredCredentials();
+} else {
+  localStorage.removeItem('user_credentials');
 }
 
 // Login function
@@ -185,13 +199,13 @@ const login = () => {
       localStorage.setItem('access_token', token);
       localStorage.setItem('userData', JSON.stringify(userData));
 
-      // Store credentials if remember me is checked
+      // Remember me: persist email only; clear when unchecked
       if (formData.value.status) {
-        const credentials = {
+        localStorage.setItem('user_credentials', JSON.stringify({
           email: formData.value.email,
-          password: formData.value.password
-        };
-        localStorage.setItem('user_credentials', JSON.stringify(credentials));
+        }));
+      } else {
+        localStorage.removeItem('user_credentials');
       }
 
       // Success toast

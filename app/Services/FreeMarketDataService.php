@@ -1570,8 +1570,10 @@ class FreeMarketDataService
             // Import MarketData model
             $marketDataModel = new \App\Models\MarketData();
             
-            // Determine if data is live based on API source
-            $isLive = in_array($apiName, ['nse_india', 'alpha_vantage', 'yahoo_finance']);
+            // Determine if data is live based on API source (may be combined e.g. live_market_feed+nse_india)
+            $liveSources = ['live_market_feed', 'nse_india', 'alpha_vantage', 'yahoo_finance'];
+            $parts = explode('+', $apiName);
+            $isLive = count(array_intersect($parts, $liveSources)) > 0;
             
             // Store data in database
             $storedCount = $marketDataModel::storeMarketData($marketData, $isLive, 'OPEN');

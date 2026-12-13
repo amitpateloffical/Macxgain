@@ -4,8 +4,8 @@
     <header class="ao-header" :class="{ 'is-scrolled': isScrolled }">
       <div class="ao-container ao-header-inner">
         <a href="/" class="ao-brand">
-          <img src="../logo.png" alt="Good Trade" class="ao-logo" />
-          <span class="ao-brand-text">Good <span>Trade</span></span>
+          <img :src="siteLogoUrl" :alt="siteName" class="ao-logo" />
+          <span class="ao-brand-text">{{ siteName }}</span>
         </a>
 
         <nav class="ao-nav" :class="{ 'is-open': mobileMenuOpen }">
@@ -422,8 +422,8 @@
         <div class="ao-ft-grid">
           <div>
             <a href="/" class="ao-brand">
-              <img src="../logo.png" alt="Good Trade" class="ao-logo" />
-              <span class="ao-brand-text">Good <span>Trade</span></span>
+              <img :src="siteLogoUrl" :alt="siteName" class="ao-logo" />
+              <span class="ao-brand-text">{{ siteName }}</span>
             </a>
             <p class="ao-ft-desc">
               Institutional-grade AI trading workspace built for speed, precision, and disciplined risk management across Indian financial markets.
@@ -463,7 +463,7 @@
         </div>
 
         <div class="ao-ft-bottom">
-          <div>© {{ currentYear }} Good Trade. All rights reserved.</div>
+          <div>© {{ currentYear }} {{ siteName }}. All rights reserved.</div>
           <div class="ao-ft-meta">
             <a href="/terms-and-conditions">Terms</a>
             <span>•</span>
@@ -478,8 +478,14 @@
 </template>
 
 <script>
+import { useBranding, loadBranding } from '../../../branding';
+
 export default {
   name: "GoodTradeLandingPage",
+  setup() {
+    const { siteName, siteLogoUrl } = useBranding();
+    return { siteName, siteLogoUrl };
+  },
   data() {
     return {
       mobileMenuOpen: false,
@@ -664,14 +670,14 @@ export default {
         },
       ],
 
-      reviews: [
+      reviewsBase: [
         { initials: "RK", name: "Rohan Kulkarni", role: "Options Trader • Mumbai", text: "The clean terminal and real-time NIFTY option chain completely replaced three separate tools I used to keep open." },
-        { initials: "PS", name: "Priya Sharma", role: "Swing Trader • Bengaluru", text: "Good Trade's AI entry and stop-loss levels keep my discipline intact. Withdrawals hit my bank smoothly with zero follow-ups." },
+        { initials: "PS", name: "Priya Sharma", role: "Swing Trader • Bengaluru", textKey: "aiReview" },
         { initials: "AM", name: "Arjun Mehta", role: "Full-Time F&O Trader • Ahmedabad", text: "Finally a trading UI that feels fast and clean instead of cluttered. The risk guard alone has saved me on volatile expiry days." },
       ],
 
-      faqs: [
-        { q: "How fast can I open a Good Trade account?", a: "Account registration takes less than 2 minutes online. Once approved by our desk, you can add funds via UPI and start trading immediately." },
+      faqsBase: [
+        { qKey: "openAccount", a: "Account registration takes less than 2 minutes online. Once approved by our desk, you can add funds via UPI and start trading immediately." },
         { q: "Are live market prices updated in real time?", a: "Yes. Our platform streams live NSE & BSE prices over WebSockets during market hours (9:00 AM – 3:45 PM IST) with no manual page refresh required." },
         { q: "How do deposits and withdrawals work?", a: "You can deposit funds via UPI or bank transfer and request withdrawals anytime directly from your dashboard to your verified bank account." },
         { q: "Is my account and data secure?", a: "All sessions, transactions, and account details are protected with 256-bit SSL encryption and strict audit logging." },
@@ -685,8 +691,27 @@ export default {
     currentMarketRows() {
       return this.marketData[this.activeMarketTab] || [];
     },
+    reviews() {
+      const name = this.siteName || 'Good Trade';
+      return this.reviewsBase.map((r) => {
+        if (r.textKey === 'aiReview') {
+          return { ...r, text: `${name}'s AI entry and stop-loss levels keep my discipline intact. Withdrawals hit my bank smoothly with zero follow-ups.` };
+        }
+        return r;
+      });
+    },
+    faqs() {
+      const name = this.siteName || 'Good Trade';
+      return this.faqsBase.map((f) => {
+        if (f.qKey === 'openAccount') {
+          return { ...f, q: `How fast can I open a ${name} account?` };
+        }
+        return f;
+      });
+    },
   },
   mounted() {
+    loadBranding();
     window.addEventListener("scroll", this.handleScroll, { passive: true });
     this.connectLiveWebSocket();
   },
