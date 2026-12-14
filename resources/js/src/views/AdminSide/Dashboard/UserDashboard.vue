@@ -574,14 +574,10 @@
                   </div>
                 </div>
 
-                <div class="gt-moc-foot is-hint">
+                <div class="gt-moc-foot">
                   <div class="gt-moc-live">
                     <span v-if="optionsMarketOpen" class="gt-moc-live-on"><i class="fas fa-circle"></i> LIVE · {{ optionsLastUpdated }}</span>
                     <span v-else class="gt-moc-live-off">Market closed · closing prices</span>
-                  </div>
-                  <div class="gt-moc-tap-hint">
-                    <i class="fas fa-hand-pointer"></i>
-                    Call / Put pe tap karo — Angel One style order page khulegi
                   </div>
                 </div>
               </div>
