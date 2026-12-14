@@ -13,6 +13,7 @@ When deploying / syncing code to production (`good-trade.online`, Hostinger VPS 
 - **Always exclude** from deploy sync:
   - `storage/` (or at least `storage/app/`, `storage/logs/`, `storage/framework/`)
   - `public/storage` (local Mac symlink path will break the server)
+  - `public/hot` (Vite dev marker — makes production load `http://[::]:5173` and break HTTPS)
   - `bootstrap/cache/` (local package discovery can break production artisan)
   - `.env`
   - `vendor/` (install on server if needed)
@@ -36,6 +37,7 @@ rsync -az \
   --exclude='.env' \
   --exclude='storage/' \
   --exclude='public/storage' \
+  --exclude='public/hot' \
   --exclude='bootstrap/cache/' \
   --exclude='vendor/' \
   --exclude='node_modules/' \

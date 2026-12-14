@@ -482,11 +482,11 @@
               type="button"
               class="gt-ts-submit"
               :class="tradeAction === 'BUY' ? 'is-buy' : 'is-sell'"
-              :disabled="tradeSubmitting"
+              :disabled="tradeSubmitting || !isTradingSessionOpen"
               @click="submitEquityOrder"
             >
               <i v-if="tradeSubmitting" class="fas fa-spinner fa-spin"></i>
-              {{ tradeSubmitting ? 'Placing Order...' : `${tradeAction} ${tradeStock.symbol}` }}
+              {{ tradeSubmitting ? 'Placing Order...' : (!isTradingSessionOpen ? 'Market Closed' : `${tradeAction} ${tradeStock.symbol}`) }}
             </button>
           </template>
 
@@ -785,8 +785,20 @@ const goAddFunds = () => {
   router.push('/MoneyRequest');
 };
 
+const isTradingSessionOpen = computed(() => {
+  if (optionsMarketOpen.value) return true;
+  const ms = marketStatus.value || {};
+  if (ms.is_live === true || ms.is_open === true) return true;
+  const st = String(ms.status || ms.market_status || '').toUpperCase();
+  return st === 'OPEN';
+});
+
 const openOptionOrder = (opt) => {
   if (!opt || !tradeStock.value) return;
+  if (!isTradingSessionOpen.value) {
+    showToast('error', 'Market closed. Orders only between 9:00 AM – 3:45 PM IST.');
+    return;
+  }
   const payload = {
     underlying: {
       symbol: tradeStock.value.symbol,
@@ -1013,6 +1025,11 @@ const submitEquityOrder = async () => {
   const userId = getLoggedInUserId();
   if (!userId || !tradeStock.value) {
     tradeError.value = 'Please login again to place an order.';
+    return;
+  }
+  if (!isTradingSessionOpen.value) {
+    tradeError.value = 'Market closed. Orders only between 9:00 AM – 3:45 PM IST.';
+    showToast('error', tradeError.value);
     return;
   }
   tradeSubmitting.value = true;

@@ -104,13 +104,16 @@
         </div>
       </div>
 
+      <div v-if="!isMarketOpen" class="gt-oo-err">
+        Market closed. Orders only between 9:00 AM – 3:45 PM IST (Mon–Fri).
+      </div>
       <div v-if="error" class="gt-oo-err">{{ error }}</div>
       <div v-if="success" class="gt-oo-ok">{{ success }}</div>
     </div>
 
     <div class="gt-oo-foot">
       <button
-        v-if="shortfall > 0"
+        v-if="shortfall > 0 && isMarketOpen"
         type="button"
         class="gt-oo-cta is-funds"
         @click="goAddFunds"
@@ -122,11 +125,11 @@
         type="button"
         class="gt-oo-cta"
         :class="action === 'BUY' ? 'is-buy' : 'is-sell'"
-        :disabled="submitting"
+        :disabled="submitting || !isMarketOpen"
         @click="submit"
       >
         <i v-if="submitting" class="fas fa-spinner fa-spin"></i>
-        {{ submitting ? 'Placing...' : `${action} Option` }}
+        {{ submitting ? 'Placing...' : (!isMarketOpen ? 'Market Closed' : `${action} Option`) }}
       </button>
     </div>
   </div>
@@ -156,6 +159,7 @@ const limitPrice = ref(0);
 const availableMargin = ref(0);
 const optionsLeverage = ref(5);
 const submitting = ref(false);
+const isMarketOpen = ref(false);
 const error = ref('');
 const success = ref('');
 
@@ -277,10 +281,53 @@ const fetchAvailableMargin = async () => {
   }
 };
 
+const pickMarketOpen = (payload) => {
+  if (!payload || typeof payload !== 'object') return null;
+  if (typeof payload.is_open === 'boolean') return payload.is_open;
+  if (typeof payload.is_live === 'boolean') return payload.is_live;
+  const st = String(payload.status || payload.market_status || '').toUpperCase();
+  if (st === 'OPEN') return true;
+  if (st === 'CLOSED' || st === 'POST_CLOSE') return false;
+  return null;
+};
+
+const fetchMarketStatus = async () => {
+  try {
+    const res = await axios.get('ai-trading/market-status');
+    const open = pickMarketOpen(res.data?.data) ?? pickMarketOpen(res.data);
+    if (open !== null) {
+      isMarketOpen.value = open;
+      return;
+    }
+  } catch (_) { /* fall through */ }
+  try {
+    const res2 = await axios.get('truedata/market-status');
+    const open2 = pickMarketOpen(res2.data?.data) ?? pickMarketOpen(res2.data);
+    if (open2 !== null) {
+      isMarketOpen.value = open2;
+      return;
+    }
+  } catch (_) { /* fall through */ }
+  try {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const day = now.getDay();
+    isMarketOpen.value = day >= 1 && day <= 5 && mins >= 9 * 60 && mins <= 15 * 60 + 45;
+  } catch (_) {
+    isMarketOpen.value = false;
+  }
+};
+
 const submit = async () => {
   const userId = getLoggedInUserId();
   if (!userId || !option.value || !underlying.value?.symbol) {
     error.value = 'Please login again to place an order.';
+    return;
+  }
+  await fetchMarketStatus();
+  if (!isMarketOpen.value) {
+    error.value = 'Market closed. Orders only between 9:00 AM – 3:45 PM IST.';
+    showToast('error', error.value);
     return;
   }
   submitting.value = true;
@@ -341,7 +388,9 @@ onMounted(async () => {
   } catch (_) {
     ready.value = false;
   }
-  if (ready.value) await fetchAvailableMargin();
+  if (ready.value) {
+    await Promise.all([fetchAvailableMargin(), fetchMarketStatus()]);
+  }
 });
 </script>
 

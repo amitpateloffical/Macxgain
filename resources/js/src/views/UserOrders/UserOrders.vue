@@ -92,6 +92,7 @@
                 <span class="gt-ord-side" :class="order.type.toLowerCase()">{{ order.type }}</span>
                 <span v-if="order.optionType" class="gt-ord-opt" :class="order.optionType.toLowerCase()">{{ order.optionType }}</span>
                 <span class="gt-ord-exch">{{ order.exchange }}</span>
+                <span v-if="isAiManagedOrder(order)" class="gt-ord-ai">AI</span>
               </div>
               <div class="gt-ord-sym">{{ order.symbol }}</div>
             </div>
@@ -145,16 +146,22 @@
               Strike: <strong>{{ Number(order.price || 0).toFixed(2) }}</strong>
             </span>
             <button
-              v-if="order.status === 'COMPLETED' || order.status === 'EXECUTED'"
+              v-if="canUserExitOrder(order)"
               type="button"
               class="gt-ord-card-exit"
-              :disabled="exitingOrder"
+              :disabled="exitingOrder || !isMarketOpen"
               @click.stop="exitUserOrder(order)"
             >
-              <i class="fas" :class="exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket'"></i>
-              {{ exitingOrder ? 'Exiting...' : 'Exit' }}
+              <i class="fas" :class="!isMarketOpen ? 'fa-lock' : (exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket')"></i>
+              {{ !isMarketOpen ? 'Market Closed' : (exitingOrder ? 'Exiting...' : 'Exit') }}
             </button>
+            <span v-else-if="isAiManagedOpenOrder(order)" class="gt-ord-ai-note">
+              Managed by AI
+            </span>
             <span v-else><i class="fas fa-clock"></i> {{ formatTime(order.executedAt || order.timestamp) }}</span>
+          </div>
+          <div v-if="isAiManagedOpenOrder(order)" class="gt-ord-ai-banner">
+            This order was placed by AI. Manual exit is unavailable. The position will be closed automatically once the AI strategy books a profit.
           </div>
         </div>
       </div>
@@ -169,6 +176,7 @@
               <span class="gt-ord-side" :class="selectedOrder.type.toLowerCase()">{{ selectedOrder.type }}</span>
               <span v-if="selectedOrder.optionType" class="gt-ord-opt" :class="selectedOrder.optionType.toLowerCase()">{{ selectedOrder.optionType }}</span>
               <span class="gt-od-exch">{{ selectedOrder.exchange }}</span>
+              <span v-if="isAiManagedOrder(selectedOrder)" class="gt-ord-ai">AI</span>
             </div>
             <h3 class="gt-od-sym">{{ selectedOrder.symbol }}</h3>
           </div>
@@ -234,15 +242,19 @@
             </div>
           </div>
 
-          <div v-if="selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'EXECUTED'" class="gt-od-exit-box">
+          <div v-if="isAiManagedOpenOrder(selectedOrder)" class="gt-od-ai-banner">
+            This order was placed by AI. Manual exit is unavailable. The position will be closed automatically once the AI strategy books a profit.
+          </div>
+
+          <div v-else-if="canUserExitOrder(selectedOrder)" class="gt-od-exit-box">
             <button
               type="button"
               class="gt-od-exit-btn"
-              :disabled="exitingOrder"
+              :disabled="exitingOrder || !isMarketOpen"
               @click="exitUserOrder(selectedOrder)"
             >
-              <i class="fas" :class="exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket'"></i>
-              {{ exitingOrder ? 'Exiting Trade...' : 'Exit Trade Now' }}
+              <i class="fas" :class="!isMarketOpen ? 'fa-lock' : (exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket')"></i>
+              {{ !isMarketOpen ? 'Market Closed' : (exitingOrder ? 'Exiting Trade...' : 'Exit Trade Now') }}
             </button>
           </div>
 
@@ -752,9 +764,38 @@ export default {
       }
     },
 
+    isAiManagedOrder(order) {
+      return String(order?.placed_by || '').toLowerCase() === 'ai';
+    },
+    isAiManagedOpenOrder(order) {
+      if (!order || !this.isAiManagedOrder(order)) return false;
+      const st = String(order.status || '').toUpperCase();
+      return st === 'COMPLETED' || st === 'EXECUTED';
+    },
+    canUserExitOrder(order) {
+      if (!order) return false;
+      const st = String(order.status || '').toUpperCase();
+      if (st !== 'COMPLETED' && st !== 'EXECUTED') return false;
+      return !this.isAiManagedOrder(order);
+    },
     async exitUserOrder(order) {
-      // Exit allowed anytime (backend already 24/7); last option LTP used as mark
       if (!order || this.exitingOrder) return;
+      if (!this.canUserExitOrder(order)) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Managed by AI',
+          text: 'This order was placed by AI. Manual exit is unavailable. The position will be closed automatically once the AI strategy books a profit.',
+        });
+        return;
+      }
+      if (!this.isMarketOpen) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Market Closed',
+          text: 'Exit is only allowed during market hours (9:00 AM – 3:45 PM IST).',
+        });
+        return;
+      }
       const confirm = await Swal.fire({
         title: `Exit ${order.symbol}?`,
         text: `Are you sure you want to exit Order #${order.id} at current market price?`,
@@ -839,7 +880,8 @@ export default {
             timestamp: new Date(order.created_at),
             executedAt: order.closed_at ? new Date(order.closed_at) : null,
             optionType: order.option_type,
-            totalAmount: parseFloat(order.total_amount)
+            totalAmount: parseFloat(order.total_amount),
+            placed_by: order.placed_by || 'user'
           }));
           await this.fetchLiveOptionPnL();
         } else {

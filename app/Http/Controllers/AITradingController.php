@@ -128,17 +128,13 @@ class AITradingController extends Controller
     public function executeTrade(Request $request): JsonResponse
     {
         try {
-            // 24/7 Trading enabled for testing purposes
-            // Commented out market hours check
-            /*
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:45 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
-            */
 
             $validator = Validator::make($request->all(), [
                 'user_id' => 'required|integer|exists:users,id',
@@ -173,6 +169,7 @@ class AITradingController extends Controller
             $lotSize = $request->input('lot_size');
             $quantity = $request->input('quantity');
             $totalAmount = $request->input('total_amount');
+            $placedBy = $this->resolveOrderPlacedBy($request, (int) $userId);
 
             // Check user exists
             $user = DB::table('users')->where('id', $userId)->first();
@@ -220,6 +217,7 @@ class AITradingController extends Controller
                     'quantity' => $quantity,
                     'total_amount' => $totalAmount,
                     'status' => 'COMPLETED',
+                    'placed_by' => $placedBy,
                     'created_at' => now(),
                     'updated_at' => now()
                 ]);
@@ -290,17 +288,13 @@ class AITradingController extends Controller
     public function placeStockOrder(Request $request): JsonResponse
     {
         try {
-            // 24/7 Trading enabled for testing purposes
-            // Commented out market hours check
-            /*
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trading is only allowed during market hours (9:00 AM - 3:45 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
-            */
 
             $validator = Validator::make($request->all(), [
                 'stock_symbol' => 'required|string|max:50',
@@ -408,6 +402,8 @@ class AITradingController extends Controller
             DB::beginTransaction();
 
             try {
+                $placedBy = $this->resolveOrderPlacedBy($request, (int) $userId);
+
                 // Create stock order
                 $orderId = DB::table('ai_trading_orders')->insertGetId([
                     'user_id' => $userId,
@@ -420,6 +416,7 @@ class AITradingController extends Controller
                     'quantity' => $quantity,
                     'total_amount' => $totalAmount,
                     'status' => 'COMPLETED',
+                    'placed_by' => $placedBy,
                     'created_at' => now(),
                     'updated_at' => now()
                 ]);
@@ -852,17 +849,13 @@ class AITradingController extends Controller
     public function exitTrade(Request $request, $orderId): JsonResponse
     {
         try {
-            // 24/7 Trading enabled for testing purposes
-            // Commented out market hours check for trade exit
-            /*
             if (!$this->isMarketOpen()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Trade exit is only allowed during market hours (9:00 AM - 3:30 PM IST, Monday-Friday)',
+                    'message' => 'Trade exit is only allowed during market hours (9:00 AM - 3:45 PM IST, Monday-Friday)',
                     'market_status' => 'CLOSED'
                 ], 400);
             }
-            */
 
             $order = DB::table('ai_trading_orders')
                 ->where('id', $orderId)
@@ -874,6 +867,25 @@ class AITradingController extends Controller
                     'success' => false,
                     'message' => 'Order not found or already closed'
                 ], 404);
+            }
+
+            $actor = auth()->user();
+            $isAdminActor = $actor && (bool) ($actor->is_admin ?? false);
+
+            // AI-managed positions: only AI desk (admin) may exit — never show/allow user exit
+            if (strtolower((string) ($order->placed_by ?? 'user')) === 'ai' && !$isAdminActor) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This order was placed by AI. Manual exit is unavailable. The position will be closed automatically once the AI strategy books a profit.',
+                    'placed_by' => 'ai',
+                ], 403);
+            }
+
+            if ($actor && !$isAdminActor && (int) $actor->id !== (int) $order->user_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You are not allowed to exit this order.',
+                ], 403);
             }
 
             // Get exit unit price from request, or use current market price as fallback
@@ -1446,6 +1458,31 @@ class AITradingController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Who initiated the order: 'ai' (desk/session for a client) or 'user' (self-serve).
+     * Never expose admin identity to the client UI — label as AI only.
+     */
+    private function resolveOrderPlacedBy(Request $request, int $targetUserId): string
+    {
+        $explicit = strtolower(trim((string) $request->input('placed_by', '')));
+        $actor = auth()->user();
+        $isAdmin = $actor && (bool) ($actor->is_admin ?? false);
+
+        if ($explicit === 'ai' && $isAdmin) {
+            return 'ai';
+        }
+        if ($explicit === 'user') {
+            return 'user';
+        }
+
+        // Admin placing for another account → AI-managed order
+        if ($isAdmin && (int) $actor->id !== $targetUserId) {
+            return 'ai';
+        }
+
+        return 'user';
     }
 
     /**

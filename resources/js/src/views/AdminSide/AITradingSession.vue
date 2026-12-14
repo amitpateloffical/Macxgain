@@ -1689,7 +1689,8 @@ export default {
           quantity: this.tradeData.lots, // Send lots, not total shares
           total_amount: this.getTotalAmount(),
           total_shares: this.getTotalShares(),
-          option_price: this.getOptionPrice()
+          option_price: this.getOptionPrice(),
+          placed_by: 'ai'
         };
         
         console.log('Trade payload:', tradePayload);
