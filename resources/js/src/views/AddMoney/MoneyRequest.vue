@@ -582,15 +582,15 @@
 
           <div class="mg-receipt-stage">
             <img
-              v-if="imagePreviewUrl"
+              v-if="imagePreviewUrl && !imagePreviewFailed"
               :src="imagePreviewUrl"
               alt="Payment Receipt"
               class="mg-receipt-img"
-              @error="$event.target.style.display = 'none'"
+              @error="imagePreviewFailed = true"
             />
-            <div class="mg-receipt-fallback">
+            <div v-if="!imagePreviewUrl || imagePreviewFailed" class="mg-receipt-fallback">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-              <span>Receipt preview</span>
+              <span>{{ imagePreviewFailed ? 'Receipt file missing on server' : 'Receipt preview' }}</span>
             </div>
           </div>
 
@@ -724,6 +724,7 @@ export default {
       },
       showRequestModal: false,
       showImageModal: false,
+      imagePreviewFailed: false,
       showRejectModal: false,
       isEdit: false,
       loading: false,
@@ -1103,6 +1104,7 @@ export default {
     },
 
     showImage(imagePath) {
+      this.imagePreviewFailed = false;
       this.imagePreviewUrl = `/storage/${imagePath}`;
       this.showImageModal = true;
     },

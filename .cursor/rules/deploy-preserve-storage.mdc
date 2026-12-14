@@ -1,0 +1,42 @@
+---
+description: Never wipe production storage on deploy (receipts, barcodes, KYC, uploads)
+alwaysApply: true
+---
+
+# Deploy: preserve server `storage`
+
+When deploying / syncing code to production (`good-trade.online`, Hostinger VPS `/var/www/macxgain`):
+
+## Never delete or overwrite server storage
+
+- **Do not** `rsync --delete` against the whole app in a way that removes `storage/`
+- **Always exclude** from deploy sync:
+  - `storage/` (or at least `storage/app/`, `storage/logs/`, `storage/framework/`)
+  - `.env`
+  - `vendor/` (install on server if needed)
+  - `node_modules/`
+- Uploaded files live under `storage/app/public/` (receipts, payment barcodes, KYC, etc.). Wiping them breaks admin previews even when DB paths remain.
+
+## After every code deploy
+
+1. Confirm `public/storage` symlink points to **server** path: `/var/www/macxgain/storage/app/public` (never a local Mac path).
+2. If missing/broken: `rm -f public/storage && php artisan storage:link` as `www-data`.
+3. Do **not** recreate empty upload folders by deleting existing contents.
+
+## Bad vs good
+
+```bash
+# ❌ BAD — can wipe uploads / break receipts
+rsync -az --delete ./ root@server:/var/www/macxgain/
+
+# ✅ GOOD — code only; keep server storage
+rsync -az \
+  --exclude='.env' \
+  --exclude='storage/' \
+  --exclude='vendor/' \
+  --exclude='node_modules/' \
+  --exclude='.git/' \
+  ./ root@server:/var/www/macxgain/
+```
+
+If a deploy accidentally removed files, say so clearly — DB `image_path` alone cannot restore missing receipts.
