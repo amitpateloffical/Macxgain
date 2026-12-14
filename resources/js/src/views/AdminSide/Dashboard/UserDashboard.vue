@@ -910,7 +910,14 @@ const fetchOptionChain = async ({ silent = false } = {}) => {
     const list = Array.isArray(raw) ? raw : [];
 
     optionChain.value = list;
-    optionsMarketOpen.value = (res.data?.market_status || '').toUpperCase() === 'OPEN';
+    // Prefer boolean flag; fall back to status string/object so UI never stuck on "Market closed"
+    const ms = res.data?.market_status;
+    const msText = typeof ms === 'string'
+      ? ms
+      : (ms?.status || ms?.market_status || '');
+    optionsMarketOpen.value = res.data?.is_market_open === true
+      || String(msText).toUpperCase() === 'OPEN'
+      || !!(marketStatus.value?.is_live || marketStatus.value?.is_open || marketStatus.value?.status === 'OPEN');
     optionsLastUpdated.value = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     // If API returned a resolved expiry and we have no list yet, seed one chip

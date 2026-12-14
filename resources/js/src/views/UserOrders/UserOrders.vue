@@ -11,7 +11,7 @@
             </div>
             <div class="gt-ord-net-label">Overall P&amp;L (Realized + Live)</div>
             <div class="gt-ord-net-val" :class="totalCombinedPnL >= 0 ? 'is-up' : 'is-down'">
-              {{ totalCombinedPnL >= 0 ? '+' : '-' }}₹{{ Math.abs(totalCombinedPnL || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}
+              {{ totalCombinedPnL >= 0 ? '+' : '-' }}{{ Math.abs(totalCombinedPnL || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}
             </div>
           </div>
           <button type="button" class="gt-ord-refresh" @click="loadOrders" :disabled="loading">
@@ -26,11 +26,11 @@
           </div>
           <div class="gt-ord-kpi">
             <span>Profit</span>
-            <strong class="is-up">+₹{{ (totalProfit || 0).toLocaleString('en-IN') }}</strong>
+            <strong class="is-up">+{{ (totalProfit || 0).toLocaleString('en-IN') }}</strong>
           </div>
           <div class="gt-ord-kpi">
             <span>Loss</span>
-            <strong class="is-down">-₹{{ Math.abs(totalLoss || 0).toLocaleString('en-IN') }}</strong>
+            <strong class="is-down">-{{ Math.abs(totalLoss || 0).toLocaleString('en-IN') }}</strong>
           </div>
           <div class="gt-ord-kpi">
             <span>Win Rate</span>
@@ -102,14 +102,14 @@
                 class="gt-ord-pnl"
                 :class="calculateTradePnL(order) >= 0 ? 'is-up' : 'is-down'"
               >
-                {{ calculateTradePnL(order) >= 0 ? '+' : '-' }}₹{{ Math.abs(calculateTradePnL(order)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                {{ calculateTradePnL(order) >= 0 ? '+' : '-' }}{{ Math.abs(calculateTradePnL(order)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
               </div>
               <div
                 v-else-if="(order.status === 'COMPLETED' || order.status === 'EXECUTED') && getLiveOrderPnL(order) !== null"
                 class="gt-ord-pnl"
                 :class="getLiveOrderPnL(order) >= 0 ? 'is-up' : 'is-down'"
               >
-                {{ getLiveOrderPnL(order) >= 0 ? '+' : '-' }}₹{{ Math.abs(getLiveOrderPnL(order)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                {{ getLiveOrderPnL(order) >= 0 ? '+' : '-' }}{{ Math.abs(getLiveOrderPnL(order)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
               </div>
               <span class="gt-ord-status" :class="order.status.toLowerCase()">
                 {{ order.status }}
@@ -125,24 +125,24 @@
             </div>
             <div class="gt-ord-m">
               <span>Buy Price</span>
-              <strong>₹{{ Number(order.unit_price || 0).toFixed(2) }}</strong>
+              <strong>{{ Number(order.unit_price || 0).toFixed(2) }}</strong>
             </div>
             <div class="gt-ord-m">
               <span>Invested</span>
-              <strong>₹{{ Number(order.totalAmount || (order.quantity * order.price) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }) }}</strong>
+              <strong>{{ Number(order.totalAmount || (order.quantity * order.price) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }) }}</strong>
             </div>
           </div>
 
           <!-- Row 3: Footer (LTP/Exit + Quick Exit button for active orders) -->
           <div class="gt-ord-foot">
             <span v-if="order.status === 'CLOSED' && order.exit_unit_price">
-              Exit: <strong>₹{{ order.exit_unit_price }}</strong>
+              Exit: <strong>{{ order.exit_unit_price }}</strong>
             </span>
             <span v-else-if="getLivePrice(order.symbol)">
-              LTP: <strong>₹{{ getLivePrice(order.symbol).toFixed(2) }}</strong>
+              LTP: <strong>{{ getLivePrice(order.symbol).toFixed(2) }}</strong>
             </span>
             <span v-else>
-              Strike: <strong>₹{{ Number(order.price || 0).toFixed(2) }}</strong>
+              Strike: <strong>{{ Number(order.price || 0).toFixed(2) }}</strong>
             </span>
             <button
               v-if="order.status === 'COMPLETED' || order.status === 'EXECUTED'"
@@ -186,12 +186,12 @@
           >
             <span>Realized P&amp;L</span>
             <strong>
-              {{ calculateTradePnL(selectedOrder) >= 0 ? '+' : '-' }}₹{{ Math.abs(calculateTradePnL(selectedOrder)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+              {{ calculateTradePnL(selectedOrder) >= 0 ? '+' : '-' }}{{ Math.abs(calculateTradePnL(selectedOrder)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
             </strong>
           </div>
           <div v-else class="gt-od-pnl-box is-blue">
             <span>Total Invested</span>
-            <strong>₹{{ Number(selectedOrder.totalAmount || (selectedOrder.quantity * selectedOrder.price) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+            <strong>{{ Number(selectedOrder.totalAmount || (selectedOrder.quantity * selectedOrder.price) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
           </div>
 
           <!-- Detail Rows -->
@@ -210,19 +210,19 @@
             </div>
             <div class="gt-od-row">
               <span>Buying Price</span>
-              <strong>₹{{ Number(selectedOrder.unit_price || 0).toFixed(2) }}</strong>
+              <strong>{{ Number(selectedOrder.unit_price || 0).toFixed(2) }}</strong>
             </div>
             <div class="gt-od-row">
               <span>Strike Price</span>
-              <strong>₹{{ Number(selectedOrder.price || 0).toFixed(2) }}</strong>
+              <strong>{{ Number(selectedOrder.price || 0).toFixed(2) }}</strong>
             </div>
             <div class="gt-od-row">
               <span>Total Amount</span>
-              <strong>₹{{ Number(selectedOrder.totalAmount || (selectedOrder.quantity * selectedOrder.price) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
+              <strong>{{ Number(selectedOrder.totalAmount || (selectedOrder.quantity * selectedOrder.price) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong>
             </div>
             <div v-if="selectedOrder.status === 'CLOSED' && selectedOrder.exit_unit_price" class="gt-od-row">
               <span>Selling / Exit Price</span>
-              <strong>₹{{ selectedOrder.exit_unit_price }}</strong>
+              <strong>{{ selectedOrder.exit_unit_price }}</strong>
             </div>
             <div class="gt-od-row">
               <span>Placed At</span>
@@ -288,7 +288,7 @@
                   <div class="result-symbol">{{ stock.symbol }}</div>
                   <div class="result-name">{{ stock.name }}</div>
                 </div>
-                <div class="result-price">₹{{ stock.price.toFixed(2) }}</div>
+                <div class="result-price">{{ stock.price.toFixed(2) }}</div>
               </div>
             </div>
           </div>
@@ -346,15 +346,15 @@
           <div class="order-summary">
             <div class="summary-row">
               <span class="summary-label">Order Value:</span>
-              <span class="summary-value">₹{{ orderValue.toFixed(2) }}</span>
+              <span class="summary-value">{{ orderValue.toFixed(2) }}</span>
             </div>
             <div class="summary-row">
-              <span class="summary-label">Brokerage (₹20):</span>
-              <span class="summary-value">₹20.00</span>
+              <span class="summary-label">Brokerage (20):</span>
+              <span class="summary-value">20.00</span>
             </div>
             <div class="summary-row total">
               <span class="summary-label">Total Amount:</span>
-              <span class="summary-value">₹{{ (orderValue + 20).toFixed(2) }}</span>
+              <span class="summary-value">{{ (orderValue + 20).toFixed(2) }}</span>
             </div>
           </div>
         </div>

@@ -836,14 +836,16 @@ class MarketDataController extends Controller
             $freeResp = $this->freeMarketDataService->getOptionChain($symbol, $expiry);
             if ($freeResp['success'] && !empty($freeResp['data'])) {
                 $isCached = $freeResp['is_cached'] ?? false;
-                $marketStatusFromResponse = $freeResp['market_status'] ?? ($isMarketOpen ? 'OPEN' : 'CLOSED');
+                // Always trust MarketStatusService for open/closed UI — freeResp often
+                // omits market_status or leaves a stale CLOSED from cache.
+                $marketStatusFromResponse = $isMarketOpen ? 'OPEN' : 'CLOSED';
                 
                 Log::info("Using free market data service for option chain" . ($isCached ? " (cached)" : "") . " - Market: {$marketStatusFromResponse}");
                 
                 // Determine message based on market status
                 $message = $freeResp['message'] ?? '';
                 if (empty($message)) {
-                    if ($marketStatusFromResponse === 'CLOSED') {
+                    if (!$isMarketOpen) {
                         $message = 'Market is closed - showing last available prices';
                     } elseif ($isCached) {
                         $message = 'Showing last available market data';
