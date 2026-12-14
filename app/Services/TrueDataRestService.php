@@ -28,16 +28,16 @@ class TrueDataRestService
     public function getMarketStatus()
     {
         try {
-            $currentTime = now();
+            $currentTime = now('Asia/Kolkata');
             $currentHour = $currentTime->hour;
             $currentMinute = $currentTime->minute;
             $currentDay = $currentTime->dayOfWeek;
 
-            // Market hours: 9:00 AM - 3:30 PM IST, Monday to Friday
+            // Market hours: 9:00 AM - 3:45 PM IST, Monday to Friday
             $isWeekday = $currentDay >= 1 && $currentDay <= 5;
             $isTradingHours = $isWeekday && 
                 (($currentHour >= 9 && $currentHour < 15) || 
-                 ($currentHour == 15 && $currentMinute <= 30));
+                 ($currentHour == 15 && $currentMinute <= 45));
 
             return [
                 'success' => true,
@@ -45,7 +45,7 @@ class TrueDataRestService
                     'market_status' => $isTradingHours ? 'OPEN' : 'CLOSED',
                     'current_time' => $currentTime->format('H:i:s'),
                     'current_day' => $currentTime->format('l'),
-                    'trading_hours' => '9:00 AM - 3:30 PM IST',
+                    'trading_hours' => '9:00 AM - 3:45 PM IST',
                     'trading_days' => 'Monday to Friday',
                     'is_weekday' => $isWeekday,
                     'is_trading_hours' => $isTradingHours

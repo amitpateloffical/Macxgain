@@ -138,8 +138,8 @@
             <span v-if="order.status === 'CLOSED' && order.exit_unit_price">
               Exit: <strong>{{ order.exit_unit_price }}</strong>
             </span>
-            <span v-else-if="getLivePrice(order.symbol)">
-              LTP: <strong>{{ getLivePrice(order.symbol).toFixed(2) }}</strong>
+            <span v-else-if="getOrderMarkPrice(order) !== null">
+              LTP: <strong>{{ Number(getOrderMarkPrice(order)).toFixed(2) }}</strong>
             </span>
             <span v-else>
               Strike: <strong>{{ Number(order.price || 0).toFixed(2) }}</strong>
@@ -148,11 +148,11 @@
               v-if="order.status === 'COMPLETED' || order.status === 'EXECUTED'"
               type="button"
               class="gt-ord-card-exit"
-              :disabled="exitingOrder || !isMarketOpen"
+              :disabled="exitingOrder"
               @click.stop="exitUserOrder(order)"
             >
-              <i class="fas" :class="!isMarketOpen ? 'fa-lock' : 'fa-right-from-bracket'"></i>
-              {{ !isMarketOpen ? 'Market Closed' : 'Exit' }}
+              <i class="fas" :class="exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket'"></i>
+              {{ exitingOrder ? 'Exiting...' : 'Exit' }}
             </button>
             <span v-else><i class="fas fa-clock"></i> {{ formatTime(order.executedAt || order.timestamp) }}</span>
           </div>
@@ -238,11 +238,11 @@
             <button
               type="button"
               class="gt-od-exit-btn"
-              :disabled="exitingOrder || !isMarketOpen"
+              :disabled="exitingOrder"
               @click="exitUserOrder(selectedOrder)"
             >
-              <i class="fas" :class="exitingOrder ? 'fa-spinner fa-spin' : (!isMarketOpen ? 'fa-lock' : 'fa-right-from-bracket')"></i>
-              {{ exitingOrder ? 'Exiting Trade...' : (!isMarketOpen ? 'Market Closed' : 'Exit Trade Now') }}
+              <i class="fas" :class="exitingOrder ? 'fa-spinner fa-spin' : 'fa-right-from-bracket'"></i>
+              {{ exitingOrder ? 'Exiting Trade...' : 'Exit Trade Now' }}
             </button>
           </div>
 
@@ -391,6 +391,10 @@ export default {
       exitingOrder: false,
       isMarketOpen: false,
       livePriceMap: {},
+      // Option premium + P&L from backend (never use index spot for options)
+      livePnLByOrderId: {},
+      optionLtpByOrderId: {},
+      livePnLInterval: null,
       wsConnected: false,
       marketWs: null,
       wsReconnectTimer: null,
@@ -549,25 +553,65 @@ export default {
     this.loadOrders();
     this.checkMarketStatus();
     this.fetchInitialLivePrices();
+    this.fetchLiveOptionPnL();
     this.connectOrdersWebSocket();
     
     // Start auto-refresh for live data updates
     this.startAutoRefresh();
+    this.livePnLInterval = setInterval(() => this.fetchLiveOptionPnL(), 5000);
   },
   beforeUnmount() {
     // Clear auto-refresh interval when component is destroyed
     if (this.autoRefreshInterval) {
       clearInterval(this.autoRefreshInterval);
     }
+    if (this.livePnLInterval) {
+      clearInterval(this.livePnLInterval);
+      this.livePnLInterval = null;
+    }
   },
   methods: {
     async checkMarketStatus() {
+      const pickOpen = (payload) => {
+        if (!payload || typeof payload !== 'object') return null;
+        if (typeof payload.is_open === 'boolean') return payload.is_open;
+        if (typeof payload.is_live === 'boolean') return payload.is_live;
+        const st = String(payload.status || payload.market_status || '').toUpperCase();
+        if (st === 'OPEN') return true;
+        if (st === 'CLOSED' || st === 'POST_CLOSE') return false;
+        return null;
+      };
       try {
-        const res = await axios.get('/api/ai-trading/market-status');
-        this.isMarketOpen = !!(res.data && (res.data.is_open ?? res.data.data?.is_open));
-      } catch (e) {
+        // Relative to axios baseURL (/api/) — do NOT prefix /api again
+        const res = await axios.get('ai-trading/market-status');
+        const open = pickOpen(res.data?.data) ?? pickOpen(res.data);
+        if (open !== null) {
+          this.isMarketOpen = open;
+          return;
+        }
+      } catch (_) { /* fall through */ }
+      try {
+        const res2 = await axios.get('truedata/market-status');
+        const open2 = pickOpen(res2.data?.data) ?? pickOpen(res2.data?.market_status) ?? pickOpen(res2.data);
+        if (open2 !== null) {
+          this.isMarketOpen = open2;
+          return;
+        }
+      } catch (_) { /* fall through */ }
+      // Last resort: IST weekday 9:00–15:45
+      try {
+        const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const day = now.getDay();
+        this.isMarketOpen = day >= 1 && day <= 5 && mins >= 9 * 60 && mins <= 15 * 60 + 45;
+      } catch (_) {
         this.isMarketOpen = false;
       }
+    },
+
+    isOptionOrder(order) {
+      const t = String(order?.optionType || '').toUpperCase();
+      return t && t !== 'STOCK' && t !== 'EQ';
     },
 
     getLivePrice(symbol) {
@@ -577,8 +621,34 @@ export default {
       return val !== undefined && val !== null ? Number(val) : null;
     },
 
+    /** Mark-to-market unit price: option premium for options, spot for stocks */
+    getOrderMarkPrice(order) {
+      if (!order) return null;
+      if (this.isOptionOrder(order)) {
+        const fromApi = this.optionLtpByOrderId[order.id];
+        return fromApi !== undefined && fromApi !== null ? Number(fromApi) : null;
+      }
+      return this.getLivePrice(order.symbol);
+    },
+
     getLiveOrderPnL(order) {
       if (!order) return null;
+
+      // Prefer server-calculated option P&L (uses option_chains premium, not index)
+      if (this.isOptionOrder(order)) {
+        const fromApi = this.livePnLByOrderId[order.id];
+        if (fromApi !== undefined && fromApi !== null) {
+          return Number(fromApi);
+        }
+        const optLtp = this.getOrderMarkPrice(order);
+        if (optLtp === null) return null;
+        const buyPrice = Number(order.unit_price || 0);
+        if (!buyPrice) return null;
+        const totalQty = (Number(order.lot_size) || 1) * (Number(order.quantity) || 1);
+        const diff = (order.type || '').toUpperCase() === 'SELL' ? (buyPrice - optLtp) : (optLtp - buyPrice);
+        return Number((diff * totalQty).toFixed(2));
+      }
+
       const ltp = this.getLivePrice(order.symbol);
       if (ltp === null) return null;
       const buyPrice = Number(order.unit_price || order.price || 0);
@@ -586,6 +656,30 @@ export default {
       const totalQty = (Number(order.lot_size) || 1) * (Number(order.quantity) || 1);
       const diff = (order.type || '').toUpperCase() === 'SELL' ? (buyPrice - ltp) : (ltp - buyPrice);
       return Number((diff * totalQty).toFixed(2));
+    },
+
+    async fetchLiveOptionPnL() {
+      try {
+        const user = JSON.parse(localStorage.getItem('userData') || '{}');
+        if (!user.id) return;
+        const res = await axios.get(`ai-trading/users/${user.id}/live-pnl`);
+        const trades = res.data?.data?.trades || res.data?.trades || [];
+        const pnlMap = {};
+        const ltpMap = {};
+        trades.forEach((t) => {
+          if (t?.order_id == null) return;
+          if (t.live_pnl !== undefined && t.live_pnl !== null) {
+            pnlMap[t.order_id] = Number(t.live_pnl);
+          }
+          if (t.current_option_price !== undefined && t.current_option_price !== null) {
+            ltpMap[t.order_id] = Number(t.current_option_price);
+          }
+        });
+        this.livePnLByOrderId = pnlMap;
+        this.optionLtpByOrderId = ltpMap;
+      } catch (e) {
+        // keep last known values
+      }
     },
 
     applyLiveMarketMap(raw) {
@@ -632,8 +726,15 @@ export default {
             if (payload && payload.data) {
               this.applyLiveMarketMap(payload.data);
             }
-            if (payload && payload.market_status && typeof payload.market_status.is_open === 'boolean') {
-              this.isMarketOpen = payload.market_status.is_open;
+            if (payload && payload.market_status) {
+              const ms = payload.market_status;
+              if (typeof ms.is_open === 'boolean') {
+                this.isMarketOpen = ms.is_open;
+              } else if (typeof ms.is_live === 'boolean') {
+                this.isMarketOpen = ms.is_live;
+              } else if (ms.status) {
+                this.isMarketOpen = String(ms.status).toUpperCase() === 'OPEN';
+              }
             }
           } catch (e) {
             // ignore non-json frames
@@ -652,7 +753,8 @@ export default {
     },
 
     async exitUserOrder(order) {
-      if (!order || this.exitingOrder || !this.isMarketOpen) return;
+      // Exit allowed anytime (backend already 24/7); last option LTP used as mark
+      if (!order || this.exitingOrder) return;
       const confirm = await Swal.fire({
         title: `Exit ${order.symbol}?`,
         text: `Are you sure you want to exit Order #${order.id} at current market price?`,
@@ -667,9 +769,17 @@ export default {
       this.exitingOrder = true;
       try {
         const token = localStorage.getItem('access_token');
-        const unitPrice = Number(order.unit_price || order.price || 0);
+        // Exit at current option premium (or spot for stocks) — never reuse entry price alone
+        await this.fetchLiveOptionPnL();
+        const mark = this.getOrderMarkPrice(order);
+        const unitPrice = Number(mark ?? order.unit_price ?? 0);
+        if (!unitPrice || unitPrice <= 0) {
+          Swal.fire('Exit Failed', 'Live option price not available yet. Try again.', 'error');
+          return;
+        }
         const lotSize = Number(order.lot_size || 1);
-        const res = await axios.post(`/api/ai-trading/orders/${order.id}/exit`, {
+        // Backend expects exit_price = unit × lot_size (per qty), then multiplies by quantity
+        const res = await axios.post(`ai-trading/orders/${order.id}/exit`, {
           exit_unit_price: unitPrice,
           exit_price: unitPrice * lotSize
         }, {
@@ -731,6 +841,7 @@ export default {
             optionType: order.option_type,
             totalAmount: parseFloat(order.total_amount)
           }));
+          await this.fetchLiveOptionPnL();
         } else {
           this.showError(response.data.message || 'Failed to load orders');
         }

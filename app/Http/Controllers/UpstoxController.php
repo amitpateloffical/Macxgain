@@ -310,7 +310,7 @@ class UpstoxController extends Controller
         
         // Market trading hours
         $marketOpenStart = 9 * 60; // 9:00 AM in minutes
-        $marketOpenEnd = (15 * 60) + 30; // 3:30 PM in minutes (15:30)
+        $marketOpenEnd = (15 * 60) + 45; // 3:45 PM in minutes (15:45)
         
         $isWeekday = ($dayOfWeek >= 1 && $dayOfWeek <= 5); // Monday to Friday
         $isWithinTradingHours = ($currentTimeInMinutes >= $marketOpenStart && $currentTimeInMinutes <= $marketOpenEnd);
@@ -348,7 +348,7 @@ class UpstoxController extends Controller
             'market_status' => $marketStatus,
             'current_day' => $currentDay,
             'current_time' => $currentTimeFormatted,
-            'trading_hours' => '9:00 AM - 3:30 PM IST',
+            'trading_hours' => '9:00 AM - 3:45 PM IST',
             'trading_days' => 'Monday to Friday',
             'next_session' => $nextSessionTime,
             'is_weekday' => $isWeekday,

@@ -65,18 +65,18 @@ class MarketStatusService
     {
         return [
             [
-                // Market opens at 9:00 AM: pre-market and normal trading form one live session
+                // Live session through exchange close (incl. closing / square-off window)
                 'name' => 'Pre-Market & Normal Trading',
                 'start' => '09:00:00',
-                'end' => '15:30:00',
+                'end' => '15:45:00',
                 'status' => 'OPEN',
                 'reason' => 'Normal trading hours',
                 'is_live' => true,
-                'next_change' => 'Market closes at 3:30 PM'
+                'next_change' => 'Market closes at 3:45 PM'
             ],
             [
                 'name' => 'Post-Close',
-                'start' => '15:30:00',
+                'start' => '15:45:01',
                 'end' => '16:00:00',
                 'status' => 'POST_CLOSE',
                 'reason' => 'Post-market session',

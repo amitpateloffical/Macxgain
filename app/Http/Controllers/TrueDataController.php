@@ -63,14 +63,14 @@ class TrueDataController extends Controller
             $currentMinute = (int) $currentTime->format('i');
             $currentDay = $currentTime->format('N'); // 1 (Monday) to 7 (Sunday)
             
-            // Market hours: Monday to Friday, 9:00 AM to 3:30 PM IST
+            // Market hours: Monday to Friday, 9:00 AM to 3:45 PM IST
             $isWeekday = $currentDay >= 1 && $currentDay <= 5; // Monday to Friday
             $isMarketHours = false;
             
             if ($isWeekday) {
                 $currentTimeMinutes = ($currentHour * 60) + $currentMinute;
                 $marketOpenMinutes = (9 * 60) + 0; // 9:00 AM (pre-market counts as live)
-                $marketCloseMinutes = (15 * 60) + 30; // 3:30 PM
+                $marketCloseMinutes = (15 * 60) + 45; // 3:45 PM
                 
                 $isMarketHours = $currentTimeMinutes >= $marketOpenMinutes && $currentTimeMinutes <= $marketCloseMinutes;
             }

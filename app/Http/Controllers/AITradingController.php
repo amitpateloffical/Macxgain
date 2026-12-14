@@ -78,9 +78,9 @@ class AITradingController extends Controller
             $currentMinute = $currentTime->minute;
             $currentTimeMinutes = $currentHour * 60 + $currentMinute;
             
-            // Market hours: 9:00 AM (540 minutes) to 3:30 PM (930 minutes)
+            // Market hours: 9:00 AM to 3:45 PM IST
             $marketOpenTime = 9 * 60; // 9:00 AM (pre-market counts as live)
-            $marketCloseTime = 15 * 60 + 30; // 3:30 PM
+            $marketCloseTime = 15 * 60 + 45; // 3:45 PM
             
             // Check if it's a weekday (Monday to Friday)
             $isWeekday = $currentTime->dayOfWeek >= 1 && $currentTime->dayOfWeek <= 5;
@@ -1096,43 +1096,12 @@ class AITradingController extends Controller
     private function getCurrentOptionPrice($stockSymbol, $strikePrice, $optionType, $currentPrice)
     {
         try {
-            // Map symbol names for API compatibility
-            $apiSymbol = $stockSymbol;
-            if ($stockSymbol === 'NIFTY 50') {
-                $apiSymbol = 'NIFTY';
-            } elseif ($stockSymbol === 'BANK NIFTY') {
-                $apiSymbol = 'BANKNIFTY';
+            $ltp = $this->resolveOptionPremiumLtp((string) $stockSymbol, (float) $strikePrice, (string) $optionType);
+            if ($ltp !== null && $ltp > 0) {
+                return $ltp;
             }
-            
-            // Get the latest option chain data
-            $expiry = '20250916'; // Default expiry - you might want to make this dynamic
-            $optionChainData = \App\Models\OptionChain::getChain($apiSymbol, $expiry);
-            
-            if (empty($optionChainData)) {
-                Log::warning("No option chain data found for {$apiSymbol}");
-                return null;
-            }
-            
-            // Find the specific option
-            $targetStrike = (float) $strikePrice;
-            $targetType = strtoupper($optionType) === 'CALL' ? 'CE' : 'PE';
-            
-            foreach ($optionChainData as $option) {
-                if (isset($option['strike_price']) && isset($option['option_type'])) {
-                    $optionStrike = (float) $option['strike_price'];
-                    $optionTypeCode = $option['option_type'];
-                    
-                    if (abs($optionStrike - $targetStrike) < 0.01 && $optionTypeCode === $targetType) {
-                        $ltp = (float) ($option['ltp'] ?? 0);
-                        Log::info("Found option price for {$optionType} strike {$strikePrice}: {$ltp}");
-                        return $ltp;
-                    }
-                }
-            }
-            
-            Log::warning("Option not found in chain data for {$optionType} strike {$strikePrice}");
+            Log::warning("Option premium not found for {$optionType} strike {$strikePrice} ({$stockSymbol})");
             return null;
-            
         } catch (\Exception $e) {
             Log::error("Error getting current option price: " . $e->getMessage());
             return null;
@@ -1321,25 +1290,17 @@ class AITradingController extends Controller
                     : (isset($dbPrices[$symbol]) ? (float) $dbPrices[$symbol] : null);
 
                 $currentUnitPrice = null;
-                $optionType = strtoupper((string) $order->option_type);
+                $optionType = strtoupper(trim((string) $order->option_type));
 
-                if ($optionType === 'STOCK') {
+                if ($optionType === 'STOCK' || $optionType === '' || $optionType === 'EQ') {
                     $currentUnitPrice = $currentSpot;
                 } else {
-                    // Check cached option chain only (never trigger blocking external API calls in a 5s poll)
-                    $cachedChain = Cache::get("option_chain_{$symbol}");
-                    if (is_array($cachedChain) && isset($cachedChain['data']) && is_array($cachedChain['data'])) {
-                        foreach ($cachedChain['data'] as $opt) {
-                            if (
-                                isset($opt['strike_price'], $opt['option_type'], $opt['ltp']) &&
-                                (float) $opt['strike_price'] === (float) $order->strike_price &&
-                                strtoupper((string) $opt['option_type']) === $optionType
-                            ) {
-                                $currentUnitPrice = (float) $opt['ltp'];
-                                break;
-                            }
-                        }
-                    }
+                    // Option premium from option_chains — NEVER use index/spot LTP
+                    $currentUnitPrice = $this->resolveOptionPremiumLtp(
+                        (string) $symbol,
+                        (float) $order->strike_price,
+                        $optionType
+                    );
                 }
 
                 // Calculate live P&L cleanly without external network stalls
@@ -1413,7 +1374,7 @@ class AITradingController extends Controller
                 $marketOpenTime = $currentTime->copy()->setTime(9, 0, 0);
                 
                 // If it's weekend or past market hours today, get next weekday
-                if ($currentTime->dayOfWeek >= 6 || $currentTime->hour >= 15 || ($currentTime->hour == 15 && $currentTime->minute >= 30)) {
+                if ($currentTime->dayOfWeek >= 6 || $currentTime->hour >= 16 || ($currentTime->hour == 15 && $currentTime->minute > 45)) {
                     $marketOpenTime = $currentTime->copy()->nextWeekday()->setTime(9, 0, 0);
                 }
                 
@@ -1432,7 +1393,7 @@ class AITradingController extends Controller
                     'next_open_time' => $nextOpenTime,
                     'market_hours' => [
                         'open' => '09:00',
-                        'close' => '15:30',
+                        'close' => '15:45',
                         'timezone' => 'Asia/Kolkata',
                         'days' => 'Monday to Friday'
                     ]
@@ -1484,6 +1445,79 @@ class AITradingController extends Controller
                 'message' => 'Failed to fetch trading statistics',
                 'error' => $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Map UI symbols (NIFTY 50) to option_chains symbols (NIFTY).
+     */
+    private function normalizeOptionUnderlying(string $symbol): string
+    {
+        $s = strtoupper(trim($symbol));
+        $map = [
+            'NIFTY 50' => 'NIFTY',
+            'NIFTY50' => 'NIFTY',
+            'NIFTY BANK' => 'BANKNIFTY',
+            'BANK NIFTY' => 'BANKNIFTY',
+            'BANKNIFTY' => 'BANKNIFTY',
+            'NIFTY FIN SERVICE' => 'FINNIFTY',
+            'FINNIFTY' => 'FINNIFTY',
+            'SENSEX' => 'SENSEX',
+        ];
+        return $map[$s] ?? $s;
+    }
+
+    /**
+     * Normalize CALL/PUT/CE/PE to CE|PE for option_chains rows.
+     */
+    private function normalizeOptionTypeCode(string $optionType): string
+    {
+        $t = strtoupper(trim($optionType));
+        if (in_array($t, ['CALL', 'CE', 'C'], true)) {
+            return 'CE';
+        }
+        if (in_array($t, ['PUT', 'PE', 'P'], true)) {
+            return 'PE';
+        }
+        return $t;
+    }
+
+    /**
+     * Latest option premium (ltp) for strike+type from local option_chains table.
+     */
+    private function resolveOptionPremiumLtp(string $stockSymbol, float $strikePrice, string $optionType): ?float
+    {
+        try {
+            $apiSymbol = $this->normalizeOptionUnderlying($stockSymbol);
+            $typeCode = $this->normalizeOptionTypeCode($optionType);
+
+            $row = DB::table('option_chains')
+                ->where('symbol', $apiSymbol)
+                ->where('option_type', $typeCode)
+                ->whereRaw('ABS(strike_price - ?) < 0.01', [$strikePrice])
+                ->orderByDesc('expiry_date')
+                ->orderByDesc('data_timestamp')
+                ->first(['ltp', 'bid', 'ask']);
+
+            if (!$row) {
+                return null;
+            }
+
+            $ltp = (float) ($row->ltp ?? 0);
+            if ($ltp > 0) {
+                return $ltp;
+            }
+
+            // Fallback mid of bid/ask if LTP missing
+            $bid = (float) ($row->bid ?? 0);
+            $ask = (float) ($row->ask ?? 0);
+            if ($bid > 0 && $ask > 0) {
+                return round(($bid + $ask) / 2, 2);
+            }
+            return $bid > 0 ? $bid : ($ask > 0 ? $ask : null);
+        } catch (\Exception $e) {
+            Log::warning('resolveOptionPremiumLtp failed: ' . $e->getMessage());
+            return null;
         }
     }
 }
