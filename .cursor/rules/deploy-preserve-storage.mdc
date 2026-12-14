@@ -18,13 +18,21 @@ When deploying / syncing code to production (`good-trade.online`, Hostinger VPS 
   - `.env`
   - `vendor/` (install on server if needed)
   - `node_modules/`
+  - Prefer also excluding `public/build/` when the Vite build will run on the server
 - Uploaded files live under `storage/app/public/` (receipts, payment barcodes, KYC, etc.). Wiping them breaks admin previews even when DB paths remain.
+
+## Frontend build (Vite)
+
+- **Do not** run `npm run build` on the local Mac for production deploys.
+- Sync/SCP source to the VPS, then run `npm run build` **on the server** (`/var/www/macxgain`).
+- Local Vite (`npm run dev` / `start.sh`) is fine for development only.
 
 ## After every code deploy
 
 1. Confirm `public/storage` symlink points to **server** path: `/var/www/macxgain/storage/app/public` (never a local Mac path).
 2. If missing/broken: `rm -f public/storage && php artisan storage:link` as `www-data`.
 3. Do **not** recreate empty upload folders by deleting existing contents.
+4. After frontend changes: `npm run build` on the server, then `chown -R www-data:www-data public/build`.
 
 ## Bad vs good
 
