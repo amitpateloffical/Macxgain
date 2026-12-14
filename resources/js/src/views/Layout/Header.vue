@@ -31,6 +31,9 @@
         <router-link to="/admin/ai-trading" class="mg-nav-item" active-class="is-active">
           AI Trading
         </router-link>
+        <router-link to="/admin/ai-predictions" class="mg-nav-item" active-class="is-active">
+          AI Predictions
+        </router-link>
       </nav>
 
       <!-- Right: Actions -->

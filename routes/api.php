@@ -282,6 +282,7 @@ Route::get('/payment-collector/primary', [AdminPaymentCollectorController::class
 // AI Trading API Routes
 Route::middleware('auth:api')->group(function() {
     Route::get('/ai-predictions/today', [\App\Http\Controllers\AiPredictionController::class, 'today']);
+    Route::get('/ai-predictions/admin', [\App\Http\Controllers\AiPredictionController::class, 'adminIndex']);
     Route::post('/ai-predictions/generate', [\App\Http\Controllers\AiPredictionController::class, 'generate']);
 
     Route::post('/ai-trading/execute-trade', [AITradingController::class, 'executeTrade']);

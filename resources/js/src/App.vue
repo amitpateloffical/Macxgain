@@ -145,6 +145,7 @@ const adminPageTitle = computed(() => {
     '/admin/support-tickets': 'Support Tickets',
     '/admin/analytics': 'Analytics & Reports',
     '/admin/ai-trading': 'AI Trading',
+    '/admin/ai-predictions': 'AI Predictions',
     '/admin/ai-trading-session': 'AI Trading Session',
     '/admin/ai-trading-orders': 'Trading Orders',
     '/admin/stock-market': 'Stock Market',

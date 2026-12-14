@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AiPredictionTip;
+use App\Models\User;
 use App\Services\AiPredictionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -48,6 +49,52 @@ class AiPredictionController extends Controller
         ]);
     }
 
+    /**
+     * Admin desk: same tips users receive today (+ no_trade rows) and AI-enabled users.
+     */
+    public function adminIndex(Request $request, AiPredictionService $service)
+    {
+        $user = Auth::guard('api')->user() ?: Auth::user();
+        if (!$user || !$user->is_admin) {
+            return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+        }
+
+        $sessionDate = Carbon::now('Asia/Kolkata')->toDateString();
+        $service->clearPreviousSessions($sessionDate);
+
+        $tips = AiPredictionTip::query()
+            ->where('market_session_date', $sessionDate)
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderBy('underlying')
+            ->get()
+            ->map(fn (AiPredictionTip $t) => $this->serializeTip($t))
+            ->values();
+
+        $enabledUsers = User::query()
+            ->where('ai_predictions_enabled', true)
+            ->where(function ($q) {
+                $q->where('is_admin', false)->orWhereNull('is_admin');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'phone'])
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'phone' => $u->phone,
+            ])
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'window_open' => $service->isPredictionWindowOpen(),
+            'session_date' => $sessionDate,
+            'tips' => $tips,
+            'enabled_users' => $enabledUsers,
+            'disclaimer' => 'Informational only. Not investment advice. Markets involve risk.',
+        ]);
+    }
+
     public function generate(Request $request, AiPredictionService $service)
     {
         $user = Auth::guard('api')->user() ?: Auth::user();
@@ -77,6 +124,7 @@ class AiPredictionController extends Controller
             'reason' => $t->reason,
             'score' => $t->score,
             'spot' => $t->spot,
+            'status' => $t->status,
             'generated_at' => optional($t->generated_at)?->toIso8601String(),
             'market_session_date' => optional($t->market_session_date)->toDateString(),
         ];

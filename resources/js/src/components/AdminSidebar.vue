@@ -82,6 +82,7 @@ const mainNav = [
   { to: '/admin/segment-requests', label: 'Segment Requests', icon: 'fa-solid fa-layer-group' },
   { to: '/admin/analytics', label: 'Analytics & Reports', icon: 'fa-solid fa-chart-line' },
   { to: '/admin/ai-trading', label: 'AI Trading', icon: 'fa-solid fa-robot' },
+  { to: '/admin/ai-predictions', label: 'AI Predictions', icon: 'fa-solid fa-bolt' },
   { to: '/admin/stock-market', label: 'Stock Market', icon: 'fa-solid fa-arrow-trend-up' },
 ];
 

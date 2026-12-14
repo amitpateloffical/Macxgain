@@ -75,6 +75,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true },
     component: () => import("../views/AdminSide/AITradingOrders.vue"),
   },
+  {
+    path: "/admin/ai-predictions",
+    name: "admin_ai_predictions",
+    meta: { requiresAuth: true, requiresAdmin: true },
+    component: () => import("../views/AdminSide/AdminAiPredictions.vue"),
+  },
     {
     path: "/admin/payment-collector",
     name: "payment_collector",
