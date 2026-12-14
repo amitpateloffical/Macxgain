@@ -49,10 +49,17 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // Log slow database queries (> 500ms)
-        DB::whenQueryingForLongerThan(500, function ($connection, $event) {
-            Log::warning('Slow DB query detected (>500ms)', [
-                'connection' => $connection->getName(),
+        // Per-query slow log (not cumulative job time — queue workers reset
+        // whenQueryingForLongerThan between jobs and spam false positives).
+        DB::listen(function ($query) {
+            if (($query->time ?? 0) < 500) {
+                return;
+            }
+
+            Log::warning('Slow DB query detected', [
+                'time_ms' => round($query->time, 2),
+                'sql' => $query->sql,
+                'connection' => $query->connectionName ?? null,
                 'url' => app()->runningInConsole() ? 'console' : request()->fullUrl(),
             ]);
         });

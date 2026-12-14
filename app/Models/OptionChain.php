@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class OptionChain extends Model
@@ -54,41 +56,77 @@ class OptionChain extends Model
         return null;
     }
 
+    /**
+     * Bulk upsert option chain rows (avoids N× updateOrCreate round-trips).
+     * Hot path skips raw_data — encrypting longtext on every tick was the main DB cost.
+     */
     public static function storeChain(string $symbol, string $expiryYmd, array $options, string $dataSource = 'Upstox')
     {
         $expiryYmd = self::normalizeExpiryYmd($expiryYmd);
-        $expiry = Carbon::createFromFormat('Ymd', $expiryYmd)->startOfDay();
+        $expiryDate = Carbon::createFromFormat('Ymd', $expiryYmd)->toDateString();
         $now = now();
-        $count = 0;
+        $nowStr = $now->toDateTimeString();
 
+        $rows = [];
         foreach ($options as $row) {
-            try {
-                self::updateOrCreate(
-                    [
-                        'symbol' => $symbol,
-                        'expiry_date' => $expiry,
-                        'option_type' => strtoupper($row['option_type'] ?? ''),
-                        'strike_price' => $row['strike_price'] ?? 0,
-                    ],
-                    [
-                        'ltp' => $row['ltp'] ?? 0,
-                        'bid' => $row['bid'] ?? 0,
-                        'ask' => $row['ask'] ?? 0,
-                        'volume' => $row['volume'] ?? 0,
-                        'oi' => $row['oi'] ?? ($row['open_interest'] ?? 0),
-                        'data_timestamp' => isset($row['timestamp']) ? Carbon::parse($row['timestamp']) : $now,
-                        'data_source' => $dataSource,
-                        'raw_data' => $row,
-                    ]
-                );
-                $count++;
-            } catch (\Exception $e) {
-                \Log::error('OptionChain store error: ' . $e->getMessage());
+            $optionType = strtoupper((string) ($row['option_type'] ?? ''));
+            if ($optionType === '' || !isset($row['strike_price'])) {
+                continue;
             }
+
+            $ts = $nowStr;
+            if (!empty($row['timestamp'])) {
+                try {
+                    $ts = Carbon::parse($row['timestamp'])->toDateTimeString();
+                } catch (\Throwable $e) {
+                    $ts = $nowStr;
+                }
+            }
+
+            $rows[] = [
+                'symbol' => $symbol,
+                'expiry_date' => $expiryDate,
+                'option_type' => $optionType,
+                'strike_price' => (float) $row['strike_price'],
+                'ltp' => (float) ($row['ltp'] ?? 0),
+                'bid' => (float) ($row['bid'] ?? 0),
+                'ask' => (float) ($row['ask'] ?? 0),
+                'volume' => (int) ($row['volume'] ?? 0),
+                'oi' => (int) ($row['oi'] ?? ($row['open_interest'] ?? 0)),
+                'data_timestamp' => $ts,
+                'data_source' => $dataSource,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ];
+        }
+
+        if ($rows === []) {
+            return 0;
+        }
+
+        // Dedupe by unique key (last row wins) so upsert never sees duplicate keys in one batch
+        $unique = [];
+        foreach ($rows as $row) {
+            $key = $row['symbol'] . '|' . $row['expiry_date'] . '|' . $row['option_type'] . '|' . $row['strike_price'];
+            $unique[$key] = $row;
+        }
+        $rows = array_values($unique);
+
+        try {
+            foreach (array_chunk($rows, 250) as $chunk) {
+                DB::table('option_chains')->upsert(
+                    $chunk,
+                    ['symbol', 'expiry_date', 'option_type', 'strike_price'],
+                    ['ltp', 'bid', 'ask', 'volume', 'oi', 'data_timestamp', 'data_source', 'updated_at']
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::error('OptionChain store error: ' . $e->getMessage());
+            return 0;
         }
 
         Cache::forget(self::cacheKey($symbol, $expiryYmd));
-        return $count;
+        return count($rows);
     }
 
     public static function getChain(string $symbol, string $expiryYmd, bool $useCache = true)
@@ -98,9 +136,10 @@ class OptionChain extends Model
             return Cache::get($cacheKey);
         }
 
-        $expiry = Carbon::createFromFormat('Ymd', $expiryYmd)->startOfDay();
+        $expiryDate = Carbon::createFromFormat('Ymd', self::normalizeExpiryYmd($expiryYmd))->toDateString();
+        // Equality on expiry_date (not whereDate) so uniq/symbol+expiry index can be used
         $rows = self::where('symbol', $symbol)
-            ->whereDate('expiry_date', $expiry)
+            ->where('expiry_date', $expiryDate)
             ->orderBy('strike_price')
             ->get();
 
@@ -126,9 +165,9 @@ class OptionChain extends Model
 
     public static function latestTimestamp(string $symbol, string $expiryYmd)
     {
-        $expiry = Carbon::createFromFormat('Ymd', $expiryYmd)->startOfDay();
+        $expiryDate = Carbon::createFromFormat('Ymd', self::normalizeExpiryYmd($expiryYmd))->toDateString();
         $ts = self::where('symbol', $symbol)
-            ->whereDate('expiry_date', $expiry)
+            ->where('expiry_date', $expiryDate)
             ->max('data_timestamp');
         return $ts ? Carbon::parse($ts) : null;
     }
@@ -154,5 +193,3 @@ class OptionChain extends Model
         return Carbon::parse($expiry)->format('Ymd');
     }
 }
-
-

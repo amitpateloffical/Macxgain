@@ -8,15 +8,19 @@ use App\Services\MarketStatusService;
 use App\Services\UpstoxAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class UpdateOptionChainJob implements ShouldQueue
+class UpdateOptionChainJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    /** Prevent overlapping dispatches while a previous chain update is still running */
+    public int $uniqueFor = 45;
 
     /** @var array<int, string> */
     protected array $symbols;
