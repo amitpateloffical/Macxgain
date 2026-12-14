@@ -24,10 +24,21 @@ class AiPredictionService
     ) {}
 
     /**
+     * Global master switch (AI_PREDICTIONS_ENABLED in .env).
+     */
+    public function isFeatureEnabled(): bool
+    {
+        return (bool) config('services.ai_predictions.enabled', true);
+    }
+
+    /**
      * Prediction window: weekdays 09:15–15:15 IST (skip open noise, freeze before close).
      */
     public function isPredictionWindowOpen(): bool
     {
+        if (!$this->isFeatureEnabled()) {
+            return false;
+        }
         $now = Carbon::now('Asia/Kolkata');
         if ($now->isWeekend()) {
             return false;
@@ -44,6 +55,15 @@ class AiPredictionService
      */
     public function generateTips(bool $force = false): array
     {
+        if (!$this->isFeatureEnabled()) {
+            return [
+                'success' => false,
+                'message' => 'AI Predictions are temporarily disabled',
+                'feature_enabled' => false,
+                'tips' => [],
+            ];
+        }
+
         if (!$force && !$this->isPredictionWindowOpen()) {
             return [
                 'success' => false,

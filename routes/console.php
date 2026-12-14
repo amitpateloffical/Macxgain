@@ -25,4 +25,5 @@ Schedule::command('market:refresh --closing')
 Schedule::command('ai:generate-predictions')
     ->cron('15 9-15 * * 1-5')
     ->timezone('Asia/Kolkata')
+    ->when(fn () => (bool) config('services.ai_predictions.enabled', true))
     ->withoutOverlapping();

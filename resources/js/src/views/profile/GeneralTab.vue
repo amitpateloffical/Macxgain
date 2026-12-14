@@ -80,8 +80,8 @@
               <span class="gt-kyc-icon"><i class="fas fa-id-card"></i></span>
               <div>
                 <div class="gt-kyc-title">KYC Verification</div>
-                <span class="gt-kyc-pill" :class="'is-' + (options.kyc_status || 'pending')">
-                  {{ (options.kyc_status || 'pending').toUpperCase() }}
+                <span class="gt-kyc-pill" :class="'is-' + (options.kyc_status || 'not_submitted')">
+                  {{ (options.kyc_status || 'not_submitted').replace('_', ' ').toUpperCase() }}
                 </span>
               </div>
             </div>
@@ -93,6 +93,13 @@
             >
               <i class="fas fa-pen"></i> Edit KYC
             </button>
+          </div>
+          <div v-if="section === 'kyc' && isEditMode" class="gt-kyc-help">
+            Upload Aadhaar front/back + PAN image, then tap <strong>Save Changes</strong>.
+            Bank details are saved from the Profile &amp; Bank tab.
+          </div>
+          <div v-if="formAlert" class="gt-form-alert" role="alert">
+            {{ formAlert }}
           </div>
 
           <!-- Dedicated Profile & Bank Header Banner -->
@@ -436,8 +443,10 @@
                   type="submit"
                   variant="success"
                   class="me-2 rounded-pill px-4"
+                  :disabled="saving"
                 >
-                  <i class="bi bi-check-circle me-1"></i> Save Changes
+                  <i class="bi bi-check-circle me-1"></i>
+                  {{ saving ? 'Saving…' : 'Save Changes' }}
                 </b-button>
                 <b-button
                   type="button"
@@ -491,6 +500,8 @@ export default {
       isEditMode: false,
       kycImages: {},
       kycImagePreviews: {},
+      formAlert: "",
+      saving: false,
     };
   },
   created() {
@@ -1044,27 +1055,72 @@ export default {
     },
 
     saveGeneralInfo() {
+      this.formAlert = "";
+      this.errors = {};
+
+      // Client checks for KYC tab so users get clear feedback before API call
+      if (this.section === "kyc") {
+        const aadhar = String(this.options.aadhar_number || "").replace(/\s/g, "");
+        const pan = String(this.options.pan_number || "").trim().toUpperCase();
+        const hasFront = !!(this.kycImages.aadhar_front_image || this.options.aadhar_front_image);
+        const hasBack = !!(this.kycImages.aadhar_back_image || this.options.aadhar_back_image);
+        const hasPanImg = !!(this.kycImages.pan_card_image || this.options.pan_card_image);
+
+        if (!/^\d{12}$/.test(aadhar)) {
+          this.errors.aadhar_number = ["Enter a valid 12-digit Aadhaar number"];
+        }
+        if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+          this.errors.pan_number = ["Enter a valid PAN (e.g. ABCDE1234F)"];
+        }
+        if (!hasFront) {
+          this.errors.aadhar_front_image = ["Aadhaar front image is required"];
+        }
+        if (!hasBack) {
+          this.errors.aadhar_back_image = ["Aadhaar back image is required"];
+        }
+        if (!hasPanImg) {
+          this.errors.pan_card_image = ["PAN card image is required"];
+        }
+        if (Object.keys(this.errors).length) {
+          const msgs = Object.values(this.errors).flat();
+          this.formAlert = msgs[0] || "Please complete KYC fields";
+          Swal.fire({
+            icon: "warning",
+            title: "Complete KYC details",
+            html: `<div style="text-align:left">${msgs.map((m) => `• ${m}`).join("<br>")}</div>`,
+          });
+          return;
+        }
+        this.options.aadhar_number = aadhar;
+        this.options.pan_number = pan;
+      }
+
       const formData = new FormData();
       formData.append("id", this.options.id);
-      formData.append("name", this.options.name);
-      formData.append("email", this.options.email);
-      formData.append("phone", this.options.phone);
-      formData.append("role", this.options.role);
-      formData.append("bank_name", this.options.bank_name || "");
-      formData.append("account_no", this.options.account_no || "");
-      formData.append("ifsc_code", this.options.ifsc_code || "");
+      formData.append("name", this.options.name || "");
+      formData.append("email", this.options.email || "");
+      formData.append("phone", this.options.phone || "");
+      formData.append("role", this.options.role || "");
+
+      // Only send bank fields when present so KYC-only save does not fail validation
+      if (this.options.bank_name) {
+        formData.append("bank_name", this.options.bank_name);
+      }
+      if (this.options.account_no) {
+        formData.append("account_no", String(this.options.account_no));
+      }
+      if (this.options.ifsc_code) {
+        formData.append("ifsc_code", this.options.ifsc_code);
+      }
+
       formData.append("aadhar_number", this.options.aadhar_number || "");
-      formData.append("pan_number", this.options.pan_number || "");
+      formData.append("pan_number", (this.options.pan_number || "").toUpperCase());
       formData.append("address", this.options.address || "");
 
       if (this.selectedFile) {
         formData.append("profile_image", this.selectedFile);
-        console.log('Profile image appended:', this.selectedFile);
-      } else {
-        console.log('No profile image selected');
       }
 
-      // Append KYC images if they exist
       if (this.kycImages.aadhar_front_image) {
         formData.append("aadhar_front_image", this.kycImages.aadhar_front_image);
       }
@@ -1075,43 +1131,56 @@ export default {
         formData.append("pan_card_image", this.kycImages.pan_card_image);
       }
 
+      this.saving = true;
       axios
         .post(`/update-profile/${btoa(this.options.id)}`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         })
         .then((res) => {
-          console.log('Profile update response:', res.data);
-          
-          // Update the options with new data
-          this.options = res.data.data;
-          console.log('Updated options:', this.options);
-          
-          // Clear file inputs
+          this.options = { ...this.options, ...(res.data.data || {}) };
           this.selectedFile = null;
           this.imagePreview = null;
-          this.kycImages = {}; // Clear KYC images
-          
-          // Switch back to view mode
+          this.kycImages = {};
+          this.kycImagePreviews = {};
           this.isEditMode = false;
-          
-          // Dispatch event for other components
+          this.formAlert = "";
           window.dispatchEvent(new Event("profileUpdated"));
 
-          // Show success message
           Swal.fire({
             icon: "success",
-            title: "Profile updated successfully",
-            timer: 1500,
+            title: this.section === "kyc" ? "KYC submitted" : "Profile updated",
+            text:
+              this.section === "kyc"
+                ? "Documents saved. Status is pending admin review."
+                : undefined,
+            timer: 2000,
             showConfirmButton: false,
           });
 
-          // Force refresh user data to ensure profile image is updated
-          this.fetchUserProfile();
+          this.getUserProfile();
         })
         .catch((err) => {
-          if (err.response?.data.code === 422) {
-            this.errors = err.response.data.errors;
+          const data = err.response?.data || {};
+          if (err.response?.status === 422 || data.code === 422) {
+            this.errors = data.errors || {};
+            const msgs = Object.values(this.errors).flat();
+            this.formAlert = msgs[0] || "Please fix the highlighted fields";
+            Swal.fire({
+              icon: "error",
+              title: "Could not save",
+              html: `<div style="text-align:left">${(msgs.length ? msgs : ["Validation failed"]).map((m) => `• ${m}`).join("<br>")}</div>`,
+            });
+            return;
           }
+          this.formAlert = data.message || "Save failed. Please try again.";
+          Swal.fire({
+            icon: "error",
+            title: "Save failed",
+            text: this.formAlert,
+          });
+        })
+        .finally(() => {
+          this.saving = false;
         });
     },
 

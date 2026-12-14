@@ -630,7 +630,8 @@ const fetchAiTips = async () => {
   try {
     const res = await axios.get('/ai-predictions/today');
     const data = res.data || {};
-    aiPredictionsEnabled.value = !!data.enabled;
+    // Hide entry when global feature is paused or per-user flag is off
+    aiPredictionsEnabled.value = data.feature_enabled !== false && !!data.enabled;
     try {
       const raw = localStorage.getItem('userData');
       if (raw) {

@@ -59,20 +59,22 @@ class UserProfileController extends Controller
         return response()->json(['message' => 'User not found'], 404);
     }
 
+    // Bank fields are optional here so KYC-only saves (bank UI is on another tab) can succeed.
+    // account_no must be a string — bank account numbers are not safe as PHP integers.
     $validator = Validator::make($request->all(), [
         'name'         => 'required|string|max:255',
         'email'        => 'required|string|email|max:255',
         'phone'        => 'required|numeric|digits:10',
-        'profile_image'=> 'nullable|image|mimes:jpg,png,gif|max:800',
-        'bank_name'    => 'required|string|max:255',
-        'account_no' => 'required|integer',
-        'ifsc_code'    => 'required|string|max:20',
+        'profile_image'=> 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
+        'bank_name'    => 'nullable|string|max:255',
+        'account_no'   => 'nullable|string|max:32',
+        'ifsc_code'    => 'nullable|string|max:20',
         'aadhar_number'=> 'nullable|string|size:12',
         'pan_number'   => 'nullable|string|size:10',
         'address'      => 'nullable|string|max:500',
-        'aadhar_front_image' => 'nullable|image|mimes:jpg,png,jpeg|max:2048',
-        'aadhar_back_image'  => 'nullable|image|mimes:jpg,png,jpeg|max:2048',
-        'pan_card_image'     => 'nullable|image|mimes:jpg,png,jpeg|max:2048',
+        'aadhar_front_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        'aadhar_back_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        'pan_card_image'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
     ]);
 
     if ($validator->fails()) {
@@ -82,12 +84,26 @@ class UserProfileController extends Controller
     $user->name = $request->name;
     $user->email = $request->email;
     $user->phone = $request->phone;
-    $user->bank_name = $request->bank_name;
-    $user->account_no = $request->account_no;
-    $user->ifsc_code = $request->ifsc_code;
-    $user->aadhar_number = $request->aadhar_number;
-    $user->pan_number = $request->pan_number;
-    $user->address = $request->address;
+    if ($request->filled('bank_name')) {
+        $user->bank_name = $request->bank_name;
+    }
+    if ($request->filled('account_no')) {
+        $user->account_no = (string) $request->account_no;
+    }
+    if ($request->filled('ifsc_code')) {
+        $user->ifsc_code = strtoupper((string) $request->ifsc_code);
+    }
+    if ($request->has('aadhar_number')) {
+        $user->aadhar_number = $request->aadhar_number ?: null;
+    }
+    if ($request->has('pan_number')) {
+        $user->pan_number = $request->pan_number
+            ? strtoupper((string) $request->pan_number)
+            : null;
+    }
+    if ($request->has('address')) {
+        $user->address = $request->address ?: null;
+    }
 
     if ($request->hasFile('profile_image')) {
         if ($user->profile_image) {

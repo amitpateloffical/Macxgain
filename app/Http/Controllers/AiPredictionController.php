@@ -18,9 +18,20 @@ class AiPredictionController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
         }
 
+        if (!$service->isFeatureEnabled()) {
+            return response()->json([
+                'success' => true,
+                'feature_enabled' => false,
+                'enabled' => false,
+                'tips' => [],
+                'message' => 'AI Predictions are temporarily paused',
+            ]);
+        }
+
         if (!$user->ai_predictions_enabled) {
             return response()->json([
                 'success' => true,
+                'feature_enabled' => true,
                 'enabled' => false,
                 'tips' => [],
                 'message' => 'AI predictions are not enabled for this account',
@@ -41,6 +52,7 @@ class AiPredictionController extends Controller
 
         return response()->json([
             'success' => true,
+            'feature_enabled' => true,
             'enabled' => true,
             'window_open' => $service->isPredictionWindowOpen(),
             'session_date' => $sessionDate,
@@ -59,16 +71,22 @@ class AiPredictionController extends Controller
             return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
         }
 
+        $featureEnabled = $service->isFeatureEnabled();
         $sessionDate = Carbon::now('Asia/Kolkata')->toDateString();
-        $service->clearPreviousSessions($sessionDate);
 
-        $tips = AiPredictionTip::query()
-            ->where('market_session_date', $sessionDate)
-            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
-            ->orderBy('underlying')
-            ->get()
-            ->map(fn (AiPredictionTip $t) => $this->serializeTip($t))
-            ->values();
+        if ($featureEnabled) {
+            $service->clearPreviousSessions($sessionDate);
+        }
+
+        $tips = $featureEnabled
+            ? AiPredictionTip::query()
+                ->where('market_session_date', $sessionDate)
+                ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+                ->orderBy('underlying')
+                ->get()
+                ->map(fn (AiPredictionTip $t) => $this->serializeTip($t))
+                ->values()
+            : collect();
 
         $enabledUsers = User::query()
             ->where('ai_predictions_enabled', true)
@@ -87,10 +105,12 @@ class AiPredictionController extends Controller
 
         return response()->json([
             'success' => true,
+            'feature_enabled' => $featureEnabled,
             'window_open' => $service->isPredictionWindowOpen(),
             'session_date' => $sessionDate,
             'tips' => $tips,
             'enabled_users' => $enabledUsers,
+            'message' => $featureEnabled ? null : 'AI Predictions are temporarily paused on this server',
             'disclaimer' => 'Informational only. Not investment advice. Markets involve risk.',
         ]);
     }
@@ -100,6 +120,14 @@ class AiPredictionController extends Controller
         $user = Auth::guard('api')->user() ?: Auth::user();
         if (!$user || !$user->is_admin) {
             return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+        }
+
+        if (!$service->isFeatureEnabled()) {
+            return response()->json([
+                'success' => false,
+                'feature_enabled' => false,
+                'message' => 'AI Predictions are temporarily disabled',
+            ], 403);
         }
 
         $force = (bool) $request->boolean('force');

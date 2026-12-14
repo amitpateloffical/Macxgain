@@ -118,6 +118,9 @@ Route::middleware('auth:api')->group(function() {
     Route::get('/register-requests', [RegisterRequestController::class, 'index']);
     Route::patch('/register-requests/{id}/approve', [RegisterRequestController::class, 'approve']);
     Route::patch('/register-requests/{id}/reject', [RegisterRequestController::class, 'reject']);
+
+    // Admin sidebar pending badges
+    Route::get('/admin/pending-counts', \App\Http\Controllers\AdminPendingCountsController::class);
     
     // Fund Adjustment API Routes
     Route::get('/users/search', [FundAdjustController::class, 'searchUsers']);

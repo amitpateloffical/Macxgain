@@ -64,4 +64,10 @@ return [
         'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
     ],
+
+    // Master switch for AI prediction tips (cron + APIs). Set false on prod to pause.
+    'ai_predictions' => [
+        'enabled' => filter_var(env('AI_PREDICTIONS_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
 ];
+

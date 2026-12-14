@@ -14,6 +14,12 @@
         <p>Loading today’s calls…</p>
       </div>
 
+      <div v-else-if="!featureEnabled" class="empty">
+        <div class="empty-ico"><i class="fas fa-pause-circle"></i></div>
+        <h2>Paused</h2>
+        <p>AI Predictions are temporarily unavailable. Check back later.</p>
+      </div>
+
       <div v-else-if="!enabled" class="empty">
         <div class="empty-ico"><i class="fas fa-lock"></i></div>
         <h2>Locked</h2>
@@ -87,6 +93,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue';
 import axios from '@axios';
 
 const loading = ref(true);
+const featureEnabled = ref(true);
 const enabled = ref(false);
 const tips = ref([]);
 const sessionDate = ref('');
@@ -122,7 +129,8 @@ const loadTips = async () => {
   try {
     const res = await axios.get('/ai-predictions/today');
     const data = res.data || {};
-    enabled.value = !!data.enabled;
+    featureEnabled.value = data.feature_enabled !== false;
+    enabled.value = !!data.enabled && featureEnabled.value;
     tips.value = Array.isArray(data.tips) ? data.tips : [];
     sessionDate.value = data.session_date || '';
     windowOpen.value = !!data.window_open;
@@ -131,11 +139,12 @@ const loadTips = async () => {
       const raw = localStorage.getItem('userData');
       if (raw) {
         const u = JSON.parse(raw);
-        u.ai_predictions_enabled = !!data.enabled;
+        u.ai_predictions_enabled = !!data.enabled && featureEnabled.value;
         localStorage.setItem('userData', JSON.stringify(u));
       }
     } catch (_) {}
   } catch (e) {
+    featureEnabled.value = false;
     enabled.value = false;
     tips.value = [];
   } finally {

@@ -27,7 +27,8 @@
         @click="$emit('close')"
       >
         <i :class="item.icon" class="gt-sb-ico"></i>
-        <span>{{ item.label }}</span>
+        <span class="gt-sb-label">{{ item.label }}</span>
+        <span v-if="badgeFor(item)" class="gt-sb-badge">{{ badgeFor(item) }}</span>
       </router-link>
 
       <div class="gt-sb-divider"></div>
@@ -42,7 +43,8 @@
         @click="$emit('close')"
       >
         <i :class="item.icon" class="gt-sb-ico"></i>
-        <span>{{ item.label }}</span>
+        <span class="gt-sb-label">{{ item.label }}</span>
+        <span v-if="badgeFor(item)" class="gt-sb-badge">{{ badgeFor(item) }}</span>
       </router-link>
     </nav>
 
@@ -57,8 +59,9 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import axios from '@axios';
 import { useBranding, loadBranding } from '../branding';
 
 defineProps({
@@ -69,17 +72,24 @@ const emit = defineEmits(['close']);
 const router = useRouter();
 const { siteName, siteLogoUrl } = useBranding();
 
-onMounted(() => {
-  loadBranding();
+const counts = ref({
+  register_requests: 0,
+  wallet_deposits: 0,
+  withdrawals: 0,
+  segment_requests: 0,
+  support_tickets: 0,
+  kyc_pending: 0,
 });
+
+let pollTimer = null;
 
 const mainNav = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-table-cells-large' },
-  { to: '/admin/register-request', label: 'Register Requests', icon: 'fa-solid fa-user-check' },
-  { to: '/admin/money-request', label: 'Wallet Deposits', icon: 'fa-solid fa-wallet' },
-  { to: '/admin/withdrawal-request', label: 'Withdrawals', icon: 'fa-solid fa-money-bill-transfer' },
-  { to: '/admin/user-management', label: 'User Management', icon: 'fa-solid fa-users' },
-  { to: '/admin/segment-requests', label: 'Segment Requests', icon: 'fa-solid fa-layer-group' },
+  { to: '/admin/register-request', label: 'Register Requests', icon: 'fa-solid fa-user-check', badgeKey: 'register_requests' },
+  { to: '/admin/money-request', label: 'Wallet Deposits', icon: 'fa-solid fa-wallet', badgeKey: 'wallet_deposits' },
+  { to: '/admin/withdrawal-request', label: 'Withdrawals', icon: 'fa-solid fa-money-bill-transfer', badgeKey: 'withdrawals' },
+  { to: '/admin/user-management', label: 'User Management', icon: 'fa-solid fa-users', badgeKey: 'kyc_pending' },
+  { to: '/admin/segment-requests', label: 'Segment Requests', icon: 'fa-solid fa-layer-group', badgeKey: 'segment_requests' },
   { to: '/admin/analytics', label: 'Analytics & Reports', icon: 'fa-solid fa-chart-line' },
   { to: '/admin/ai-trading', label: 'AI Trading', icon: 'fa-solid fa-robot' },
   { to: '/admin/ai-predictions', label: 'AI Predictions', icon: 'fa-solid fa-bolt' },
@@ -90,11 +100,39 @@ const opsNav = [
   { to: '/admin/payment-collector', label: 'Payment Collector', icon: 'fa-solid fa-building-columns' },
   { to: '/admin/fund-adjust', label: 'Fund Adjust', icon: 'fa-solid fa-sliders' },
   { to: '/admin/leverage-settings', label: 'Leverage Settings', icon: 'fa-solid fa-scale-balanced' },
-  { to: '/admin/support-tickets', label: 'Support Tickets', icon: 'fa-solid fa-ticket' },
+  { to: '/admin/support-tickets', label: 'Support Tickets', icon: 'fa-solid fa-ticket', badgeKey: 'support_tickets' },
   { to: '/admin/support-settings', label: 'Support Contacts', icon: 'fa-solid fa-headset' },
   { to: '/admin/system-settings', label: 'System Settings', icon: 'fa-solid fa-gear' },
   { to: '/admin/backup', label: 'System Backup', icon: 'fa-solid fa-database' },
 ];
+
+const formatBadge = (n) => {
+  const v = Number(n) || 0;
+  if (v <= 0) return '';
+  return v > 99 ? '99+' : String(v);
+};
+
+const badgeFor = (item) => {
+  if (!item?.badgeKey) return '';
+  return formatBadge(counts.value[item.badgeKey]);
+};
+
+const loadCounts = async () => {
+  try {
+    const res = await axios.get('/admin/pending-counts');
+    const c = res.data?.counts || {};
+    counts.value = {
+      register_requests: c.register_requests || 0,
+      wallet_deposits: c.wallet_deposits || 0,
+      withdrawals: c.withdrawals || 0,
+      segment_requests: c.segment_requests || 0,
+      support_tickets: c.support_tickets || 0,
+      kyc_pending: c.kyc_pending || 0,
+    };
+  } catch (_) {
+    // keep last known counts
+  }
+};
 
 const go = (path) => {
   router.push(path);
@@ -107,6 +145,18 @@ const handleLogout = () => {
   localStorage.removeItem('user');
   router.push('/login');
 };
+
+onMounted(() => {
+  loadBranding();
+  loadCounts();
+  pollTimer = setInterval(loadCounts, 60 * 1000);
+  window.addEventListener('focus', loadCounts);
+});
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer);
+  window.removeEventListener('focus', loadCounts);
+});
 </script>
 
 <style scoped>
@@ -228,6 +278,35 @@ const handleLogout = () => {
   font-weight: 600;
   text-decoration: none;
   transition: all 0.16s ease;
+}
+
+.gt-sb-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gt-sb-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.28);
+}
+
+.gt-sb-link.is-active .gt-sb-badge {
+  background: #fff;
+  color: #dc2626;
 }
 
 .gt-sb-ico {
