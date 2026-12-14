@@ -54,8 +54,9 @@ class OptionChain extends Model
         return null;
     }
 
-    public static function storeChain(string $symbol, string $expiryYmd, array $options, string $dataSource = 'TrueData')
+    public static function storeChain(string $symbol, string $expiryYmd, array $options, string $dataSource = 'Upstox')
     {
+        $expiryYmd = self::normalizeExpiryYmd($expiryYmd);
         $expiry = Carbon::createFromFormat('Ymd', $expiryYmd)->startOfDay();
         $now = now();
         $count = 0;
@@ -141,7 +142,16 @@ class OptionChain extends Model
 
     private static function cacheKey(string $symbol, string $expiryYmd): string
     {
-        return 'option_chain_' . strtoupper($symbol) . '_' . $expiryYmd;
+        return 'option_chain_' . strtoupper($symbol) . '_' . self::normalizeExpiryYmd($expiryYmd);
+    }
+
+    private static function normalizeExpiryYmd(string $expiry): string
+    {
+        $expiry = trim($expiry);
+        if (preg_match('/^\d{8}$/', $expiry)) {
+            return $expiry;
+        }
+        return Carbon::parse($expiry)->format('Ymd');
     }
 }
 
