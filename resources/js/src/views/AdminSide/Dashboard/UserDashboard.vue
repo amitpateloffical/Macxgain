@@ -1050,8 +1050,12 @@ const setFilter = (f) => {
 };
 
 const indexStocks = computed(() => {
-  const keys = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'INDIA VIX', 'NIFTY FIN SERVICE'];
-  const picked = liveStocks.value.filter(s => keys.includes((s.symbol || '').toUpperCase()));
+  // Keep INDIA VIX last in the strip
+  const keys = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'NIFTY FIN SERVICE', 'INDIA VIX'];
+  const bySym = new Map(
+    liveStocks.value.map((s) => [String(s.symbol || '').toUpperCase(), s])
+  );
+  const picked = keys.map((k) => bySym.get(k)).filter(Boolean);
   return picked.length ? picked : liveStocks.value.slice(0, 4);
 });
 
