@@ -153,9 +153,6 @@
                   <div style="min-width:0;">
                     <div style="font-size:14.5px;font-weight:800;color:#0f172a;">{{ seg.title }}</div>
                     <div style="font-size:11.5px;color:#64748b;">{{ seg.desc }}</div>
-                    <div v-if="seg.key === 'FNO' && seg.status !== 'approved'" style="font-size:11px;color:#64748b;margin-top:2px;">
-                      Bank statement PDF required for activation
-                    </div>
                     <div v-if="seg.status === 'rejected' && seg.reject_reason" style="font-size:11px;color:#dc2626;margin-top:2px;">
                       {{ seg.reject_reason }}
                     </div>
@@ -173,64 +170,10 @@
                     type="button"
                     class="gt-kyc-edit-btn"
                     :disabled="requestingSeg === seg.key"
-                    @click="requestSegment(seg.key)"
+                    @click="submitSegmentRequest(seg.key)"
                   >
                     {{ requestingSeg === seg.key ? '...' : (seg.status === 'rejected' ? 'Re-apply' : 'Activate') }}
                   </button>
-                </div>
-              </div>
-
-              <!-- F&O bank statement upload modal -->
-              <div v-if="showFnoUpload" class="gt-fno-overlay" @click.self="closeFnoUpload">
-                <div class="gt-fno-modal">
-                  <div class="gt-fno-head">
-                    <div>
-                      <div class="gt-fno-eyebrow">F&amp;O ACTIVATION</div>
-                      <h4>Upload Bank Statement</h4>
-                      <p>Upload a recent bank statement PDF (last 3–6 months). {{ siteName }} team will review and activate F&amp;O.</p>
-                    </div>
-                    <button type="button" class="gt-fno-close" @click="closeFnoUpload" aria-label="Close">
-                      <i class="fas fa-times"></i>
-                    </button>
-                  </div>
-                  <label class="gt-fno-drop" :class="{ 'is-disabled': fnoUploading }">
-                    <input
-                      ref="fnoFileInput"
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      :disabled="fnoUploading"
-                      @change="onFnoFileChange"
-                    />
-                    <i class="fas fa-file-pdf"></i>
-                    <strong v-if="fnoFile">{{ fnoFile.name }}</strong>
-                    <strong v-else>Tap to select PDF</strong>
-                    <small>PDF only · Max 5 MB</small>
-                  </label>
-
-                  <div v-if="fnoUploading" class="gt-fno-progress-wrap">
-                    <div class="gt-fno-progress-meta">
-                      <span>
-                        <i class="fas fa-spinner fa-spin"></i>
-                        Uploading bank statement...
-                      </span>
-                      <strong>{{ fnoUploadProgress }}%</strong>
-                    </div>
-                    <div class="gt-fno-progress-track">
-                      <div class="gt-fno-progress-fill" :style="{ width: fnoUploadProgress + '%' }"></div>
-                    </div>
-                  </div>
-
-                  <div class="gt-fno-foot">
-                    <button type="button" class="gt-fno-btn is-ghost" :disabled="fnoUploading" @click="closeFnoUpload">Cancel</button>
-                    <button
-                      type="button"
-                      class="gt-fno-btn is-primary"
-                      :disabled="!fnoFile || fnoUploading"
-                      @click="submitFnoWithStatement"
-                    >
-                      {{ fnoUploading ? (`Uploading ${fnoUploadProgress}%`) : 'Submit for Review' }}
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
@@ -411,10 +354,6 @@
         segmentsLoading: false,
         requestingSeg: null,
         segmentMap: {},
-        showFnoUpload: false,
-        fnoFile: null,
-        fnoUploading: false,
-        fnoUploadProgress: 0,
         supportLoading: false,
         supportEmails: [],
         supportPhones: [],
@@ -521,91 +460,6 @@
           // ignore
         } finally {
           this.segmentsLoading = false;
-        }
-      },
-      requestSegment(segment) {
-        if (segment === 'FNO') {
-          this.fnoFile = null;
-          this.showFnoUpload = true;
-          return;
-        }
-        this.submitSegmentRequest(segment);
-      },
-      closeFnoUpload() {
-        if (this.fnoUploading) return;
-        this.showFnoUpload = false;
-        this.fnoFile = null;
-        this.fnoUploadProgress = 0;
-        this.fnoUploading = false;
-        if (this.$refs.fnoFileInput) this.$refs.fnoFileInput.value = '';
-      },
-      onFnoFileChange(e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) {
-          this.fnoFile = null;
-          return;
-        }
-        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-        if (!isPdf) {
-          Swal.fire('Invalid file', 'Please upload a PDF bank statement only.', 'warning');
-          e.target.value = '';
-          this.fnoFile = null;
-          return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          Swal.fire('File too large', 'Bank statement PDF must be under 5 MB.', 'warning');
-          e.target.value = '';
-          this.fnoFile = null;
-          return;
-        }
-        this.fnoFile = file;
-      },
-      async submitFnoWithStatement() {
-        if (!this.fnoFile) {
-          Swal.fire('Required', 'Please select your bank statement PDF first.', 'warning');
-          return;
-        }
-        if (this.fnoUploading) return;
-
-        const formData = new FormData();
-        formData.append('segment', 'FNO');
-        formData.append('bank_statement', this.fnoFile);
-        this.requestingSeg = 'FNO';
-        this.fnoUploading = true;
-        this.fnoUploadProgress = 0;
-        try {
-          const res = await axios.post('/segment-requests', formData, {
-            onUploadProgress: (evt) => {
-              if (!evt.total) {
-                this.fnoUploadProgress = Math.min(99, this.fnoUploadProgress + 1);
-                return;
-              }
-              this.fnoUploadProgress = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
-            }
-          });
-          this.fnoUploadProgress = 100;
-          if (res.data?.success) {
-            this.fnoUploading = false;
-            this.showFnoUpload = false;
-            this.fnoFile = null;
-            this.fnoUploadProgress = 0;
-            if (this.$refs.fnoFileInput) this.$refs.fnoFileInput.value = '';
-            await this.loadMySegments();
-            Swal.fire({
-              icon: 'success',
-              title: 'Submitted!',
-              text: 'F&O request with bank statement sent for admin review.',
-              timer: 2200,
-              showConfirmButton: false
-            });
-          } else {
-            Swal.fire('Error', res.data?.message || 'Failed to submit request', 'error');
-          }
-        } catch (e) {
-          Swal.fire('Error', e?.response?.data?.message || 'Failed to submit request', 'error');
-        } finally {
-          this.requestingSeg = null;
-          this.fnoUploading = false;
         }
       },
       async submitSegmentRequest(segment) {
@@ -996,155 +850,6 @@
   }
   .gt-sup-quick:has(> :nth-child(2):last-child) {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .gt-fno-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    background: rgba(15, 23, 42, 0.45);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 16px;
-  }
-  .gt-fno-modal {
-    width: 100%;
-    max-width: 420px;
-    background: #fff;
-    border-radius: 18px 18px 14px 14px;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-    overflow: hidden;
-  }
-  .gt-fno-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 18px 8px;
-  }
-  .gt-fno-eyebrow {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    color: #2563eb;
-  }
-  .gt-fno-head h4 {
-    margin: 2px 0 4px;
-    font-size: 17px;
-    font-weight: 800;
-    color: #0f172a;
-  }
-  .gt-fno-head p {
-    margin: 0;
-    font-size: 12.5px;
-    color: #64748b;
-    line-height: 1.45;
-  }
-  .gt-fno-close {
-    width: 34px;
-    height: 34px;
-    border: none;
-    border-radius: 10px;
-    background: #f1f5f9;
-    color: #475569;
-    flex-shrink: 0;
-  }
-  .gt-fno-drop {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 12px 18px;
-    padding: 28px 16px;
-    border: 1.5px dashed #93c5fd;
-    border-radius: 14px;
-    background: #eff6ff;
-    cursor: pointer;
-    text-align: center;
-  }
-  .gt-fno-drop input {
-    display: none;
-  }
-  .gt-fno-drop i {
-    font-size: 28px;
-    color: #dc2626;
-    margin-bottom: 4px;
-  }
-  .gt-fno-drop strong {
-    font-size: 13.5px;
-    color: #0f172a;
-    word-break: break-all;
-  }
-  .gt-fno-drop small {
-    font-size: 11.5px;
-    color: #64748b;
-  }
-  .gt-fno-drop.is-disabled {
-    opacity: 0.65;
-    pointer-events: none;
-  }
-  .gt-fno-progress-wrap {
-    margin: 0 18px 12px;
-  }
-  .gt-fno-progress-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
-    font-size: 12.5px;
-    color: #334155;
-  }
-  .gt-fno-progress-meta strong {
-    font-size: 13px;
-    font-weight: 800;
-    color: #2563eb;
-  }
-  .gt-fno-progress-track {
-    height: 10px;
-    border-radius: 999px;
-    background: #e2e8f0;
-    overflow: hidden;
-  }
-  .gt-fno-progress-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #2563eb, #3b82f6);
-    transition: width 0.15s ease;
-  }
-  .gt-fno-foot {
-    display: flex;
-    gap: 10px;
-    padding: 8px 18px 18px;
-  }
-  .gt-fno-btn {
-    flex: 1;
-    border: none;
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 13.5px;
-    font-weight: 800;
-  }
-  .gt-fno-btn.is-ghost {
-    background: #f1f5f9;
-    color: #475569;
-  }
-  .gt-fno-btn.is-primary {
-    background: #2563eb;
-    color: #fff;
-  }
-  .gt-fno-btn:disabled {
-    opacity: 0.55;
-  }
-  @media (min-width: 640px) {
-    .gt-fno-overlay {
-      align-items: center;
-    }
-    .gt-fno-modal {
-      border-radius: 18px;
-    }
   }
   </style>
   

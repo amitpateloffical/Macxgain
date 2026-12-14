@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 
 class SegmentRequestController extends Controller
 {
@@ -47,24 +46,6 @@ class SegmentRequestController extends Controller
             ], 422);
         }
 
-        // F&O requires a bank statement PDF (Angel One / Groww style activation)
-        if ($segment === 'FNO') {
-            $validator = Validator::make($request->all(), [
-                'bank_statement' => 'required|file|mimes:pdf|max:5120',
-            ], [
-                'bank_statement.required' => 'Please upload your bank statement PDF to activate F&O.',
-                'bank_statement.mimes' => 'Bank statement must be a PDF file.',
-                'bank_statement.max' => 'Bank statement PDF must be under 5 MB.',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $validator->errors()->first(),
-                ], 422);
-            }
-        }
-
         $existing = DB::table('segment_requests')
             ->where('user_id', $user->id)
             ->where('segment', $segment)
@@ -77,28 +58,11 @@ class SegmentRequestController extends Controller
             ]);
         }
 
-        $path = null;
-        $originalName = null;
-        if ($segment === 'FNO' && $request->hasFile('bank_statement')) {
-            if ($existing && !empty($existing->bank_statement_path)) {
-                Storage::disk('local')->delete($existing->bank_statement_path);
-            }
-            $path = $request->file('bank_statement')->store(
-                'segment_statements/' . $user->id,
-                'local'
-            );
-            $originalName = $request->file('bank_statement')->getClientOriginalName();
-        }
-
         $payload = [
             'status' => 'pending',
             'reject_reason' => null,
             'updated_at' => now(),
         ];
-        if ($path) {
-            $payload['bank_statement_path'] = $path;
-            $payload['bank_statement_name'] = $originalName;
-        }
 
         if ($existing) {
             DB::table('segment_requests')
@@ -112,13 +76,9 @@ class SegmentRequestController extends Controller
             ], $payload));
         }
 
-        $msg = $segment === 'FNO'
-            ? 'F&O activation request submitted with bank statement. Pending admin review.'
-            : "{$segment} activation request submitted.";
-
         return response()->json([
             'success' => true,
-            'message' => $msg,
+            'message' => "{$segment} activation request submitted.",
         ]);
     }
 
@@ -189,13 +149,6 @@ class SegmentRequestController extends Controller
         $row = DB::table('segment_requests')->where('id', $id)->first();
         if (!$row) {
             return response()->json(['success' => false, 'message' => 'Request not found'], 404);
-        }
-
-        if ($row->segment === 'FNO' && empty($row->bank_statement_path)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Cannot approve F&O without a bank statement PDF. Ask the user to re-apply with statement.',
-            ], 422);
         }
 
         DB::table('segment_requests')

@@ -87,7 +87,6 @@
             <tr>
               <th>Trader</th>
               <th>Segment</th>
-              <th>Document</th>
               <th>Status</th>
               <th>Requested On</th>
               <th style="text-align:right;">Actions</th>
@@ -109,18 +108,6 @@
                 <span class="gt-seg-badge" :class="'is-' + (req.segment || '').toLowerCase()">
                   {{ req.segment }}
                 </span>
-              </td>
-              <td>
-                <button
-                  v-if="req.has_bank_statement"
-                  type="button"
-                  class="gt-seg-btn is-pdf"
-                  @click="viewStatement(req)"
-                >
-                  <i class="fas fa-file-pdf"></i> View PDF
-                </button>
-                <span v-else-if="req.segment === 'FNO'" class="gt-seg-missing">No statement</span>
-                <span v-else class="gt-seg-done">—</span>
               </td>
               <td>
                 <span class="gt-seg-status" :class="'is-' + req.status">
@@ -198,44 +185,10 @@ export default {
         this.loading = false;
       }
     },
-    async viewStatement(req) {
-      try {
-        const res = await axios.get(`/admin/segment-requests/${req.id}/statement`, {
-          responseType: 'blob',
-        });
-        const contentType = (res.headers['content-type'] || '').toLowerCase();
-        if (contentType.includes('application/json')) {
-          const text = await res.data.text();
-          const parsed = JSON.parse(text);
-          throw new Error(parsed.message || 'Could not open bank statement PDF');
-        }
-        const blob = new Blob([res.data], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } catch (e) {
-        let msg = e?.message || 'Could not open bank statement PDF';
-        if (e?.response?.data instanceof Blob) {
-          try {
-            const parsed = JSON.parse(await e.response.data.text());
-            msg = parsed.message || msg;
-          } catch (_) {}
-        } else if (e?.response?.data?.message) {
-          msg = e.response.data.message;
-        }
-        Swal.fire('Error', msg, 'error');
-      }
-    },
     async approve(req) {
-      if (req.segment === 'FNO' && !req.has_bank_statement) {
-        Swal.fire('Missing PDF', 'This F&O request has no bank statement. Ask the user to re-apply with PDF.', 'warning');
-        return;
-      }
       const confirm = await Swal.fire({
         title: `Approve ${req.segment}?`,
-        text: req.segment === 'FNO'
-          ? `Review the bank statement PDF first. Enable F&O for ${req.user_name}?`
-          : `Are you sure you want to enable ${req.segment} trading for ${req.user_name}?`,
+        text: `Are you sure you want to enable ${req.segment} trading for ${req.user_name}?`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#10b981',
@@ -530,7 +483,5 @@ export default {
 }
 .gt-seg-btn.is-approve { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; }
 .gt-seg-btn.is-reject { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-.gt-seg-btn.is-pdf { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-.gt-seg-missing { color: #b45309; font-size: 12px; font-weight: 700; }
 .gt-seg-done { color: #94a3b8; font-size: 12px; font-weight: 600; }
 </style>
