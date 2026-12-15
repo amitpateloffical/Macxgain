@@ -60,3 +60,6 @@ Thumbs.db
 test-security.html
 
 .phpunit.result.cache
+
+# Android APK downloads (large binaries — deploy separately to server)
+/public/downloads/*.apk

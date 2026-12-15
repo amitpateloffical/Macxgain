@@ -83,8 +83,7 @@ function handleLogin(credentials) {
         app.config.globalProperties.emitter.emit('login');
 
         Swal.fire({
-            title: 'Login Successful!',
-            text: 'You have been logged in successfully.',
+            title: 'Login successful!',
             icon: 'success',
             timer: 2000,
             showConfirmButton: false

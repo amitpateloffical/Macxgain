@@ -399,7 +399,7 @@ const login = () => {
         localStorage.removeItem('user_credentials');
       }
 
-      toast.success('Login successful! Redirecting...', { autoClose: 2000, position: 'top-right' });
+      toast.success('Login successful!', { autoClose: 2000, position: 'top-right' });
       setTimeout(() => {
         if (userData.is_admin == 1) router.push('/admin/dashboard');
         else router.push('/user/dashboard');

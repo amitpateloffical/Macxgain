@@ -112,6 +112,19 @@
               <i class="fas fa-chevron-right gt-pm-chev"></i>
             </button>
 
+            <a
+              class="gt-pm-item"
+              href="/downloads/Good-Trade.apk"
+              download="Good-Trade.apk"
+            >
+              <span class="gt-pm-icon is-emerald"><i class="fas fa-mobile-screen-button"></i></span>
+              <span class="gt-pm-text">
+                <strong>Download Mobile App</strong>
+                <small>Android APK — Good Trade</small>
+              </span>
+              <i class="fas fa-download gt-pm-chev"></i>
+            </a>
+
             <button type="button" class="gt-pm-item is-danger" @click="logout">
               <span class="gt-pm-icon is-red"><i class="fas fa-right-from-bracket"></i></span>
               <span class="gt-pm-text">
@@ -307,6 +320,19 @@
                 </div>
                 <p>{{ siteName }} may update these Terms &amp; Conditions from time to time to reflect regulatory or product changes. Continued use of the platform constitutes acceptance of the revised terms. All disputes are governed by the laws of India.</p>
               </div>
+
+              <a
+                class="gt-terms-card gt-apk-card"
+                href="/downloads/Good-Trade.apk"
+                download="Good-Trade.apk"
+              >
+                <div class="gt-terms-head">
+                  <span class="gt-terms-num"><i class="fas fa-mobile-screen-button"></i></span>
+                  <h5>Download Mobile App</h5>
+                </div>
+                <p>Get the {{ siteName }} Android app (APK). Tap to download and install on your phone.</p>
+                <span class="gt-apk-btn"><i class="fas fa-download"></i> Download Good-Trade.apk</span>
+              </a>
             </div>
           </div>
         </template>
@@ -850,6 +876,37 @@
   }
   .gt-sup-quick:has(> :nth-child(2):last-child) {
     grid-template-columns: 1fr 1fr;
+  }
+
+  a.gt-pm-item {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  a.gt-apk-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid #bbf7d0;
+    background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 55%);
+  }
+  a.gt-apk-card:active {
+    transform: scale(0.99);
+  }
+  .gt-apk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
   }
   </style>
   

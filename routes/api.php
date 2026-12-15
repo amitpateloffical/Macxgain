@@ -53,7 +53,8 @@ Route::get('/auth/token', [AuthController::class, 'displayAccessToken']);
 // Public site branding (name + logo) for login/landing/app chrome
 Route::get('/branding', [SystemSettingController::class, 'branding']);
 
-Route::middleware('throttle:5,1')->group(function () {
+// Auth endpoints: keep abuse protection, but allow normal retries (5/min was too strict)
+Route::middleware('throttle:30,1')->group(function () {
     Route::post('/login', [LoginController::class, 'store']);
     Route::post('/admin/forgot-password', [LoginController::class, 'forgotPassword']);
     Route::post('/password/send-otp', [PasswordResetOtpController::class, 'sendOtp']);
