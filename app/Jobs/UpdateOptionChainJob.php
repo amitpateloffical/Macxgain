@@ -30,8 +30,8 @@ class UpdateOptionChainJob implements ShouldQueue, ShouldBeUnique
 
     public function __construct($symbols = null, $expiry = null)
     {
-        // Liquid index chains Upstox serves reliably for this account
-        $this->symbols = $symbols ?? ['NIFTY', 'NIFTY BANK', 'FINNIFTY', 'MIDCPNIFTY'];
+        // Liquid index chains Upstox serves reliably for this account (incl. BSE SENSEX)
+        $this->symbols = $symbols ?? ['NIFTY', 'NIFTY BANK', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX'];
         // Never hardcode a dead TrueData expiry like 20250911
         $this->expiry = $expiry ? $this->normalizeExpiryInput((string) $expiry) : null;
     }
