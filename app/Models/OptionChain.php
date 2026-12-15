@@ -83,6 +83,10 @@ class OptionChain extends Model
                 }
             }
 
+            // Volumes/OI on liquid indices can exceed PHP signed 32-bit INT
+            $volume = max(0, (int) ($row['volume'] ?? 0));
+            $oi = max(0, (int) ($row['oi'] ?? ($row['open_interest'] ?? 0)));
+
             $rows[] = [
                 'symbol' => $symbol,
                 'expiry_date' => $expiryDate,
@@ -91,8 +95,8 @@ class OptionChain extends Model
                 'ltp' => (float) ($row['ltp'] ?? 0),
                 'bid' => (float) ($row['bid'] ?? 0),
                 'ask' => (float) ($row['ask'] ?? 0),
-                'volume' => (int) ($row['volume'] ?? 0),
-                'oi' => (int) ($row['oi'] ?? ($row['open_interest'] ?? 0)),
+                'volume' => $volume,
+                'oi' => $oi,
                 'data_timestamp' => $ts,
                 'data_source' => $dataSource,
                 'created_at' => $nowStr,
