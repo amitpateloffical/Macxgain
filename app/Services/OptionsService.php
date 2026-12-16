@@ -1060,16 +1060,23 @@ class OptionsService
             }
 
             $options = $optionChain['data'];
-            $optionType = strtoupper($optionType);
+            $optionType = strtoupper(trim((string) $optionType));
+            $wantCe = in_array($optionType, ['CALL', 'CE', 'C'], true);
+            $wantPe = in_array($optionType, ['PUT', 'PE', 'P'], true);
             $strikePrice = (float) $strikePrice;
 
-            // Find the option with matching strike price and type
+            // Find the option with matching strike price and type (CALL↔CE, PUT↔PE)
             foreach ($options as $option) {
-                if (isset($option['strike_price']) && 
-                    isset($option['option_type']) && 
-                    (float) $option['strike_price'] === $strikePrice && 
-                    strtoupper($option['option_type']) === $optionType) {
-                    
+                if (!isset($option['strike_price'], $option['option_type'])) {
+                    continue;
+                }
+                if (abs((float) $option['strike_price'] - $strikePrice) >= 0.01) {
+                    continue;
+                }
+                $ot = strtoupper(trim((string) $option['option_type']));
+                $isCe = in_array($ot, ['CALL', 'CE', 'C'], true);
+                $isPe = in_array($ot, ['PUT', 'PE', 'P'], true);
+                if (($wantCe && $isCe) || ($wantPe && $isPe) || $ot === $optionType) {
                     return isset($option['ltp']) ? (float) $option['ltp'] : null;
                 }
             }

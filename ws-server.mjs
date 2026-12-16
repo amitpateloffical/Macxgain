@@ -11,8 +11,10 @@ const REDIS_OPTS = {
 
 const CHANNEL_TICKS = 'upstox:ticks';
 const LATEST_HASH = 'upstox:ticks:latest';
-const BROADCAST_MS = 2000;
+const BROADCAST_MS = 1000; // tighter real-time fan-out
+const OPTION_REFRESH_MS = 1500;
 const MAX_SUBSCRIBE_SYMBOLS = 500;
+const MAX_OPTION_CONTRACTS = 200;
 
 const wss = new WebSocketServer({
   port: WS_PORT,
@@ -35,6 +37,8 @@ for (const client of [sub, cmd]) {
 let lastSnapshot = null;
 const liveTicks = new Map(); // symbol -> latest tick from the Upstox feed worker
 let broadcastPending = false;
+let lastOptionPremiums = {}; // key -> { ltp, ... }
+let optionFetchInFlight = false;
 
 async function fetchSnapshotFromLaravel() {
   try {
@@ -69,6 +73,77 @@ async function warmLiveTicks() {
     logInfo(`Warmed ${liveTicks.size} live ticks from Redis`);
   } catch (err) {
     logError('Could not warm live ticks:', err.message);
+  }
+}
+
+function normalizeOptionType(type) {
+  const t = String(type || '').toUpperCase().trim();
+  if (['CALL', 'CE', 'C'].includes(t)) return 'CE';
+  if (['PUT', 'PE', 'P'].includes(t)) return 'PE';
+  return t;
+}
+
+function normalizeUnderlying(symbol) {
+  const s = String(symbol || '').toUpperCase().trim();
+  const map = {
+    'NIFTY 50': 'NIFTY',
+    NIFTY50: 'NIFTY',
+    'NIFTY BANK': 'BANKNIFTY',
+    'BANK NIFTY': 'BANKNIFTY',
+  };
+  return map[s] || s;
+}
+
+function contractKey(symbol, strike, type) {
+  return `${normalizeUnderlying(symbol)}:${Number(strike)}:${normalizeOptionType(type)}`;
+}
+
+function collectSubscribedContracts() {
+  const set = new Set();
+  for (const client of wss.clients) {
+    if (!client.optionContracts) continue;
+    for (const key of client.optionContracts) set.add(key);
+  }
+  return [...set].slice(0, MAX_OPTION_CONTRACTS);
+}
+
+async function refreshOptionPremiums() {
+  const keys = collectSubscribedContracts();
+  if (keys.length === 0 || optionFetchInFlight) return;
+  optionFetchInFlight = true;
+  try {
+    const url = `${LARAVEL_URL}/api/truedata/options/premiums?contracts=${encodeURIComponent(keys.join(','))}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) {
+      logError(`Option premiums HTTP ${res.status}`);
+      return;
+    }
+    const json = await res.json();
+    if (!json?.success || !json.data) return;
+    lastOptionPremiums = json.data;
+    broadcastOptionPremiums();
+  } catch (err) {
+    logError('Option premiums fetch failed:', err.message);
+  } finally {
+    optionFetchInFlight = false;
+  }
+}
+
+function broadcastOptionPremiums() {
+  if (wss.clients.size === 0 || !lastOptionPremiums) return;
+  for (const client of wss.clients) {
+    if (client.readyState !== 1 || !client.optionContracts?.size) continue;
+    const filtered = {};
+    for (const key of client.optionContracts) {
+      if (lastOptionPremiums[key]) filtered[key] = lastOptionPremiums[key];
+    }
+    if (Object.keys(filtered).length === 0) continue;
+    client.send(JSON.stringify({
+      type: 'option_premiums',
+      success: true,
+      data: filtered,
+      last_update: new Date().toISOString(),
+    }));
   }
 }
 
@@ -159,13 +234,20 @@ sub.on('pmessage', (_pattern, _channel, message) => {
   }
 });
 
-// Throttled fan-out: at most one update per BROADCAST_MS, and only when something changed
+// Throttled fan-out: at most one market update per BROADCAST_MS when dirty
 setInterval(() => {
   if (broadcastPending) broadcastMarket();
 }, BROADCAST_MS);
 
+// Push subscribed option premiums over the same WS (real-time P&L without HTTP poll)
+setInterval(() => {
+  if (wss.clients.size === 0) return;
+  refreshOptionPremiums();
+}, OPTION_REFRESH_MS);
+
 wss.on('connection', async (ws) => {
   logInfo(`Client connected (total: ${wss.clients.size})`);
+  ws.optionContracts = new Set();
 
   if (!lastSnapshot && liveTicks.size === 0) {
     await fetchSnapshotFromLaravel();
@@ -198,6 +280,34 @@ wss.on('connection', async (ws) => {
         ws.send(JSON.stringify(marketPayload(filtered, 'market_snapshot')));
       } else if (msg.type === 'unsubscribe') {
         ws.subscribedSymbols = null;
+      } else if (msg.type === 'subscribe_options') {
+        // contracts: ["NIFTY:25800:CE", ...] or [{symbol, strike_price, option_type}]
+        const list = Array.isArray(msg.contracts) ? msg.contracts : [];
+        ws.optionContracts = new Set();
+        for (const c of list.slice(0, MAX_OPTION_CONTRACTS)) {
+          if (typeof c === 'string' && c.includes(':')) {
+            const [sym, strike, typ] = c.split(':');
+            ws.optionContracts.add(contractKey(sym, strike, typ));
+          } else if (c && typeof c === 'object') {
+            ws.optionContracts.add(contractKey(c.symbol, c.strike_price ?? c.strike, c.option_type ?? c.type));
+          }
+        }
+        // Immediate push for this client
+        await refreshOptionPremiums();
+        if (ws.readyState === 1 && ws.optionContracts.size) {
+          const filtered = {};
+          for (const key of ws.optionContracts) {
+            if (lastOptionPremiums[key]) filtered[key] = lastOptionPremiums[key];
+          }
+          ws.send(JSON.stringify({
+            type: 'option_premiums',
+            success: true,
+            data: filtered,
+            last_update: new Date().toISOString(),
+          }));
+        }
+      } else if (msg.type === 'unsubscribe_options') {
+        ws.optionContracts = new Set();
       }
     } catch {
       // ignore malformed frames

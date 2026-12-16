@@ -216,6 +216,8 @@ Route::get('/truedata/simple-option/{symbol}', function($symbol) {
 Route::get('/truedata/options/dashboard', [MarketDataController::class, 'getOptionsDashboard']);
 Route::get('/truedata/options/popular', [MarketDataController::class, 'getPopularOptions']);
 Route::get('/truedata/options/current-price', [MarketDataController::class, 'getCurrentOptionPrice']);
+// Batch option premiums for WebSocket fan-out (DB-only, fast)
+Route::match(['get', 'post'], '/truedata/options/premiums', [MarketDataController::class, 'getOptionPremiumsBatch']);
 
 // Alpha Vantage API Routes
 Route::prefix('alphavantage')->group(function() {

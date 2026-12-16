@@ -888,38 +888,52 @@ class AITradingController extends Controller
                 ], 403);
             }
 
-            // Get exit unit price from request, or use current market price as fallback
+            // exit_unit_price = premium/share (or stock LTP); exit_price = unit × lot_size (per qty)
+            $lotSize = max(1, (int) ($order->lot_size ?? 1));
             $exitUnitPrice = $request->input('exit_unit_price');
             $exitPrice = $request->input('exit_price');
-            
-            if ($exitUnitPrice && $exitPrice) {
-                // Use provided exit prices
-                $currentPrice = $exitPrice;
-                Log::info("Using provided exit prices", [
-                    'order_id' => $orderId,
-                    'exit_unit_price' => $exitUnitPrice,
-                    'exit_price' => $exitPrice
-                ]);
-            } else {
-                // Fallback to current market price
-                $currentPrice = $this->getCurrentMarketPrice($order->stock_symbol);
-                
-                if ($currentPrice === null) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Unable to fetch current market price. Please provide exit unit price.'
-                    ], 400);
-                }
+            $optionType = strtoupper(trim((string) ($order->option_type ?? '')));
+            $isStock = in_array($optionType, ['STOCK', 'EQ', ''], true);
+
+            if ($exitUnitPrice !== null && $exitUnitPrice !== '' && ($exitPrice === null || $exitPrice === '')) {
+                $exitPrice = (float) $exitUnitPrice * $lotSize;
+            } elseif (($exitUnitPrice === null || $exitUnitPrice === '') && $exitPrice !== null && $exitPrice !== '') {
+                $exitUnitPrice = (float) $exitPrice / $lotSize;
             }
 
-            // P&L: when admin supplies exit prices, use them directly.
-            // exit_price is per-lot total (unit x lot_size); order total_amount = entry unit x lot_size x quantity.
-            if ($exitUnitPrice && $exitPrice) {
-                $pnl = round(((float) $exitPrice * (int) $order->quantity) - (float) $order->total_amount, 2);
+            if ($exitUnitPrice !== null && $exitUnitPrice !== '' && $exitPrice !== null && $exitPrice !== '') {
+                $currentPrice = (float) $exitPrice;
+                Log::info('Using provided exit prices', [
+                    'order_id' => $orderId,
+                    'exit_unit_price' => $exitUnitPrice,
+                    'exit_price' => $exitPrice,
+                ]);
             } else {
-                // Calculate P&L based on option type (market-price fallback)
-                $pnl = $this->calculatePnL($order, $currentPrice);
+                // Live mark: stock LTP or option premium from option_chains
+                if ($isStock) {
+                    $markUnit = $this->getCurrentMarketPrice($order->stock_symbol);
+                } else {
+                    $markUnit = $this->resolveOptionPremiumLtp(
+                        (string) $order->stock_symbol,
+                        (float) $order->strike_price,
+                        $optionType
+                    );
+                }
+
+                if ($markUnit === null || (float) $markUnit <= 0) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Unable to fetch current market price. Please provide exit unit price.',
+                    ], 400);
+                }
+
+                $exitUnitPrice = (float) $markUnit;
+                $exitPrice = $exitUnitPrice * $lotSize;
+                $currentPrice = (float) $exitPrice;
             }
+
+            // exit_price is per-lot total (unit × lot_size); order total_amount = entry unit × lot_size × quantity
+            $pnl = round(((float) $exitPrice * (int) $order->quantity) - (float) $order->total_amount, 2);
             
             // Start database transaction
             DB::beginTransaction();
@@ -940,7 +954,7 @@ class AITradingController extends Controller
                 // Get user's current total balance
                 $currentTotalBalance = DB::table('wallet_transactions')
                     ->where('user_id', $order->user_id)
-                    ->orderBy('created_at', 'desc')
+                    ->orderByDesc('id')
                     ->value('running_balance');
 
                 // Calculate final balance: unblocked amount is exit_amount; for options, use provided exit_price if any
@@ -1008,42 +1022,35 @@ class AITradingController extends Controller
     private function getCurrentMarketPrice($symbol)
     {
         try {
-            // Get from cache first
+            $symbol = trim((string) $symbol);
+            $aliases = array_values(array_unique(array_filter([
+                $symbol,
+                strtoupper($symbol),
+                $this->normalizeOptionUnderlying($symbol),
+            ])));
+
+            // Cache first
             $cachedData = Cache::get('truedata_live_data', []);
-            
-            if (isset($cachedData[$symbol])) {
-                return $cachedData[$symbol]['ltp'] ?? null;
+            foreach ($aliases as $key) {
+                if (isset($cachedData[$key]['ltp']) && (float) $cachedData[$key]['ltp'] > 0) {
+                    return (float) $cachedData[$key]['ltp'];
+                }
             }
 
-            // If not in cache, use fallback prices for exit trades
-            Log::info("Cache miss for symbol: {$symbol}, using fallback price for exit trade");
-
-            // Fallback: Return a realistic price for known symbols
-            $fallbackPrices = [
-                'NIFTY 50' => 25000,
-                'BANK NIFTY' => 52000,
-                'NIFTY BANK' => 52000,
-            ];
-            
-            if (isset($fallbackPrices[$symbol])) {
-                Log::info("Using fallback price for {$symbol}: {$fallbackPrices[$symbol]}");
-                return $fallbackPrices[$symbol];
+            // Local market_data table (same source as live P&L)
+            $row = DB::table('market_data')
+                ->whereIn('symbol', $aliases)
+                ->orderByDesc('updated_at')
+                ->first(['ltp']);
+            if ($row && (float) ($row->ltp ?? 0) > 0) {
+                return (float) $row->ltp;
             }
 
             Log::warning("No price found for symbol: {$symbol}");
             return null;
-
         } catch (\Exception $e) {
             Log::error('Error fetching market price for ' . $symbol . ': ' . $e->getMessage());
-            
-            // Emergency fallback for known symbols
-            $emergencyPrices = [
-                'NIFTY 50' => 25000,
-                'BANK NIFTY' => 52000,
-                'NIFTY BANK' => 52000,
-            ];
-            
-            return $emergencyPrices[$symbol] ?? null;
+            return null;
         }
     }
 
@@ -1204,32 +1211,38 @@ class AITradingController extends Controller
                 ], 404);
             }
 
-            // Get current market price
-            $currentPrice = $this->getCurrentMarketPrice($order->stock_symbol);
-            
-            // Get real-time option price
-            $optionsService = new \App\Services\OptionsService();
-            $currentOptionPrice = $optionsService->getRealTimeOptionPrice(
-                $order->stock_symbol,
-                $order->strike_price,
-                $order->option_type
-            );
+            $lotSize = max(1, (int) ($order->lot_size ?? 1));
+            $quantity = max(1, (int) ($order->quantity ?? 1));
+            $optionType = strtoupper(trim((string) ($order->option_type ?? '')));
+            $isStock = in_array($optionType, ['STOCK', 'EQ', ''], true);
 
-            // Calculate live P&L
-            $livePnL = 0;
-            $entryPremium = $order->total_amount / $order->quantity;
-            
-            if ($order->status === 'COMPLETED' && $currentOptionPrice !== null) {
-                if ($order->action === 'BUY') {
-                    $pnlPerShare = $currentOptionPrice - $entryPremium;
-                    $livePnL = $pnlPerShare * $order->quantity;
-                } else if ($order->action === 'SELL') {
-                    $pnlPerShare = $entryPremium - $currentOptionPrice;
-                    $livePnL = $pnlPerShare * $order->quantity;
-                }
+            $currentPrice = $this->getCurrentMarketPrice($order->stock_symbol);
+
+            // Mark price: stock LTP or option premium from option_chains (CALL/PUT → CE/PE)
+            if ($isStock) {
+                $currentOptionPrice = $currentPrice;
+            } else {
+                $currentOptionPrice = $this->resolveOptionPremiumLtp(
+                    (string) $order->stock_symbol,
+                    (float) $order->strike_price,
+                    $optionType
+                );
             }
 
-            // Calculate percentage change
+            $entryUnit = (float) ($order->unit_price ?? 0);
+            if ($entryUnit <= 0 && $order->total_amount > 0) {
+                $entryUnit = (float) $order->total_amount / ($lotSize * $quantity);
+            }
+            $entryPremium = $entryUnit;
+
+            $livePnL = 0;
+            if ($order->status === 'COMPLETED' && $currentOptionPrice !== null && $currentOptionPrice > 0 && $entryUnit > 0) {
+                $diff = strtoupper((string) $order->action) === 'SELL'
+                    ? ($entryUnit - (float) $currentOptionPrice)
+                    : ((float) $currentOptionPrice - $entryUnit);
+                $livePnL = $diff * $lotSize * $quantity;
+            }
+
             $pnlPercentage = 0;
             if ($order->total_amount > 0) {
                 $pnlPercentage = ($livePnL / $order->total_amount) * 100;

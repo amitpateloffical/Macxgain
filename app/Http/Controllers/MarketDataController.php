@@ -914,6 +914,111 @@ class MarketDataController extends Controller
     }
 
     /**
+     * Batch option premiums from local option_chains (for WS live P&L — no external HTTP).
+     * Accepts ?contracts=NIFTY:25800:CE,BANKNIFTY:59000:CE or JSON body { contracts: [...] }.
+     */
+    public function getOptionPremiumsBatch(Request $request): JsonResponse
+    {
+        try {
+            $contracts = $request->input('contracts');
+            if (is_string($contracts) && $contracts !== '') {
+                $contracts = array_values(array_filter(array_map('trim', explode(',', $contracts))));
+            }
+            if (!is_array($contracts) || empty($contracts)) {
+                $raw = (string) $request->query('contracts', '');
+                $contracts = $raw !== '' ? array_values(array_filter(array_map('trim', explode(',', $raw)))) : [];
+            }
+
+            $parsed = [];
+            foreach (array_slice($contracts, 0, 100) as $c) {
+                if (is_array($c)) {
+                    $symbol = strtoupper(trim((string) ($c['symbol'] ?? '')));
+                    $strike = (float) ($c['strike_price'] ?? $c['strike'] ?? 0);
+                    $type = strtoupper(trim((string) ($c['option_type'] ?? $c['type'] ?? '')));
+                } else {
+                    $parts = explode(':', (string) $c);
+                    if (count($parts) < 3) {
+                        continue;
+                    }
+                    $symbol = strtoupper(trim($parts[0]));
+                    $strike = (float) $parts[1];
+                    $type = strtoupper(trim($parts[2]));
+                }
+                if ($symbol === '' || $strike <= 0 || $type === '') {
+                    continue;
+                }
+                if (in_array($type, ['CALL', 'C'], true)) {
+                    $type = 'CE';
+                } elseif (in_array($type, ['PUT', 'P'], true)) {
+                    $type = 'PE';
+                }
+                if (!in_array($type, ['CE', 'PE'], true)) {
+                    continue;
+                }
+                $map = [
+                    'NIFTY 50' => 'NIFTY',
+                    'NIFTY50' => 'NIFTY',
+                    'NIFTY BANK' => 'BANKNIFTY',
+                    'BANK NIFTY' => 'BANKNIFTY',
+                ];
+                $symbol = $map[$symbol] ?? $symbol;
+                $parsed[] = compact('symbol', 'strike', 'type');
+            }
+
+            if (empty($parsed)) {
+                return response()->json(['success' => true, 'data' => [], 'count' => 0]);
+            }
+
+            $out = [];
+            foreach ($parsed as $p) {
+                $row = \Illuminate\Support\Facades\DB::table('option_chains')
+                    ->where('symbol', $p['symbol'])
+                    ->where('option_type', $p['type'])
+                    ->whereRaw('ABS(strike_price - ?) < 0.01', [$p['strike']])
+                    ->orderByDesc('expiry_date')
+                    ->orderByDesc('data_timestamp')
+                    ->first(['ltp', 'bid', 'ask', 'expiry_date']);
+
+                $ltp = 0.0;
+                if ($row) {
+                    $ltp = (float) ($row->ltp ?? 0);
+                    if ($ltp <= 0) {
+                        $bid = (float) ($row->bid ?? 0);
+                        $ask = (float) ($row->ask ?? 0);
+                        if ($bid > 0 && $ask > 0) {
+                            $ltp = round(($bid + $ask) / 2, 2);
+                        } else {
+                            $ltp = $bid > 0 ? $bid : $ask;
+                        }
+                    }
+                }
+
+                $key = $p['symbol'] . ':' . (string) (0 + $p['strike']) . ':' . $p['type'];
+                $out[$key] = [
+                    'symbol' => $p['symbol'],
+                    'strike_price' => $p['strike'],
+                    'option_type' => $p['type'],
+                    'ltp' => $ltp > 0 ? $ltp : null,
+                    'expiry' => $row->expiry_date ?? null,
+                ];
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $out,
+                'count' => count($out),
+                'timestamp' => now()->toIso8601String(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('getOptionPremiumsBatch: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch option premiums',
+            ], 500);
+        }
+    }
+
+    /**
      * Get current option price for a specific strike and option type
      */
     public function getCurrentOptionPrice(): JsonResponse

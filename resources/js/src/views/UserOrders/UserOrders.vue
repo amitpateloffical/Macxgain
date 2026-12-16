@@ -7,15 +7,16 @@
           <div>
             <div class="gt-ord-eyebrow">
               PORTFOLIO &amp; ORDERS
-              <span v-if="wsConnected" class="gt-ord-live-dot">● LIVE</span>
+              <span v-if="wsConnected" class="gt-ord-live-dot">● LIVE WS</span>
+              <span v-else class="gt-ord-live-dot gt-ord-live-dot--poll">● POLL</span>
             </div>
             <div class="gt-ord-net-label">Overall P&amp;L (Realized + Live)</div>
             <div class="gt-ord-net-val" :class="totalCombinedPnL >= 0 ? 'is-up' : 'is-down'">
               {{ totalCombinedPnL >= 0 ? '+' : '-' }}{{ Math.abs(totalCombinedPnL || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}
             </div>
           </div>
-          <button type="button" class="gt-ord-refresh" @click="loadOrders" :disabled="loading">
-            <i class="fas fa-rotate" :class="{ 'fa-spin': loading }"></i>
+          <button type="button" class="gt-ord-refresh" @click="loadOrders(false)" :disabled="loading || initialLoading" title="Refresh orders">
+            <i class="fas fa-rotate" :class="{ 'fa-spin': loading || initialLoading }"></i>
           </button>
         </div>
 
@@ -26,15 +27,17 @@
           </div>
           <div class="gt-ord-kpi">
             <span>Profit</span>
-            <strong class="is-up">+{{ (totalProfit || 0).toLocaleString('en-IN') }}</strong>
+            <strong class="is-up">+{{ (displayTotalProfit || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}</strong>
           </div>
           <div class="gt-ord-kpi">
             <span>Loss</span>
-            <strong class="is-down">-{{ Math.abs(totalLoss || 0).toLocaleString('en-IN') }}</strong>
+            <strong class="is-down">-{{ Math.abs(displayTotalLoss || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}</strong>
           </div>
           <div class="gt-ord-kpi">
-            <span>Win Rate</span>
-            <strong>{{ winRate || 0 }}%</strong>
+            <span>Live P&amp;L</span>
+            <strong :class="totalLiveUnrealizedPnL >= 0 ? 'is-up' : 'is-down'">
+              {{ totalLiveUnrealizedPnL >= 0 ? '+' : '-' }}{{ Math.abs(totalLiveUnrealizedPnL || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }}
+            </strong>
           </div>
         </div>
       </div>
@@ -59,8 +62,8 @@
         </button>
       </div>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="gt-ord-empty">
+      <!-- Initial load only — never blank the list on live P&L ticks -->
+      <div v-if="initialLoading" class="gt-ord-empty">
         <i class="fas fa-spinner fa-spin"></i>
         <p>Loading your orders...</p>
       </div>
@@ -72,7 +75,7 @@
         <p>Orders matching this filter will appear here</p>
       </div>
 
-      <!-- Angel One / Groww Order Cards -->
+      <!-- Angel One / Groww Order Cards — stay mounted; P&L/LTP update in place -->
       <div v-else class="gt-ord-list">
         <div
           v-for="order in tabFilteredOrders"
@@ -186,7 +189,7 @@
         </div>
 
         <div class="gt-od-body">
-          <!-- Highlight Banner -->
+          <!-- Highlight Banner: realized (closed) or live P&L (open) -->
           <div
             v-if="selectedOrder.status === 'CLOSED' && selectedOrder.executedPrice && selectedOrder.totalAmount"
             class="gt-od-pnl-box"
@@ -195,6 +198,16 @@
             <span>Realized P&amp;L</span>
             <strong>
               {{ calculateTradePnL(selectedOrder) >= 0 ? '+' : '-' }}{{ Math.abs(calculateTradePnL(selectedOrder)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </strong>
+          </div>
+          <div
+            v-else-if="(selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'EXECUTED') && getLiveOrderPnL(selectedOrder) !== null"
+            class="gt-od-pnl-box"
+            :class="getLiveOrderPnL(selectedOrder) >= 0 ? 'is-up' : 'is-down'"
+          >
+            <span>Live P&amp;L</span>
+            <strong>
+              {{ getLiveOrderPnL(selectedOrder) >= 0 ? '+' : '-' }}{{ Math.abs(getLiveOrderPnL(selectedOrder)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
             </strong>
           </div>
           <div v-else class="gt-od-pnl-box is-blue">
@@ -219,6 +232,22 @@
             <div class="gt-od-row">
               <span>Buying Price</span>
               <strong>{{ Number(selectedOrder.unit_price || 0).toFixed(2) }}</strong>
+            </div>
+            <div
+              v-if="(selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'EXECUTED') && getOrderMarkPrice(selectedOrder) !== null"
+              class="gt-od-row"
+            >
+              <span>LTP (Mark)</span>
+              <strong>{{ Number(getOrderMarkPrice(selectedOrder)).toFixed(2) }}</strong>
+            </div>
+            <div
+              v-if="(selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'EXECUTED') && getLiveOrderPnL(selectedOrder) !== null"
+              class="gt-od-row"
+            >
+              <span>Live P&amp;L</span>
+              <strong :class="getLiveOrderPnL(selectedOrder) >= 0 ? 'is-up' : 'is-down'">
+                {{ getLiveOrderPnL(selectedOrder) >= 0 ? '+' : '-' }}{{ Math.abs(getLiveOrderPnL(selectedOrder)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+              </strong>
             </div>
             <div class="gt-od-row">
               <span>Strike Price</span>
@@ -407,10 +436,15 @@ export default {
       livePnLByOrderId: {},
       optionLtpByOrderId: {},
       livePnLInterval: null,
+      orderSyncInterval: null,
+      wsPingInterval: null,
+      livePnLFetchInFlight: false,
+      livePnLLastFetchAt: 0,
       wsConnected: false,
       marketWs: null,
       wsReconnectTimer: null,
       loading: false,
+      initialLoading: true,
 
       showPlaceOrderModal: false,
       showDetailedAnalysis: false,
@@ -528,6 +562,16 @@ export default {
     totalLoss() {
       return this.lossTrades.reduce((sum, trade) => sum + this.calculateTradePnL(trade), 0);
     },
+
+    // Include open-trade live P&L so BANKNIFTY etc. show in Profit/Loss chips
+    displayTotalProfit() {
+      const liveUp = Math.max(0, Number(this.totalLiveUnrealizedPnL || 0));
+      return Number(this.totalProfit || 0) + liveUp;
+    },
+    displayTotalLoss() {
+      const liveDown = Math.min(0, Number(this.totalLiveUnrealizedPnL || 0));
+      return Number(this.totalLoss || 0) + liveDown;
+    },
     
     overallPnL() {
       return this.totalProfit + this.totalLoss;
@@ -562,25 +606,16 @@ export default {
     }
   },
   mounted() {
-    this.loadOrders();
+    this.loadOrders(false);
     this.checkMarketStatus();
     this.fetchInitialLivePrices();
-    this.fetchLiveOptionPnL();
     this.connectOrdersWebSocket();
-    
-    // Start auto-refresh for live data updates
-    this.startAutoRefresh();
-    this.livePnLInterval = setInterval(() => this.fetchLiveOptionPnL(), 5000);
+    // WS-first live updates; HTTP poll only as fallback when socket is down
+    this.startLiveUpdates();
   },
   beforeUnmount() {
-    // Clear auto-refresh interval when component is destroyed
-    if (this.autoRefreshInterval) {
-      clearInterval(this.autoRefreshInterval);
-    }
-    if (this.livePnLInterval) {
-      clearInterval(this.livePnLInterval);
-      this.livePnLInterval = null;
-    }
+    this.stopLiveUpdates();
+    this.disconnectOrdersWebSocket();
   },
   methods: {
     async checkMarketStatus() {
@@ -637,7 +672,7 @@ export default {
     getOrderMarkPrice(order) {
       if (!order) return null;
       if (this.isOptionOrder(order)) {
-        const fromApi = this.optionLtpByOrderId[order.id];
+        const fromApi = this.optionLtpByOrderId[order.id] ?? this.optionLtpByOrderId[String(order.id)];
         return fromApi !== undefined && fromApi !== null ? Number(fromApi) : null;
       }
       return this.getLivePrice(order.symbol);
@@ -648,7 +683,7 @@ export default {
 
       // Prefer server-calculated option P&L (uses option_chains premium, not index)
       if (this.isOptionOrder(order)) {
-        const fromApi = this.livePnLByOrderId[order.id];
+        const fromApi = this.livePnLByOrderId[order.id] ?? this.livePnLByOrderId[String(order.id)];
         if (fromApi !== undefined && fromApi !== null) {
           return Number(fromApi);
         }
@@ -670,27 +705,36 @@ export default {
       return Number((diff * totalQty).toFixed(2));
     },
 
-    async fetchLiveOptionPnL() {
+    async fetchLiveOptionPnL(force = false) {
+      const now = Date.now();
+      // Throttle WS-triggered fetches; interval/force always allowed
+      if (!force && this.livePnLFetchInFlight) return;
+      if (!force && now - this.livePnLLastFetchAt < 1500) return;
       try {
         const user = JSON.parse(localStorage.getItem('userData') || '{}');
         if (!user.id) return;
+        this.livePnLFetchInFlight = true;
+        this.livePnLLastFetchAt = now;
         const res = await axios.get(`ai-trading/users/${user.id}/live-pnl`);
         const trades = res.data?.data?.trades || res.data?.trades || [];
-        const pnlMap = {};
-        const ltpMap = {};
+        const pnlMap = { ...this.livePnLByOrderId };
+        const ltpMap = { ...this.optionLtpByOrderId };
         trades.forEach((t) => {
           if (t?.order_id == null) return;
+          const oid = String(t.order_id);
           if (t.live_pnl !== undefined && t.live_pnl !== null) {
-            pnlMap[t.order_id] = Number(t.live_pnl);
+            pnlMap[oid] = Number(t.live_pnl);
           }
           if (t.current_option_price !== undefined && t.current_option_price !== null) {
-            ltpMap[t.order_id] = Number(t.current_option_price);
+            ltpMap[oid] = Number(t.current_option_price);
           }
         });
         this.livePnLByOrderId = pnlMap;
         this.optionLtpByOrderId = ltpMap;
       } catch (e) {
-        // keep last known values
+        // keep last known values — never blank the UI
+      } finally {
+        this.livePnLFetchInFlight = false;
       }
     },
 
@@ -722,7 +766,81 @@ export default {
       }
     },
 
+    optionContractKey(symbol, strike, optionType) {
+      const map = {
+        'NIFTY 50': 'NIFTY',
+        NIFTY50: 'NIFTY',
+        'NIFTY BANK': 'BANKNIFTY',
+        'BANK NIFTY': 'BANKNIFTY',
+      };
+      let sym = String(symbol || '').toUpperCase().trim();
+      sym = map[sym] || sym;
+      let typ = String(optionType || '').toUpperCase().trim();
+      if (['CALL', 'C'].includes(typ)) typ = 'CE';
+      if (['PUT', 'P'].includes(typ)) typ = 'PE';
+      return `${sym}:${Number(strike)}:${typ}`;
+    },
+
+    openOptionContracts() {
+      return (this.orders || [])
+        .filter((o) => {
+          const st = String(o.status || '').toUpperCase();
+          return (st === 'COMPLETED' || st === 'EXECUTED') && this.isOptionOrder(o);
+        })
+        .map((o) => this.optionContractKey(o.symbol, o.price, o.optionType));
+    },
+
+    subscribeWsOptions() {
+      const ws = this.marketWs;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const contracts = this.openOptionContracts();
+      const symbols = [...new Set(
+        (this.orders || [])
+          .filter((o) => {
+            const st = String(o.status || '').toUpperCase();
+            return st === 'COMPLETED' || st === 'EXECUTED';
+          })
+          .map((o) => String(o.symbol || '').toUpperCase().trim())
+          .filter(Boolean)
+      )];
+      try {
+        if (symbols.length) {
+          ws.send(JSON.stringify({ type: 'subscribe', symbols }));
+        }
+        if (contracts.length) {
+          ws.send(JSON.stringify({ type: 'subscribe_options', contracts }));
+        }
+      } catch (_) { /* ignore */ }
+    },
+
+    applyOptionPremiumsFromWs(data) {
+      if (!data || typeof data !== 'object') return;
+      const ltpMap = { ...this.optionLtpByOrderId };
+      const pnlMap = { ...this.livePnLByOrderId };
+      (this.orders || []).forEach((order) => {
+        if (!this.isOptionOrder(order)) return;
+        const st = String(order.status || '').toUpperCase();
+        if (st !== 'COMPLETED' && st !== 'EXECUTED') return;
+        const key = this.optionContractKey(order.symbol, order.price, order.optionType);
+        const row = data[key];
+        const ltp = Number(row?.ltp ?? 0);
+        if (!ltp || ltp <= 0) return;
+        const oid = String(order.id);
+        ltpMap[oid] = ltp;
+        const buyPrice = Number(order.unit_price || 0);
+        if (!buyPrice) return;
+        const totalQty = (Number(order.lot_size) || 1) * (Number(order.quantity) || 1);
+        const diff = String(order.type || '').toUpperCase() === 'SELL'
+          ? (buyPrice - ltp)
+          : (ltp - buyPrice);
+        pnlMap[oid] = Number((diff * totalQty).toFixed(2));
+      });
+      this.optionLtpByOrderId = ltpMap;
+      this.livePnLByOrderId = pnlMap;
+    },
+
     connectOrdersWebSocket() {
+      this.disconnectOrdersWebSocket(false);
       try {
         const wsUrl = window.location.protocol === 'https:'
           ? `wss://${window.location.host}/ws`
@@ -731,11 +849,22 @@ export default {
         this.marketWs = ws;
         ws.onopen = () => {
           this.wsConnected = true;
+          this.subscribeWsOptions();
+          // One seed fetch, then WS owns live option premiums
+          this.fetchLiveOptionPnL(true);
         };
         ws.onmessage = (event) => {
           try {
             const payload = JSON.parse(event.data);
-            if (payload && payload.data) {
+            const type = payload?.type || '';
+
+            if (type === 'option_premiums' && payload.data) {
+              this.applyOptionPremiumsFromWs(payload.data);
+              return;
+            }
+
+            if (payload && payload.data && (type === 'market_update' || type === 'market_snapshot' || !type)) {
+              // Spot ticks → stock P&L updates instantly (computed from livePriceMap)
               this.applyLiveMarketMap(payload.data);
             }
             if (payload && payload.market_status) {
@@ -748,12 +877,14 @@ export default {
                 this.isMarketOpen = String(ms.status).toUpperCase() === 'OPEN';
               }
             }
+            if (type === 'pong') return;
           } catch (e) {
             // ignore non-json frames
           }
         };
         ws.onclose = () => {
           this.wsConnected = false;
+          if (this.wsReconnectTimer) clearTimeout(this.wsReconnectTimer);
           this.wsReconnectTimer = setTimeout(() => this.connectOrdersWebSocket(), 3500);
         };
         ws.onerror = () => {
@@ -762,6 +893,25 @@ export default {
       } catch (e) {
         this.wsConnected = false;
       }
+    },
+
+    disconnectOrdersWebSocket(clearReconnect = true) {
+      if (clearReconnect && this.wsReconnectTimer) {
+        clearTimeout(this.wsReconnectTimer);
+        this.wsReconnectTimer = null;
+      }
+      if (this.wsPingInterval) {
+        clearInterval(this.wsPingInterval);
+        this.wsPingInterval = null;
+      }
+      if (this.marketWs) {
+        try {
+          this.marketWs.onclose = null;
+          this.marketWs.close();
+        } catch (_) { /* ignore */ }
+        this.marketWs = null;
+      }
+      this.wsConnected = false;
     },
 
     isAiManagedOrder(order) {
@@ -845,19 +995,23 @@ export default {
         this.exitingOrder = false;
       }
     },
-    async loadOrders() {
+    async loadOrders(showSpinner = true) {
+      const isFirstPaint = !this.orders.length;
       try {
-        this.loading = true;
+        if (showSpinner) {
+          this.loading = true;
+          if (isFirstPaint) this.initialLoading = true;
+        }
         const token = localStorage.getItem('access_token');
         const user = JSON.parse(localStorage.getItem('userData') || '{}');
         
         if (!user.id) {
-          this.showError('User not found. Please login again.');
+          if (showSpinner) this.showError('User not found. Please login again.');
           return;
         }
         
         if (!token) {
-          this.showError('Authentication token not found. Please login again.');
+          if (showSpinner) this.showError('Authentication token not found. Please login again.');
           return;
         }
         
@@ -883,12 +1037,14 @@ export default {
             totalAmount: parseFloat(order.total_amount),
             placed_by: order.placed_by || 'user'
           }));
-          await this.fetchLiveOptionPnL();
-        } else {
+          await this.fetchLiveOptionPnL(true);
+          this.subscribeWsOptions();
+        } else if (showSpinner) {
           this.showError(response.data.message || 'Failed to load orders');
         }
       } catch (error) {
         console.error('Error loading orders:', error);
+        if (!showSpinner) return;
         
         if (error.response?.status === 401) {
           this.showError('Authentication failed. Please login again.');
@@ -899,15 +1055,46 @@ export default {
         }
       } finally {
         this.loading = false;
+        this.initialLoading = false;
       }
     },
-    
-    startAutoRefresh() {
-      // Auto-refresh orders every 10 seconds for live P&L updates
-      this.autoRefreshInterval = setInterval(() => {
-        this.loadOrders();
-        console.log('Auto-refresh: Orders updated at', new Date().toLocaleTimeString());
-      }, 10000); // 10 seconds for faster updates
+
+    startLiveUpdates() {
+      this.stopLiveUpdates();
+      // Keepalive ping so proxies don't drop the socket
+      this.wsPingInterval = setInterval(() => {
+        const ws = this.marketWs;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: 'ping' })); } catch (_) { /* ignore */ }
+        }
+      }, 20000);
+      // HTTP poll ONLY when WebSocket is down (fallback) — ~3s
+      this.livePnLInterval = setInterval(() => {
+        if (!this.wsConnected) {
+          this.fetchLiveOptionPnL(true);
+        }
+      }, 3000);
+      // Silent order list sync (status/new/closed) — no spinner
+      this.orderSyncInterval = setInterval(() => this.loadOrders(false), 45000);
+    },
+
+    stopLiveUpdates() {
+      if (this.livePnLInterval) {
+        clearInterval(this.livePnLInterval);
+        this.livePnLInterval = null;
+      }
+      if (this.orderSyncInterval) {
+        clearInterval(this.orderSyncInterval);
+        this.orderSyncInterval = null;
+      }
+      if (this.autoRefreshInterval) {
+        clearInterval(this.autoRefreshInterval);
+        this.autoRefreshInterval = null;
+      }
+      if (this.wsPingInterval) {
+        clearInterval(this.wsPingInterval);
+        this.wsPingInterval = null;
+      }
     },
     
     showError(message) {
