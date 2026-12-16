@@ -84,8 +84,8 @@ Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
 
 
 
-// new chalu 
-
+// Wallet deposit / withdrawal (auth required — was previously unscoped and 500'd when guest)
+Route::middleware('auth:api')->group(function () {
     Route::post('/money-requests', [MoneyRequestController::class, 'store']);
     Route::get('/money-requests', [MoneyRequestController::class, 'index']);
     Route::put('/money-requests/{id}', [MoneyRequestController::class, 'updateStatus']);
@@ -99,9 +99,9 @@ Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
     Route::get('/withdrawal-request/{id}', [WithdrawalRequestController::class, 'show']);
     Route::get('/checkBankInfo', [WithdrawalRequestController::class, 'checkBankInfo']);
     Route::get('/withdrawal-balance', [WithdrawalRequestController::class, 'getWithdrawalBalance']);
+});
 
-
-    Route::middleware('auth:api')->get('/user-info', [UserController::class, 'getUserInfo']);
+Route::middleware('auth:api')->get('/user-info', [UserController::class, 'getUserInfo']);
 
 // User Management API Routes
 Route::middleware('auth:api')->group(function() {

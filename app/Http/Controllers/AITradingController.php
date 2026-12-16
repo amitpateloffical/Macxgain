@@ -125,6 +125,25 @@ class AITradingController extends Controller
         ], 403);
     }
 
+    /** Non-admins may only act on their own user_id / orders. */
+    private function assertSameUserOrAdmin(int $targetUserId): ?JsonResponse
+    {
+        $actor = auth()->user();
+        if (!$actor) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+        }
+        if ((bool) ($actor->is_admin ?? false)) {
+            return null;
+        }
+        if ((int) $actor->id !== (int) $targetUserId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You are not allowed to access this user.',
+            ], 403);
+        }
+        return null;
+    }
+
     public function executeTrade(Request $request): JsonResponse
     {
         try {
@@ -160,7 +179,10 @@ class AITradingController extends Controller
                 return $kycError;
             }
 
-            $userId = $request->input('user_id');
+            $userId = (int) $request->input('user_id');
+            if ($deny = $this->assertSameUserOrAdmin($userId)) {
+                return $deny;
+            }
             $stockSymbol = $request->input('stock_symbol');
             $optionType = $request->input('option_type');
             $action = $request->input('action');
@@ -169,7 +191,7 @@ class AITradingController extends Controller
             $lotSize = $request->input('lot_size');
             $quantity = $request->input('quantity');
             $totalAmount = $request->input('total_amount');
-            $placedBy = $this->resolveOrderPlacedBy($request, (int) $userId);
+            $placedBy = $this->resolveOrderPlacedBy($request, $userId);
 
             // Check user exists
             $user = DB::table('users')->where('id', $userId)->first();
@@ -341,9 +363,11 @@ class AITradingController extends Controller
             ]);
 
             // Get user ID from request (selected user)
-            $userId = $request->input('user_id');
-            
-            // Verify the authenticated user has permission to place orders for this user
+            $userId = (int) $request->input('user_id');
+            if ($deny = $this->assertSameUserOrAdmin($userId)) {
+                return $deny;
+            }
+
             $authenticatedUserId = auth()->id();
             if (!$authenticatedUserId) {
                 return response()->json([
@@ -351,8 +375,7 @@ class AITradingController extends Controller
                     'message' => 'User not authenticated'
                 ], 401);
             }
-            
-            // Debug: Log the user IDs
+
             Log::info('User IDs for stock order', [
                 'selected_user_id' => $userId,
                 'authenticated_user_id' => $authenticatedUserId
@@ -367,7 +390,7 @@ class AITradingController extends Controller
                 ], 404);
             }
 
-            $balances = $this->availableBalanceForUser((int) $userId);
+            $balances = $this->availableBalanceForUser($userId);
             $totalBalance = $balances['total_balance'];
             $blockedAmount = $balances['blocked_amount'];
             $availableBalance = $balances['available_balance'];
@@ -591,29 +614,24 @@ class AITradingController extends Controller
                 ], 401);
             }
 
-            // Get all wallet transactions for this user
+            // Never expose password hashes or full PII dumps from debug
             $walletTransactions = DB::table('wallet_transactions')
                 ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->get();
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get(['id', 'type', 'amount', 'running_balance', 'remark', 'transaction_code', 'created_at']);
 
-            // Get user info
-            $user = DB::table('users')->where('id', $userId)->first();
+            $user = DB::table('users')->where('id', $userId)->first([
+                'id', 'name', 'email', 'phone', 'status', 'kyc_status', 'is_admin',
+            ]);
 
-            // Get active trades
             $activeTrades = DB::table('ai_trading_orders')
                 ->where('user_id', $userId)
                 ->where('status', 'COMPLETED')
-                ->get();
-
-            // Calculate balance using the same logic as placeStockOrder
-            $totalBalance = DB::table('wallet_transactions')
-                ->where('user_id', $userId)
-                ->orderBy('created_at', 'desc')
-                ->value('running_balance');
-            $totalBalance = $totalBalance ?? 0;
+                ->get(['id', 'stock_symbol', 'option_type', 'action', 'total_amount', 'unit_price', 'status', 'created_at']);
 
             $balances = $this->availableBalanceForUser((int) $userId);
+            $totalBalance = $balances['total_balance'];
             $blockedAmount = $balances['blocked_amount'];
             $availableBalance = $balances['available_balance'];
 
@@ -652,6 +670,10 @@ class AITradingController extends Controller
     public function getUserOrders($userId): JsonResponse
     {
         try {
+            if ($deny = $this->assertSameUserOrAdmin((int) $userId)) {
+                return $deny;
+            }
+
             $orders = DB::table('ai_trading_orders')
             ->select(
                 'ai_trading_orders.*',
@@ -683,6 +705,14 @@ class AITradingController extends Controller
     public function getAllOrders(Request $request): JsonResponse
     {
         try {
+            $actor = auth()->user();
+            if (!$actor || !(bool) ($actor->is_admin ?? false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 403);
+            }
+
             $page = $request->input('page', 1);
             $limit = $request->input('limit', 20);
             $userId = $request->input('user_id');
@@ -810,6 +840,10 @@ class AITradingController extends Controller
     public function getUserBalance($userId): JsonResponse
     {
         try {
+            if ($deny = $this->assertSameUserOrAdmin((int) $userId)) {
+                return $deny;
+            }
+
             Log::info('Getting balance for user', [
                 'requested_user_id' => $userId,
                 'authenticated_user_id' => auth()->id()
@@ -1214,6 +1248,10 @@ class AITradingController extends Controller
                 ], 404);
             }
 
+            if ($deny = $this->assertSameUserOrAdmin((int) $order->user_id)) {
+                return $deny;
+            }
+
             $lotSize = max(1, (int) ($order->lot_size ?? 1));
             $quantity = max(1, (int) ($order->quantity ?? 1));
             $optionType = strtoupper(trim((string) ($order->option_type ?? '')));
@@ -1290,6 +1328,10 @@ class AITradingController extends Controller
     public function getLivePnL($userId): JsonResponse
     {
         try {
+            if ($deny = $this->assertSameUserOrAdmin((int) $userId)) {
+                return $deny;
+            }
+
             $activeTrades = DB::table('ai_trading_orders')
                 ->where('user_id', $userId)
                 ->where('status', 'COMPLETED')

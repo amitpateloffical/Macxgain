@@ -210,7 +210,14 @@ class WithdrawalRequestController extends Controller
      */
     public function getWithdrawalBalance(Request $request)
     {
-        $login = Auth::guard('api')->user()->id;
+        $authUser = Auth::guard('api')->user();
+        if (!$authUser) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+        $login = $authUser->id;
         $user = User::find($login);
 
         // Check if user exists
@@ -253,7 +260,14 @@ class WithdrawalRequestController extends Controller
 
     public function checkBankInfo(Request $request)
     {
-        $login = Auth::guard('api')->user()->id;
+        $authUser = Auth::guard('api')->user();
+        if (!$authUser) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+        $login = $authUser->id;
         $user = User::find($login);
 
         // Check if user exists

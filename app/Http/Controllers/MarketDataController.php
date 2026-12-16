@@ -621,6 +621,14 @@ class MarketDataController extends Controller
     public function triggerDataFetch(): JsonResponse
     {
         try {
+            $actor = auth('api')->user() ?: auth()->user();
+            if (!$actor || !(bool) ($actor->is_admin ?? false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 403);
+            }
+
             \App\Jobs\FetchFreeMarketDataJob::dispatch();
             
             return response()->json([
