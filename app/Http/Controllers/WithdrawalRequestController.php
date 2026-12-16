@@ -50,22 +50,43 @@ class WithdrawalRequestController extends Controller
 
     public function store(Request $request)
     {
+        $minWithdraw = 100;
+
         $request->validate([
-            // 'transaction_id' => 'required|string|unique:withdrawal_requests',
-            'amount' => 'required|numeric|min:1',
+            'amount' => 'required|numeric|min:' . $minWithdraw,
             'description' => 'nullable|string',
-            // 'image' => 'required|image|max:2048',
+        ], [
+            'amount.min' => "Minimum withdrawal amount is ₹{$minWithdraw}.",
         ]);
 
-        // $imagePath = $request->file('image')->store('withdrawal_requests', 'public');
+        $user = Auth::guard('api')->user();
+        if (empty($user->bank_name) || empty($user->account_no) || empty($user->ifsc_code)) {
+            return response()->json([
+                'message' => 'Bank details are incomplete. Please update your bank information.',
+            ], 422);
+        }
+
+        $totalBalance = (float) (WalletTransaction::where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->value('running_balance') ?? 0);
+        $blockedAmount = (float) (DB::table('ai_trading_orders')
+            ->where('user_id', $user->id)
+            ->where('status', 'COMPLETED')
+            ->sum('total_amount') ?? 0);
+        $availableBalance = round($totalBalance - $blockedAmount, 2);
+
+        if ((float) $request->amount > $availableBalance) {
+            return response()->json([
+                'message' => 'Insufficient available balance. Available: ₹' . number_format($availableBalance, 2),
+                'available_balance' => $availableBalance,
+            ], 422);
+        }
 
         $withdrawal = WithdrawalRequest::create([
-            // 'transaction_id' => $request->transaction_id,
             'amount' => $request->amount,
             'description' => $request->description,
-            // 'image_path' => $imagePath,
-            'request_by' => Auth::guard('api')->user()->id,
-            'request_create_for' => 1, // fixed recipient, can change if needed
+            'request_by' => $user->id,
+            'request_create_for' => 1,
             'status' => 'pending',
         ]);
 
@@ -93,10 +114,10 @@ class WithdrawalRequestController extends Controller
         }
 
         $request->validate([
-            // 'transaction_id' => 'required|string|unique:withdrawal_requests,transaction_id,' . $id,
-            'amount' => 'required|numeric|min:1',
+            'amount' => 'required|numeric|min:100',
             'description' => 'nullable|string',
-            // 'image' => 'sometimes|image|max:2048',
+        ], [
+            'amount.min' => 'Minimum withdrawal amount is ₹100.',
         ]);
 
         $data = $request->only(['amount', 'description']);
@@ -201,19 +222,19 @@ class WithdrawalRequestController extends Controller
         }
 
         // Get total balance from wallet transactions
-        $totalBalance = DB::table('wallet_transactions')
+        $totalBalance = (float) (DB::table('wallet_transactions')
             ->where('user_id', $login)
-            ->orderBy('created_at', 'desc')
-            ->value('running_balance') ?? 0;
+            ->orderByDesc('id')
+            ->value('running_balance') ?? 0);
 
         // Calculate blocked amount from active trades
-        $blockedAmount = DB::table('ai_trading_orders')
+        $blockedAmount = (float) (DB::table('ai_trading_orders')
             ->where('user_id', $login)
             ->where('status', 'COMPLETED') // Active trades
-            ->sum('total_amount') ?? 0;
+            ->sum('total_amount') ?? 0);
 
         // Available balance = Total balance - Blocked amount
-        $availableBalance = $totalBalance - $blockedAmount;
+        $availableBalance = round($totalBalance - $blockedAmount, 2);
 
         // Check bank details status
         $hasBankDetails = !empty($user->bank_name) && !empty($user->account_no) && !empty($user->ifsc_code);
@@ -221,8 +242,8 @@ class WithdrawalRequestController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'total_balance' => $totalBalance,
-                'blocked_amount' => $blockedAmount,
+                'total_balance' => round($totalBalance, 2),
+                'blocked_amount' => round($blockedAmount, 2),
                 'available_balance' => $availableBalance,
                 'has_bank_details' => $hasBankDetails,
                 'min_withdraw_amount' => 100,
@@ -251,29 +272,30 @@ class WithdrawalRequestController extends Controller
         }
 
         // Get total balance from wallet transactions
-        $totalBalance = \DB::table('wallet_transactions')
+        $totalBalance = (float) (\DB::table('wallet_transactions')
             ->where('user_id', $login)
-            ->orderBy('created_at', 'desc')
-            ->value('running_balance') ?? 0;
+            ->orderByDesc('id')
+            ->value('running_balance') ?? 0);
 
         // Calculate blocked amount from active trades
-        $blockedAmount = \DB::table('ai_trading_orders')
+        $blockedAmount = (float) (\DB::table('ai_trading_orders')
             ->where('user_id', $login)
             ->where('status', 'COMPLETED') // Active trades
-            ->sum('total_amount') ?? 0;
+            ->sum('total_amount') ?? 0);
 
         // Available balance = Total balance - Blocked amount
-        $availableBalance = $totalBalance - $blockedAmount;
+        $availableBalance = round($totalBalance - $blockedAmount, 2);
+        $minWithdraw = 100;
 
-        if ($availableBalance < 1) {
+        if ($availableBalance < $minWithdraw) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Insufficient available balance. Minimum balance of ₹1 is required for withdrawal.',
+                'message' => "Insufficient available balance. Minimum ₹{$minWithdraw} is required for withdrawal.",
                 'data' => [
-                    'total_balance' => $totalBalance,
-                    'blocked_amount' => $blockedAmount,
+                    'total_balance' => round($totalBalance, 2),
+                    'blocked_amount' => round($blockedAmount, 2),
                     'available_balance' => $availableBalance,
-                    'min_withdraw_amount' => 1,
+                    'min_withdraw_amount' => $minWithdraw,
                 ]
             ], 200);
         }
@@ -284,11 +306,11 @@ class WithdrawalRequestController extends Controller
             'message' => 'Withdrawal is available.',
             'data' => [
                 'user' => $user,
-                'total_balance' => $totalBalance,
-                'blocked_amount' => $blockedAmount,
+                'total_balance' => round($totalBalance, 2),
+                'blocked_amount' => round($blockedAmount, 2),
                 'available_balance' => $availableBalance,
                 'balance' => $availableBalance, // For backward compatibility
-                'min_withdraw_amount' => 100,
+                'min_withdraw_amount' => $minWithdraw,
             ]
         ], 200);
     }
