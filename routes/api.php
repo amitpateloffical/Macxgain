@@ -27,6 +27,7 @@ use App\Http\Controllers\LeverageSettingController;
 use App\Http\Controllers\SupportSettingController;
 use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\SystemSettingController;
+use App\Http\Controllers\MetricsController;
 
 
 
@@ -52,6 +53,11 @@ use App\Http\Controllers\SystemSettingController;
 Route::get('/auth/token', function () {
     return response()->json(['message' => 'Not found'], 404);
 });
+
+// API metrics (Prometheus text + JSON summary) — token / local only
+Route::get('/metrics', [MetricsController::class, 'prometheus']);
+Route::get('/metrics/summary', [MetricsController::class, 'summary']);
+Route::post('/metrics/reset', [MetricsController::class, 'reset']);
 
 // Public site branding (name + logo) for login/landing/app chrome
 Route::get('/branding', [SystemSettingController::class, 'branding']);

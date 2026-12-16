@@ -1,0 +1,203 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "table",
+      "title": "Per-API stats (last 15m)",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (method, route) (increase(api_http_requests_total[15m]))",
+          "format": "table",
+          "instant": true,
+          "refId": "reqs"
+        },
+        {
+          "expr": "sum by (method, route) (increase(api_http_requests_total{status=~\"4..|5..\"}[15m]))",
+          "format": "table",
+          "instant": true,
+          "refId": "errs"
+        },
+        {
+          "expr": "sum by (method, route) (increase(api_http_request_duration_seconds_sum[15m])) / clamp_min(sum by (method, route) (increase(api_http_request_duration_seconds_count[15m])), 1)",
+          "format": "table",
+          "instant": true,
+          "refId": "avg"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, method, route) (rate(api_http_request_duration_seconds_bucket[15m])))",
+          "format": "table",
+          "instant": true,
+          "refId": "p95"
+        },
+        {
+          "expr": "sum by (method, route) (increase(api_http_slow_requests_total[15m])) or sum by (method, route) (increase(api_http_requests_total[15m]) * 0)",
+          "format": "table",
+          "instant": true,
+          "refId": "slow"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "seriesToColumns",
+          "options": {
+            "byField": "route"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true
+            },
+            "renameByName": {
+              "Value #reqs": "Requests",
+              "Value #errs": "Errors",
+              "Value #avg": "Avg latency (s)",
+              "Value #p95": "p95 (s)",
+              "Value #slow": "Slow",
+              "method": "Method",
+              "route": "API route"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "decimals": 3
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Requests",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Top APIs by traffic",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum(rate(api_http_requests_total[1m])) by (route))",
+          "legendFormat": "{{route}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 12,
+            "showPoints": "never"
+          }
+        }
+      }
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "trade",
+    "api",
+    "routes"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Trade \u2014 API by Route",
+  "uid": "macxgain-api-by-route",
+  "version": 1
+}

@@ -287,11 +287,8 @@ export default {
   },
   methods: {
     getApiBaseUrl() {
-      // For production, we need to use the same domain as the frontend
-      // since API routes might not be properly configured on production server
-      return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-        ? '' 
-        : 'https://macxgain.com';
+      // Always same-origin (good-trade.online / local) — never hardcode an old domain
+      return window.location.origin;
     },
     
     async makeApiCall(endpoint, options = {}) {
@@ -307,7 +304,6 @@ export default {
         headers: { ...defaultHeaders, ...options.headers }
       };
       
-      // Try production API first
       try {
         const response = await fetch(`${this.getApiBaseUrl()}${endpoint}`, requestOptions);
         
@@ -319,9 +315,8 @@ export default {
         
         return response;
       } catch (error) {
-        // If production API fails, show proper error message
-        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && error.message === 'API_NOT_CONFIGURED') {
-          throw new Error('Backup API is not configured on the production server. Please contact administrator to set up backup functionality.');
+        if (error.message === 'API_NOT_CONFIGURED') {
+          throw new Error('Backup API is not configured on the server. Please contact administrator.');
         }
         throw error;
       }

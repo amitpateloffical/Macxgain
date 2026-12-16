@@ -1,9 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\MetricsController;
 
-// Route::post('/resetPassword', [ResetPasswordController::class, 'reset'])->name('resetPassword');
+// Prometheus scrape (must be before SPA catch-all)
+Route::get('/metrics', [MetricsController::class, 'prometheus']);
 
 Route::view('/{any}', 'app')->where('any', '.*');

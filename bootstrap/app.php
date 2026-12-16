@@ -19,7 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'allowed.origin' => \App\Http\Middleware\EnsureAllowedOrigin::class,
         ]);
         // Block API calls from localhost / other sites (only good-trade.online)
+        // Record per-route latency / error metrics for Grafana
         $middleware->api(prepend: [
+            // Metrics outermost so origin-denied / auth failures still count
+            \App\Http\Middleware\RecordApiMetrics::class,
             \App\Http\Middleware\EnsureAllowedOrigin::class,
         ]);
     })

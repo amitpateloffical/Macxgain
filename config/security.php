@@ -27,6 +27,9 @@ return [
         'api/market-data/ingest',
         'api/truedata/options/premiums',
         'api/truedata/live-data',
+        'api/metrics',
+        'api/metrics/*',
+        'metrics',
     ],
 
 ];
