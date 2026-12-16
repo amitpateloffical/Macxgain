@@ -284,11 +284,19 @@ class AdminPaymentCollectorController extends Controller
     }
 
     /**
-     * Get primary payment collector for users
+     * Get primary payment collector for authenticated users (deposit QR / bank details)
      */
     public function getPrimary(): JsonResponse
     {
         try {
+            $actor = auth('api')->user() ?: auth()->user();
+            if (!$actor) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated',
+                ], 401);
+            }
+
             $primary = AdminPaymentCollector::getPrimary();
 
             if (!$primary) {

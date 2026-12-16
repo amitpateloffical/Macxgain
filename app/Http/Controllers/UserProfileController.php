@@ -52,7 +52,21 @@ class UserProfileController extends Controller
 
     public function updateUserProfile(Request $request, $encodedId)
 {
-    $id = base64_decode($encodedId);
+    $actor = Auth::guard('api')->user();
+    if (!$actor) {
+        return response()->json(['message' => 'Unauthenticated'], 401);
+    }
+
+    $id = (int) base64_decode((string) $encodedId, true);
+    if ($id <= 0) {
+        return response()->json(['message' => 'Invalid user id'], 400);
+    }
+
+    // Non-admins may only update their own profile (blocks URL/id swap IDOR).
+    if (!(bool) ($actor->is_admin ?? false) && (int) $actor->id !== $id) {
+        return response()->json(['message' => 'Unauthorized'], 403);
+    }
+
     $user = User::find($id);
 
     if (!$user) {
@@ -154,7 +168,10 @@ class UserProfileController extends Controller
 
     $user->save();
 
-    return response()->json(['message' => 'Profile updated successfully', 'data' => $user]);
+    $safe = $user->toArray();
+    unset($safe['password'], $safe['remember_token']);
+
+    return response()->json(['message' => 'Profile updated successfully', 'data' => $safe]);
 }
 
 

@@ -131,11 +131,33 @@ class UserController extends Controller
     public function show($id)
     {
         try {
-            $user = User::findOrFail($id);
+            $actor = Auth::guard('api')->user();
+            if (!$actor) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+            }
 
-            // Get user data with password included for admin view
+            $targetId = (int) $id;
+            $isAdmin = (bool) ($actor->is_admin ?? false);
+            if (!$isAdmin && (int) $actor->id !== $targetId) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+
+            $user = User::findOrFail($targetId);
             $userData = $user->toArray();
-            $userData['password'] = $user->password; // Include password for admin view
+            // Never return password / secrets over the API
+            unset($userData['password'], $userData['remember_token']);
+
+            // Non-admins only get their own safe profile slice (no other users' bank/KYC).
+            if (!$isAdmin) {
+                $userData = array_intersect_key($userData, array_flip([
+                    'id', 'name', 'email', 'phone', 'profile_image', 'status',
+                    'bank_name', 'account_no', 'ifsc_code',
+                    'aadhar_number', 'pan_number', 'address',
+                    'aadhar_front_image', 'aadhar_back_image', 'pan_card_image',
+                    'kyc_status', 'kyc_reject_reason', 'ai_predictions_enabled',
+                    'created_at', 'updated_at', 'last_login_at',
+                ]));
+            }
 
             return response()->json([
                 'success' => true,

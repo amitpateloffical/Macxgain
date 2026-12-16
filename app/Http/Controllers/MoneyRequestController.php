@@ -75,9 +75,11 @@ class MoneyRequestController extends Controller
         // Pagination
         $perPage = $request->get('perPage', 10);
         $requests = $query->paginate($perPage);
+        $isAdmin = (bool) (Auth::guard('api')->user()->is_admin ?? false);
+        $items = collect($requests->items())->map(fn ($row) => $this->scrubMoneyPayload($row, $isAdmin))->values();
 
         return response([
-            'data' => $requests->items(),
+            'data' => $items,
             'total' => $requests->total(),
             'message' => 'success'
         ], 200);
@@ -89,11 +91,12 @@ class MoneyRequestController extends Controller
         
         // Authorization - user can only see their own requests unless admin
         $user = Auth::guard('api')->user();
-        if (!$user->is_admin && $request->request_by != $user->id && $request->request_create_for != $user->id) {
+        $isAdmin = (bool) ($user->is_admin ?? false);
+        if (!$isAdmin && $request->request_by != $user->id && $request->request_create_for != $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json(['data' => $request]);
+        return response()->json(['data' => $this->scrubMoneyPayload($request, $isAdmin)]);
     }
 
     public function update(Request $request, $id)
@@ -183,4 +186,26 @@ class MoneyRequestController extends Controller
     return response()->json(['message' => 'Status updated.']);
 }
 
+    private function scrubMoneyPayload($moneyRequest, bool $isAdmin)
+    {
+        $payload = $moneyRequest->toArray();
+        foreach (['requester', 'recipient'] as $rel) {
+            if (!empty($payload[$rel]) && is_array($payload[$rel])) {
+                $payload[$rel] = $this->publicUserSlice($payload[$rel], $isAdmin);
+            }
+        }
+        return $payload;
+    }
+
+    private function publicUserSlice(array $user, bool $isAdmin): array
+    {
+        if ($isAdmin) {
+            unset($user['password'], $user['remember_token']);
+            return $user;
+        }
+
+        return array_intersect_key($user, array_flip([
+            'id', 'name', 'email', 'phone', 'profile_image', 'status',
+        ]));
+    }
 }

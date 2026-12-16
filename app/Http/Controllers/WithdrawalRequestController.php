@@ -40,9 +40,11 @@ class WithdrawalRequestController extends Controller
 
         $perPage = $request->get('perPage', 10);
         $requests = $query->paginate($perPage);
+        $isAdmin = (bool) (Auth::guard('api')->user()->is_admin ?? false);
+        $items = collect($requests->items())->map(fn ($row) => $this->scrubWithdrawalPayload($row, $isAdmin))->values();
 
         return response()->json([
-            'data' => $requests->items(),
+            'data' => $items,
             'total' => $requests->total(),
             'message' => 'success'
         ], 200);
@@ -97,12 +99,13 @@ class WithdrawalRequestController extends Controller
     {
         $withdrawal = WithdrawalRequest::with(['requester', 'recipient', 'approver'])->findOrFail($id);
         $user = Auth::guard('api')->user();
+        $isAdmin = (bool) ($user->is_admin ?? false);
 
-        if (!$user->is_admin && $withdrawal->request_by != $user->id && $withdrawal->request_create_for != $user->id) {
+        if (!$isAdmin && $withdrawal->request_by != $user->id && $withdrawal->request_create_for != $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json(['data' => $withdrawal]);
+        return response()->json(['data' => $this->scrubWithdrawalPayload($withdrawal, $isAdmin)]);
     }
 
     public function update(Request $request, $id)
@@ -319,7 +322,15 @@ class WithdrawalRequestController extends Controller
             'status' => 'success',
             'message' => 'Withdrawal is available.',
             'data' => [
-                'user' => $user,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'bank_name' => $user->bank_name,
+                    'account_no' => $user->account_no,
+                    'ifsc_code' => $user->ifsc_code,
+                ],
                 'total_balance' => round($totalBalance, 2),
                 'blocked_amount' => round($blockedAmount, 2),
                 'available_balance' => $availableBalance,
@@ -327,5 +338,29 @@ class WithdrawalRequestController extends Controller
                 'min_withdraw_amount' => $minWithdraw,
             ]
         ], 200);
+    }
+
+    /** Strip other users' KYC/bank PII from nested relations for non-admins. */
+    private function scrubWithdrawalPayload($withdrawal, bool $isAdmin)
+    {
+        $payload = $withdrawal->toArray();
+        foreach (['requester', 'recipient', 'approver'] as $rel) {
+            if (!empty($payload[$rel]) && is_array($payload[$rel])) {
+                $payload[$rel] = $this->publicUserSlice($payload[$rel], $isAdmin);
+            }
+        }
+        return $payload;
+    }
+
+    private function publicUserSlice(array $user, bool $isAdmin): array
+    {
+        if ($isAdmin) {
+            unset($user['password'], $user['remember_token']);
+            return $user;
+        }
+
+        return array_intersect_key($user, array_flip([
+            'id', 'name', 'email', 'phone', 'profile_image', 'status',
+        ]));
     }
 }

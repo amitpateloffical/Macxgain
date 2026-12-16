@@ -84,6 +84,10 @@ class SegmentRequestController extends Controller
 
     public function adminIndex(Request $request)
     {
+        if ($deny = $this->assertAdmin($request)) {
+            return $deny;
+        }
+
         $status = $request->query('status');
         $query = DB::table('segment_requests as sr')
             ->join('users as u', 'u.id', '=', 'sr.user_id')
@@ -123,6 +127,10 @@ class SegmentRequestController extends Controller
 
     public function viewStatement(Request $request, int $id)
     {
+        if ($deny = $this->assertAdmin($request)) {
+            return $deny;
+        }
+
         $row = DB::table('segment_requests')->where('id', $id)->first();
         if (!$row || empty($row->bank_statement_path)) {
             return response()->json(['success' => false, 'message' => 'Bank statement not found'], 404);
@@ -146,6 +154,10 @@ class SegmentRequestController extends Controller
 
     public function approve(Request $request, int $id)
     {
+        if ($deny = $this->assertAdmin($request)) {
+            return $deny;
+        }
+
         $row = DB::table('segment_requests')->where('id', $id)->first();
         if (!$row) {
             return response()->json(['success' => false, 'message' => 'Request not found'], 404);
@@ -169,6 +181,10 @@ class SegmentRequestController extends Controller
 
     public function reject(Request $request, int $id)
     {
+        if ($deny = $this->assertAdmin($request)) {
+            return $deny;
+        }
+
         $reason = trim((string) $request->input('reason', ''));
         $updated = DB::table('segment_requests')
             ->where('id', $id)
@@ -188,5 +204,17 @@ class SegmentRequestController extends Controller
             'success' => true,
             'message' => 'Segment request rejected.',
         ]);
+    }
+
+    private function assertAdmin(Request $request)
+    {
+        $user = $request->user('api') ?: $request->user();
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+        }
+        if (!(bool) ($user->is_admin ?? false)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+        return null;
     }
 }

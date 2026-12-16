@@ -48,7 +48,10 @@ use App\Http\Controllers\SystemSettingController;
 //     return $request->user();
 // });
 
-Route::get('/auth/token', [AuthController::class, 'displayAccessToken']);
+// Old token dump endpoint — permanently disabled (was a public secret leak)
+Route::get('/auth/token', function () {
+    return response()->json(['message' => 'Not found'], 404);
+});
 
 // Public site branding (name + logo) for login/landing/app chrome
 Route::get('/branding', [SystemSettingController::class, 'branding']);
@@ -65,27 +68,19 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::post('/register', [UserProfileController::class, 'register']);
 });
 
-    Route::middleware('auth:sanctum')->group(function() {
-        Route::post('/logout', [LoginController::class, 'Logout']);
-    });
-Route::get('/getactivity', [ActivityLogController::class, 'index']);
-Route::get('/alluser', [ActivityLogController::class, 'getuser']);
-Route::get('/getlogname', [ActivityLogController::class, 'getlogname']);
+Route::middleware('auth:sanctum')->group(function() {
+    Route::post('/logout', [LoginController::class, 'Logout']);
+});
 
-Route::get('/userprofile', [UserProfileController::class, 'getUserProfile']);
-Route::post('/update-profile/{id}', [UserProfileController::class, 'updateUserProfile']);
-Route::post('/change-password', [UserProfileController::class, 'changePassword']);
-Route::get('/email-logs', [EmailLogsController::class, 'index']);
-Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
-
-
-//customer module
-
-
-
-
-// Wallet deposit / withdrawal (auth required — was previously unscoped and 500'd when guest)
+// Authenticated user profile (self only — ownership enforced in controller)
 Route::middleware('auth:api')->group(function () {
+    Route::get('/userprofile', [UserProfileController::class, 'getUserProfile']);
+    Route::post('/update-profile/{id}', [UserProfileController::class, 'updateUserProfile']);
+    Route::post('/change-password', [UserProfileController::class, 'changePassword']);
+    Route::get('/user-info', [UserController::class, 'getUserInfo']);
+    Route::get('/support-contacts', [SupportSettingController::class, 'publicShow']);
+
+    // Wallet deposit / withdrawal
     Route::post('/money-requests', [MoneyRequestController::class, 'store']);
     Route::get('/money-requests', [MoneyRequestController::class, 'index']);
     Route::put('/money-requests/{id}', [MoneyRequestController::class, 'updateStatus']);
@@ -99,49 +94,11 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/withdrawal-request/{id}', [WithdrawalRequestController::class, 'show']);
     Route::get('/checkBankInfo', [WithdrawalRequestController::class, 'checkBankInfo']);
     Route::get('/withdrawal-balance', [WithdrawalRequestController::class, 'getWithdrawalBalance']);
-});
 
-Route::middleware('auth:api')->get('/user-info', [UserController::class, 'getUserInfo']);
+    // Deposit QR / bank details — logged-in users only (not public)
+    Route::get('/payment-collector/primary', [AdminPaymentCollectorController::class, 'getPrimary']);
 
-// User Management API Routes
-Route::middleware('auth:api')->group(function() {
-    Route::get('/users', [UserController::class, 'index']);
-    Route::post('/users', [UserController::class, 'store']);
-    Route::get('/users/{id}', [UserController::class, 'show']);
-    Route::put('/users/{id}', [UserController::class, 'update']);
-    Route::delete('/users/{id}', [UserController::class, 'destroy']);
-    Route::patch('/users/{id}/status', [UserController::class, 'updateStatus']);
-    Route::patch('/users/{id}/kyc-status', [UserController::class, 'updateKycStatus']);
-
-    Route::post('/total_b', [UserController::class, 'total_b']);
-    
-    // Register Requests API Routes
-    Route::get('/register-requests', [RegisterRequestController::class, 'index']);
-    Route::patch('/register-requests/{id}/approve', [RegisterRequestController::class, 'approve']);
-    Route::patch('/register-requests/{id}/reject', [RegisterRequestController::class, 'reject']);
-
-    // Admin sidebar pending badges
-    Route::get('/admin/pending-counts', \App\Http\Controllers\AdminPendingCountsController::class);
-    
-    // Fund Adjustment API Routes
-    Route::get('/users/search', [FundAdjustController::class, 'searchUsers']);
-    Route::post('/admin/fund-adjust', [FundAdjustController::class, 'adjustFund']);
-    Route::get('/admin/fund-adjustments', [FundAdjustController::class, 'getRecentAdjustments']);
-
-    // Leverage Settings (admin only, enforced in controller)
-    Route::get('/admin/leverage-settings', [LeverageSettingController::class, 'show']);
-    Route::put('/admin/leverage-settings', [LeverageSettingController::class, 'update']);
-
-    // Support contacts (admin write; any auth user can read for Help/Support UI)
-    Route::get('/support-contacts', [SupportSettingController::class, 'publicShow']);
-    Route::get('/admin/support-settings', [SupportSettingController::class, 'show']);
-    Route::put('/admin/support-settings', [SupportSettingController::class, 'update']);
-
-    // System branding (site name + logo)
-    Route::get('/admin/system-settings', [SystemSettingController::class, 'show']);
-    Route::post('/admin/system-settings', [SystemSettingController::class, 'update']);
-
-    // In-app Support Tickets (no third party)
+    // Support tickets (ownership enforced in controller)
     Route::get('/support-tickets/my', [SupportTicketController::class, 'myIndex']);
     Route::post('/support-tickets', [SupportTicketController::class, 'store']);
     Route::get('/support-tickets/{id}', [SupportTicketController::class, 'show']);
@@ -149,6 +106,46 @@ Route::middleware('auth:api')->group(function() {
     Route::post('/support-tickets/{id}/reply', [SupportTicketController::class, 'reply']);
     Route::post('/support-tickets/{id}/close', [SupportTicketController::class, 'close']);
     Route::post('/support-tickets/{id}/reopen', [SupportTicketController::class, 'reopen']);
+
+});
+
+// Admin-only: user CRUD, logs, funds, settings, approvals
+Route::middleware(['auth:api', 'admin'])->group(function () {
+    Route::get('/getactivity', [ActivityLogController::class, 'index']);
+    Route::get('/alluser', [ActivityLogController::class, 'getuser']);
+    Route::get('/getlogname', [ActivityLogController::class, 'getlogname']);
+    Route::get('/email-logs', [EmailLogsController::class, 'index']);
+    Route::get('/login-logs', [EmailLogsController::class, 'getLoginLogs']);
+
+    // Register /users/search before /users/{id} so "search" is not captured as an id
+    Route::get('/users/search', [FundAdjustController::class, 'searchUsers']);
+    Route::get('/users', [UserController::class, 'index']);
+    Route::post('/users', [UserController::class, 'store']);
+    Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id');
+    Route::put('/users/{id}', [UserController::class, 'update'])->whereNumber('id');
+    Route::delete('/users/{id}', [UserController::class, 'destroy'])->whereNumber('id');
+    Route::patch('/users/{id}/status', [UserController::class, 'updateStatus'])->whereNumber('id');
+    Route::patch('/users/{id}/kyc-status', [UserController::class, 'updateKycStatus'])->whereNumber('id');
+    Route::post('/total_b', [UserController::class, 'total_b']);
+
+    Route::get('/register-requests', [RegisterRequestController::class, 'index']);
+    Route::patch('/register-requests/{id}/approve', [RegisterRequestController::class, 'approve']);
+    Route::patch('/register-requests/{id}/reject', [RegisterRequestController::class, 'reject']);
+
+    Route::get('/admin/pending-counts', \App\Http\Controllers\AdminPendingCountsController::class);
+
+    Route::post('/admin/fund-adjust', [FundAdjustController::class, 'adjustFund']);
+    Route::get('/admin/fund-adjustments', [FundAdjustController::class, 'getRecentAdjustments']);
+
+    Route::get('/admin/leverage-settings', [LeverageSettingController::class, 'show']);
+    Route::put('/admin/leverage-settings', [LeverageSettingController::class, 'update']);
+
+    Route::get('/admin/support-settings', [SupportSettingController::class, 'show']);
+    Route::put('/admin/support-settings', [SupportSettingController::class, 'update']);
+
+    Route::get('/admin/system-settings', [SystemSettingController::class, 'show']);
+    Route::post('/admin/system-settings', [SystemSettingController::class, 'update']);
+
     Route::get('/admin/support-tickets', [SupportTicketController::class, 'adminIndex']);
 });
 
@@ -168,9 +165,8 @@ Route::get('/truedata/market-indices', [MarketDataController::class, 'getMarketI
 Route::get('/truedata/live-stock-data', [MarketDataController::class, 'getLiveStockData']);
 Route::post('/truedata/subscribe-symbols', [MarketDataController::class, 'subscribeToSymbols']);
 
-// New Python-based live data routes (temporarily without auth for testing)
+// New Python-based live data routes
 Route::get('/truedata/live-data', [MarketDataController::class, 'getLiveDataFromPython']);
-Route::post('/truedata/trigger-fetch', [MarketDataController::class, 'triggerDataFetch']);
 
 // Market feed ingest (Python scripts push snapshots here; protected by X-Ingest-Token)
 Route::post('/market-data/ingest', [\App\Http\Controllers\MarketDataIngestController::class, 'store']);
@@ -178,9 +174,13 @@ Route::post('/market-data/ingest', [\App\Http\Controllers\MarketDataIngestContro
 // Market history: GET /api/market-data/history/{symbol}?from=2026-12-10 09:15:00&to=...
 Route::get('/market-data/history/{symbol}', [MarketDataController::class, 'getSymbolHistory']);
 
-// Market data update routes
-Route::post('/truedata/update-market-data', [MarketDataController::class, 'updateMarketData']);
 Route::get('/truedata/market-stats', [MarketDataController::class, 'getMarketDataStats']);
+
+// Admin-only market maintenance
+Route::middleware(['auth:api', 'admin'])->group(function () {
+    Route::post('/truedata/trigger-fetch', [MarketDataController::class, 'triggerDataFetch']);
+    Route::post('/truedata/update-market-data', [MarketDataController::class, 'updateMarketData']);
+});
 
 // Options API Routes
 Route::get('/truedata/options/valid-symbols', [MarketDataController::class, 'getValidOptionSymbols']);
@@ -245,8 +245,8 @@ Route::prefix('alphavantage')->group(function() {
     Route::get('/indicators/{symbol}/rsi', [AlphaVantageController::class, 'getRSI']);
 });
 
-// Legacy Upstox routes (for backward compatibility)
-Route::middleware('auth:sanctum')->group(function() {
+// Legacy Upstox / analytics (authenticated users)
+Route::middleware('auth:api')->group(function() {
     Route::get('/upstox/test', [UpstoxController::class, 'testConnection']);
     Route::get('/upstox/dashboard', [UpstoxController::class, 'getDashboardData']);
     Route::get('/upstox/market-quotes', [UpstoxController::class, 'getMarketQuotes']);
@@ -258,23 +258,22 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::get('/upstox/market-indices', [UpstoxController::class, 'getMarketIndices']);
     Route::get('/upstox/live-stock-data', [UpstoxController::class, 'getLiveStockData']);
 
-    // Upstox Analytics Token V2/V3 endpoints (quotes, option chain, candles)
     Route::get('/upstox/v3/health', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'health']);
     Route::get('/upstox/v3/quotes', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'quotes']);
     Route::get('/upstox/v3/option-chain/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'optionChain']);
     Route::get('/upstox/v3/option-contracts/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'optionContracts']);
     Route::get('/upstox/v3/candles/intraday/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'intradayCandles']);
     Route::get('/upstox/v3/candles/historical/{symbol}', [\App\Http\Controllers\UpstoxAnalyticsController::class, 'historicalCandles']);
-    
-    // Analytics API Routes
+});
+
+// Admin-only: analytics, payment collectors, backups
+Route::middleware(['auth:api', 'admin'])->group(function () {
     Route::get('/analytics', [AnalyticsController::class, 'getAnalyticsData']);
-    
-    // Admin Payment Collector Routes
+
     Route::apiResource('admin-payment-collectors', AdminPaymentCollectorController::class);
     Route::patch('/admin-payment-collectors/{id}/primary', [AdminPaymentCollectorController::class, 'markAsPrimary']);
     Route::patch('/admin-payment-collectors/{id}/toggle-status', [AdminPaymentCollectorController::class, 'toggleStatus']);
-    
-    // Backup Routes
+
     Route::get('/backups', [BackupController::class, 'index']);
     Route::post('/backups/create', [BackupController::class, 'create']);
     Route::get('/backups/{backupId}/download', [BackupController::class, 'download']);
@@ -282,32 +281,34 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::delete('/backups/{backupId}', [BackupController::class, 'delete']);
 });
 
-// Public Payment Collector Routes (for users to see payment details)
-Route::get('/payment-collector/primary', [AdminPaymentCollectorController::class, 'getPrimary']);
-
-// AI Trading API Routes
+// AI Trading API Routes (auth + ownership checks in controller)
 Route::middleware('auth:api')->group(function() {
     Route::get('/ai-predictions/today', [\App\Http\Controllers\AiPredictionController::class, 'today']);
-    Route::get('/ai-predictions/admin', [\App\Http\Controllers\AiPredictionController::class, 'adminIndex']);
-    Route::post('/ai-predictions/generate', [\App\Http\Controllers\AiPredictionController::class, 'generate']);
 
     Route::post('/ai-trading/execute-trade', [AITradingController::class, 'executeTrade']);
     Route::post('/ai-trading/place-stock-order', [AITradingController::class, 'placeStockOrder']);
-    Route::post('/ai-trading/add-initial-funds', [AITradingController::class, 'addInitialFunds']);
     Route::get('/ai-trading/debug-balance', [AITradingController::class, 'debugBalance']);
     Route::get('/ai-trading/user-orders/{userId}', [AITradingController::class, 'getUserOrders']);
     Route::get('/ai-trading/user-balance/{userId}', [AITradingController::class, 'getUserBalance']);
-    Route::get('/ai-trading/orders', [AITradingController::class, 'getAllOrders']);
     Route::patch('/ai-trading/orders/{orderId}/cancel', [AITradingController::class, 'cancelOrder']);
     Route::post('/ai-trading/orders/{orderId}/exit', [AITradingController::class, 'exitTrade']);
     Route::get('/ai-trading/orders/{orderId}/details', [AITradingController::class, 'getTradeDetails']);
     Route::get('/ai-trading/users/{userId}/live-pnl', [AITradingController::class, 'getLivePnL']);
     Route::get('/ai-trading/market-status', [AITradingController::class, 'getMarketStatus']);
-    Route::get('/ai-trading/stats', [AITradingController::class, 'getTradingStats']);
 
-    // Segment Activation Requests (User + Admin)
     Route::get('/segment-requests/my', [\App\Http\Controllers\SegmentRequestController::class, 'mySegments']);
     Route::post('/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'requestActivation']);
+});
+
+// AI Trading / segments — admin only
+Route::middleware(['auth:api', 'admin'])->group(function () {
+    Route::get('/ai-predictions/admin', [\App\Http\Controllers\AiPredictionController::class, 'adminIndex']);
+    Route::post('/ai-predictions/generate', [\App\Http\Controllers\AiPredictionController::class, 'generate']);
+
+    Route::post('/ai-trading/add-initial-funds', [AITradingController::class, 'addInitialFunds']);
+    Route::get('/ai-trading/orders', [AITradingController::class, 'getAllOrders']);
+    Route::get('/ai-trading/stats', [AITradingController::class, 'getTradingStats']);
+
     Route::get('/admin/segment-requests', [\App\Http\Controllers\SegmentRequestController::class, 'adminIndex']);
     Route::get('/admin/segment-requests/{id}/statement', [\App\Http\Controllers\SegmentRequestController::class, 'viewStatement']);
     Route::post('/admin/segment-requests/{id}/approve', [\App\Http\Controllers\SegmentRequestController::class, 'approve']);

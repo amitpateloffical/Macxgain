@@ -504,11 +504,25 @@ class AITradingController extends Controller
     }
 
     /**
-     * Add initial funds for testing purposes
+     * Add initial funds for testing purposes (admin only)
      */
     public function addInitialFunds(Request $request): JsonResponse
     {
         try {
+            $actor = auth()->user();
+            if (!$actor) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+            if (!(bool) ($actor->is_admin ?? false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized'
+                ], 403);
+            }
+
             $validator = Validator::make($request->all(), [
                 'amount' => 'required|numeric|min:100|max:100000'
             ]);
@@ -521,16 +535,9 @@ class AITradingController extends Controller
                 ], 400);
             }
 
-            if ($kycError = $this->checkKycApproved((int) $request->user_id)) {
+            $userId = (int) $actor->id;
+            if ($kycError = $this->checkKycApproved($userId)) {
                 return $kycError;
-            }
-
-            $userId = auth()->id();
-            if (!$userId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not authenticated'
-                ], 401);
             }
 
             $amount = $request->input('amount');
@@ -775,6 +782,10 @@ class AITradingController extends Controller
                     'success' => false,
                     'message' => 'Order not found'
                 ], 404);
+            }
+
+            if ($deny = $this->assertSameUserOrAdmin((int) $order->user_id)) {
+                return $deny;
             }
 
             if ($order->status !== 'PENDING') {
@@ -1487,6 +1498,14 @@ class AITradingController extends Controller
     public function getTradingStats(): JsonResponse
     {
         try {
+            $actor = auth()->user();
+            if (!$actor || !(bool) ($actor->is_admin ?? false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 403);
+            }
+
             $stats = [
                 'total_orders' => DB::table('ai_trading_orders')->count(),
                 'total_volume' => DB::table('ai_trading_orders')->sum('total_amount'),

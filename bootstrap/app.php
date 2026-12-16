@@ -14,6 +14,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Trust proxies for HTTPS detection
         $middleware->trustProxies(at: '*');
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'allowed.origin' => \App\Http\Middleware\EnsureAllowedOrigin::class,
+        ]);
+        // Block API calls from localhost / other sites (only good-trade.online)
+        $middleware->api(prepend: [
+            \App\Http\Middleware\EnsureAllowedOrigin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
