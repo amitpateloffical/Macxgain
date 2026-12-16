@@ -829,9 +829,6 @@ class MarketDataController extends Controller
             $marketStatus = $this->marketStatusService->getMarketStatus();
             $isMarketOpen = ($marketStatus['status'] ?? 'CLOSED') === 'OPEN';
             
-            // Use fixed underlying price for now (will be made dynamic later)
-            $underlyingPrice = 25000;
-
             // Try free market data service for option chain first
             $freeResp = $this->freeMarketDataService->getOptionChain($symbol, $expiry);
             if ($freeResp['success'] && !empty($freeResp['data'])) {
@@ -858,12 +855,20 @@ class MarketDataController extends Controller
                     ?? ($freeResp['data'][0]['expiry'] ?? null)
                     ?? $expiry;
 
+                // Prefer live spot from chain/API/market_data — never hardcode 25000
+                $underlyingPrice = (float) ($freeResp['underlying_price']
+                    ?? ($freeResp['data'][0]['underlying_spot_price'] ?? 0)
+                    ?? 0);
+                if ($underlyingPrice <= 0) {
+                    $underlyingPrice = (float) ($this->getUnderlyingFromMarketData(strtoupper((string) $symbol)) ?? 0);
+                }
+
                 return response()->json([
                     'success' => true,
                     'data' => $freeResp['data'],
                     'symbol' => $symbol,
                     'expiry' => $resolvedExpiry,
-                    'underlying_price' => $underlyingPrice,
+                    'underlying_price' => $underlyingPrice > 0 ? $underlyingPrice : null,
                     'data_source' => $freeResp['source'] ?? 'Free API (1-2 min delayed)',
                     'message' => $message,
                     'total_options' => count($freeResp['data']),

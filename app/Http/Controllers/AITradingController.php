@@ -933,6 +933,9 @@ class AITradingController extends Controller
             }
 
             // exit_price is per-lot total (unit × lot_size); order total_amount = entry unit × lot_size × quantity
+            $exitUnitPrice = round((float) $exitUnitPrice, 4);
+            $exitPrice = round((float) $exitPrice, 4);
+            $currentPrice = round((float) $currentPrice, 4);
             $pnl = round(((float) $exitPrice * (int) $order->quantity) - (float) $order->total_amount, 2);
             
             // Start database transaction
@@ -958,10 +961,10 @@ class AITradingController extends Controller
                     ->value('running_balance');
 
                 // Calculate final balance: unblocked amount is exit_amount; for options, use provided exit_price if any
-                $blockedAmount = $order->total_amount; // Amount that was blocked
-                $effectiveExitPrice = $exitPrice ?? $currentPrice; // total exit per unit
-                $exitAmount = $effectiveExitPrice * $order->quantity;
-                $finalBalance = ($currentTotalBalance - $blockedAmount) + $exitAmount;
+                $blockedAmount = (float) $order->total_amount; // Amount that was blocked
+                $effectiveExitPrice = (float) ($exitPrice ?? $currentPrice); // total exit per qty unit
+                $exitAmount = round($effectiveExitPrice * (int) $order->quantity, 2);
+                $finalBalance = round(((float) $currentTotalBalance - $blockedAmount) + $exitAmount, 2);
 
                 // Create wallet transaction for trade exit (unblock + P&L)
                 DB::table('wallet_transactions')->insert([
