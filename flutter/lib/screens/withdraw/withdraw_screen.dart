@@ -17,7 +17,9 @@ class WithdrawScreen extends StatefulWidget {
 
 class _WithdrawScreenState extends State<WithdrawScreen> {
   final _amount = TextEditingController();
+  final _amountFocus = FocusNode();
   final _formKey = GlobalKey<FormState>();
+  final _formKeyScroll = GlobalKey();
   final _inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 
   bool _loading = true;
@@ -35,6 +37,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
   @override
   void dispose() {
     _amount.dispose();
+    _amountFocus.dispose();
     super.dispose();
   }
 
@@ -123,8 +126,18 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
   }
 
   void _scrollToForm() {
-    // Form is near top; focus amount field
-    FocusScope.of(context).requestFocus(FocusNode());
+    final ctx = _formKeyScroll.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _amountFocus.requestFocus();
+    });
   }
 
   @override
@@ -194,24 +207,36 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                   ),
                   const SizedBox(height: 12),
                   GtSectionCard(
+                    key: _formKeyScroll,
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('New withdrawal', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15)),
+                          Text(
+                            'New withdrawal',
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: GtColors.ink),
+                          ),
                           const SizedBox(height: 12),
-                          GtField(
+                          TextFormField(
                             controller: _amount,
-                            label: 'Amount (₹)',
-                            helperText: 'Minimum ₹100 · credited to linked bank',
+                            focusNode: _amountFocus,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            prefixIcon: const Icon(Icons.currency_rupee),
+                            textInputAction: TextInputAction.done,
+                            enableInteractiveSelection: true,
+                            style: GtField.valueStyle,
+                            cursorColor: GtColors.accentDeep,
+                            onFieldSubmitted: (_) => _submit(),
                             validator: (v) {
                               final n = num.tryParse((v ?? '').trim());
                               if (n == null || n < 100) return 'Minimum ₹100';
                               return null;
                             },
+                            decoration: GtField.decoration(
+                              label: 'Amount (₹)',
+                              helperText: 'Minimum ₹100 · credited to linked bank',
+                              prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 20),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           SizedBox(

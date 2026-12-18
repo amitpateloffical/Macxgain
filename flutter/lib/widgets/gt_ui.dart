@@ -260,11 +260,13 @@ class GtField extends StatelessWidget {
   const GtField({
     super.key,
     this.controller,
+    this.focusNode,
     required this.label,
     this.readOnly = false,
     this.maxLines = 1,
     this.keyboardType,
     this.textCapitalization = TextCapitalization.none,
+    this.textInputAction,
     this.obscureText = false,
     this.prefixIcon,
     this.suffixIcon,
@@ -272,14 +274,17 @@ class GtField extends StatelessWidget {
     this.onChanged,
     this.validator,
     this.autofillHints,
+    this.autofocus = false,
   });
 
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String label;
   final bool readOnly;
   final int maxLines;
   final TextInputType? keyboardType;
   final TextCapitalization textCapitalization;
+  final TextInputAction? textInputAction;
   final bool obscureText;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -287,6 +292,7 @@ class GtField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
   final Iterable<String>? autofillHints;
+  final bool autofocus;
 
   static TextStyle get valueStyle => GoogleFonts.inter(
         fontSize: 15,
@@ -313,6 +319,7 @@ class GtField extends StatelessWidget {
       suffixIcon: suffixIcon,
       prefixIconColor: GtColors.muted,
       suffixIconColor: GtColors.muted,
+      prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -321,6 +328,14 @@ class GtField extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: GtColors.accentDeep, width: 1.5),
       ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: GtColors.danger, width: 1),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: GtColors.danger, width: 1.5),
+      ),
     );
   }
 
@@ -328,12 +343,17 @@ class GtField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
       readOnly: readOnly,
       // Keep enabled so Material doesn't fade value text to ~38% opacity.
       enabled: true,
+      showCursor: !readOnly,
+      enableInteractiveSelection: true,
       maxLines: obscureText ? 1 : maxLines,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
+      textInputAction: textInputAction,
       obscureText: obscureText,
       onChanged: onChanged,
       validator: validator,
