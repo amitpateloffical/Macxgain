@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\EmailLogs;
 use App\Models\LoginLog;
+use App\Support\Branding;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,6 +14,8 @@ use URL;
 use DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Log;
 use Auth;
 use App\Models\WalletTransaction;
@@ -20,6 +23,122 @@ use App\Models\WalletTransaction;
 
 class LoginController extends Controller
 {
+    private const ADMIN_OTP_TTL_MINUTES = 10;
+    private const ADMIN_OTP_MAX_ATTEMPTS = 5;
+    private const ADMIN_OTP_COOLDOWN_SECONDS = 60;
+
+    private function adminOtpKey(string $email, string $suffix): string
+    {
+        return 'admin_login_' . $suffix . ':' . sha1(strtolower(trim($email)));
+    }
+
+    private function isAdminUser(User $user): bool
+    {
+        return (bool) ($user->is_admin ?? false);
+    }
+
+    private function issueSession(Request $request, User $user, bool $upgradePassword = false, ?string $plainPassword = null)
+    {
+        if ($upgradePassword && $plainPassword !== null) {
+            $user->password = Hash::make($plainPassword);
+            $user->save();
+        }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+        $user->update(['last_login_at' => Carbon::now()]);
+
+        LoginLog::create([
+            'user_id' => $user->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->header('User-Agent'),
+            'login_at' => Carbon::now(),
+        ]);
+
+        return response()->json([
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => $user->fresh(),
+        ]);
+    }
+
+    private function sendAdminLoginOtp(User $user): array
+    {
+        $email = strtolower(trim((string) $user->email));
+        $cooldownKey = $this->adminOtpKey($email, 'cooldown');
+        $cooldownUntil = Cache::get($cooldownKey);
+        if ($cooldownUntil && $cooldownUntil > time()) {
+            $retryAfter = (int) ($cooldownUntil - time());
+
+            return [
+                'ok' => false,
+                'status' => 429,
+                'payload' => [
+                    'requires_otp' => true,
+                    'success' => false,
+                    'message' => "Please wait {$retryAfter} seconds before requesting a new OTP.",
+                    'error_type' => 'cooldown',
+                    'retry_after' => $retryAfter,
+                ],
+            ];
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        Cache::put($this->adminOtpKey($email, 'otp'), [
+            'otp' => $otp,
+            'user_id' => $user->id,
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES)->timestamp,
+        ], now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES));
+
+        Cache::put(
+            $cooldownKey,
+            time() + self::ADMIN_OTP_COOLDOWN_SECONDS,
+            now()->addSeconds(self::ADMIN_OTP_COOLDOWN_SECONDS)
+        );
+
+        try {
+            $siteName = Branding::name();
+            $name = $user->name ?: 'Admin';
+            Mail::send(
+                ['html' => 'emails.admin-login-otp', 'text' => 'emails.admin-login-otp-text'],
+                ['name' => $name, 'otp' => $otp],
+                function ($message) use ($email, $name, $siteName) {
+                    $message->from(config('mail.from.address'), $siteName)
+                        ->to($email, $name)
+                        ->subject($siteName . ' - Admin login OTP');
+                }
+            );
+            Log::info('Admin login OTP sent', ['user_id' => $user->id]);
+        } catch (\Throwable $e) {
+            Log::error('Admin login OTP email failed', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 500,
+                'payload' => [
+                    'requires_otp' => true,
+                    'success' => false,
+                    'message' => 'Could not send OTP email. Please try again.',
+                    'error_type' => 'mail_failed',
+                ],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'requires_otp' => true,
+                'success' => true,
+                'message' => 'OTP sent to your admin email. Enter it to complete login.',
+                'email' => $email,
+                'otp_expires_in' => self::ADMIN_OTP_TTL_MINUTES * 60,
+            ],
+        ];
+    }
     
     public function index()
     {
@@ -59,29 +178,129 @@ class LoginController extends Controller
             return response()->json(['error' => 'User is inactive'], 403); // 403 Forbidden or another code you prefer
         }
 
-        // Upgrade a legacy plain-text password to a bcrypt hash on successful login
-        if (!$isHashed) {
-            $user->password = Hash::make((string) $request->password);
+        // Admin: email+password OK → OTP challenge (no token yet)
+        if ($this->isAdminUser($user)) {
+            if (!$isHashed) {
+                // Keep pending upgrade until OTP succeeds
+                Cache::put(
+                    $this->adminOtpKey(strtolower(trim((string) $user->email)), 'pwd_upgrade'),
+                    (string) $request->password,
+                    now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES)
+                );
+            }
+            $sent = $this->sendAdminLoginOtp($user);
+
+            return response()->json($sent['payload'], $sent['status']);
         }
-        
-        $token = $user->createToken('auth_token')->plainTextToken;
-        
-        // Update last_login_at timestamp
-        $user->update(['last_login_at' => Carbon::now()]);
-       
-        $ipAddress = $request->ip();
-        $userAgent = $request->header('User-Agent');
-        LoginLog::create([
-            'user_id'    => $user->id,
-            'ip_address' => $ipAddress,
-            'user_agent' => $userAgent,
-            'login_at'   => Carbon::now(),
+
+        return $this->issueSession(
+            $request,
+            $user,
+            !$isHashed,
+            !$isHashed ? (string) $request->password : null
+        );
+    }
+
+    /**
+     * Complete admin login after email OTP verification.
+     */
+    public function verifyAdminOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+            'otp' => 'required|digits:6',
         ]);
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $user,
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors(), 'success' => false], 422);
+        }
+
+        $email = strtolower(trim((string) $request->email));
+        $otpKey = $this->adminOtpKey($email, 'otp');
+        $data = Cache::get($otpKey);
+
+        if (!$data) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OTP expired or not requested. Please sign in again.',
+                'error_type' => 'otp_expired',
+            ], 422);
+        }
+
+        if (($data['attempts'] ?? 0) >= self::ADMIN_OTP_MAX_ATTEMPTS) {
+            Cache::forget($otpKey);
+            return response()->json([
+                'success' => false,
+                'message' => 'Too many wrong attempts. Please sign in again for a new OTP.',
+                'error_type' => 'too_many_attempts',
+            ], 429);
+        }
+
+        if (!hash_equals((string) ($data['otp'] ?? ''), (string) $request->otp)) {
+            $data['attempts'] = (int) ($data['attempts'] ?? 0) + 1;
+            Cache::put($otpKey, $data, now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES));
+            $left = self::ADMIN_OTP_MAX_ATTEMPTS - $data['attempts'];
+
+            return response()->json([
+                'success' => false,
+                'message' => $left > 0
+                    ? "Incorrect OTP. {$left} attempt(s) left."
+                    : 'Incorrect OTP. Please sign in again for a new code.',
+                'error_type' => 'invalid_otp',
+            ], 422);
+        }
+
+        $user = User::find($data['user_id'] ?? 0);
+        if (!$user || !$this->isAdminUser($user) || $user->status === 'I') {
+            Cache::forget($otpKey);
+            return response()->json([
+                'success' => false,
+                'message' => 'Admin account not available. Please sign in again.',
+                'error_type' => 'invalid_user',
+            ], 403);
+        }
+
+        Cache::forget($otpKey);
+        $upgradePlain = Cache::pull($this->adminOtpKey($email, 'pwd_upgrade'));
+
+        return $this->issueSession(
+            $request,
+            $user,
+            is_string($upgradePlain) && $upgradePlain !== '',
+            is_string($upgradePlain) ? $upgradePlain : null
+        );
+    }
+
+    /**
+     * Resend admin login OTP (after email+password already validated once).
+     */
+    public function resendAdminOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors(), 'success' => false], 422);
+        }
+
+        $user = User::where('email', $request->email)->first();
+        if (!$user || !$this->isAdminUser($user)) {
+            return response()->json(['error' => 'Invalid credentials'], 401);
+        }
+
+        $storedPassword = (string) $user->password;
+        $isHashed = str_starts_with($storedPassword, '$2y$');
+        $passwordOk = $isHashed
+            ? Hash::check((string) $request->password, $storedPassword)
+            : hash_equals($storedPassword, (string) $request->password);
+
+        if (!$passwordOk || $user->status === 'I') {
+            return response()->json(['error' => 'Invalid credentials'], 401);
+        }
+
+        $sent = $this->sendAdminLoginOtp($user);
+
+        return response()->json($sent['payload'], $sent['status']);
     }
     public function show(string $id)
     {

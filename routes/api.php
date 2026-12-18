@@ -65,6 +65,8 @@ Route::get('/branding', [SystemSettingController::class, 'branding']);
 // Auth endpoints: keep abuse protection, but allow normal retries (5/min was too strict)
 Route::middleware('throttle:30,1')->group(function () {
     Route::post('/login', [LoginController::class, 'store']);
+    Route::post('/login/admin-otp/verify', [LoginController::class, 'verifyAdminOtp']);
+    Route::post('/login/admin-otp/resend', [LoginController::class, 'resendAdminOtp']);
     Route::post('/admin/forgot-password', [LoginController::class, 'forgotPassword']);
     Route::post('/password/send-otp', [PasswordResetOtpController::class, 'sendOtp']);
     Route::post('/password/verify-otp', [PasswordResetOtpController::class, 'verifyOtp']);

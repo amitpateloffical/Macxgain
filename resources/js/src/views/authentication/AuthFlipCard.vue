@@ -42,11 +42,12 @@
                 <img :src="siteLogoUrl" :alt="siteName" class="ao-mobile-logo" />
               </a>
               <div class="ao-login-head">
-                <h2>Welcome back</h2>
-                <p>Sign in to continue to your {{ siteName }} account</p>
+                <h2>{{ adminOtpStep ? 'Admin OTP verification' : 'Welcome back' }}</h2>
+                <p v-if="!adminOtpStep">Sign in to continue to your {{ siteName }} account</p>
+                <p v-else>We sent a 6-digit code to <strong>{{ loginForm.email }}</strong>. Enter it to finish admin login.</p>
               </div>
 
-              <form @submit.prevent="login" class="ao-login-form">
+              <form v-if="!adminOtpStep" @submit.prevent="login" class="ao-login-form">
                 <div class="ao-field">
                   <label for="login-email">Email Address</label>
                   <div class="ao-input-box">
@@ -104,7 +105,52 @@
                 </button>
               </form>
 
-              <div class="ao-login-foot">
+              <form v-else @submit.prevent="verifyAdminOtp" class="ao-login-form">
+                <div class="ao-field">
+                  <label for="admin-login-otp">6-Digit Admin OTP</label>
+                  <div class="ao-input-box">
+                    <i class="fas fa-shield-alt ao-ico"></i>
+                    <input
+                      id="admin-login-otp"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="6"
+                      pattern="[0-9]*"
+                      v-model="adminOtpCode"
+                      required
+                      autocomplete="one-time-code"
+                      placeholder="••••••"
+                      class="ao-otp-input"
+                    />
+                  </div>
+                </div>
+
+                <div v-if="loginForm.errorMessage" class="ao-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  <span>{{ loginForm.errorMessage }}</span>
+                </div>
+
+                <button type="submit" class="ao-submit" :disabled="loginForm.loader">
+                  <span v-if="!loginForm.loader">Verify OTP &amp; Login →</span>
+                  <span v-else><span class="mg-spinner"></span> Verifying...</span>
+                </button>
+
+                <div class="ao-otp-actions">
+                  <button type="button" class="ao-text-btn" @click="cancelAdminOtp">
+                    ← Back to password
+                  </button>
+                  <button
+                    type="button"
+                    class="ao-text-btn"
+                    :disabled="loginForm.loader || adminOtpResendWait > 0"
+                    @click="resendAdminOtp"
+                  >
+                    {{ adminOtpResendWait > 0 ? `Resend in ${adminOtpResendWait}s` : 'Resend OTP' }}
+                  </button>
+                </div>
+              </form>
+
+              <div v-if="!adminOtpStep" class="ao-login-foot">
                 New to {{ siteName }}?
                 <button type="button" class="ao-flip-link" @click="goRegister">Open Free Account</button>
               </div>
@@ -330,6 +376,7 @@ const goLogin = () => {
   showRegister.value = false;
   otpStep.value = false;
   regError.value = '';
+  cancelAdminOtp();
   if (route.name !== 'login') router.replace({ name: 'login' });
 };
 
@@ -342,6 +389,59 @@ const loginForm = ref({
   showPassword: false,
   loader: false,
 });
+
+const adminOtpStep = ref(false);
+const adminOtpCode = ref('');
+const adminOtpResendWait = ref(0);
+let adminOtpTimer = null;
+
+const clearAdminOtpTimer = () => {
+  if (adminOtpTimer) {
+    clearInterval(adminOtpTimer);
+    adminOtpTimer = null;
+  }
+};
+
+const startAdminOtpCooldown = (seconds = 60) => {
+  clearAdminOtpTimer();
+  adminOtpResendWait.value = seconds;
+  adminOtpTimer = setInterval(() => {
+    if (adminOtpResendWait.value <= 1) {
+      adminOtpResendWait.value = 0;
+      clearAdminOtpTimer();
+      return;
+    }
+    adminOtpResendWait.value -= 1;
+  }, 1000);
+};
+
+const cancelAdminOtp = () => {
+  adminOtpStep.value = false;
+  adminOtpCode.value = '';
+  loginForm.value.errorMessage = '';
+  clearAdminOtpTimer();
+  adminOtpResendWait.value = 0;
+};
+
+const finishLogin = (token, userData) => {
+  localStorage.setItem('access_token', token);
+  localStorage.setItem('userData', JSON.stringify(userData));
+
+  if (loginForm.value.status) {
+    localStorage.setItem('user_credentials', JSON.stringify({ email: loginForm.value.email }));
+  } else {
+    localStorage.removeItem('user_credentials');
+  }
+
+  toast.success('Login successful!', { autoClose: 2000, position: 'top-right' });
+  setTimeout(() => {
+    if (userData.is_admin == 1 || userData.is_admin === true) router.push('/admin/dashboard');
+    else router.push('/user/dashboard');
+    loginForm.value.loader = false;
+    cancelAdminOtp();
+  }, 1200);
+  emitter.emit('login');
+};
 
 const retrieveStoredCredentials = () => {
   const raw = localStorage.getItem('user_credentials');
@@ -388,36 +488,112 @@ const login = () => {
       password: loginForm.value.password,
     })
     .then((response) => {
-      const token = response.data.access_token;
-      const userData = response.data.user;
-      localStorage.setItem('access_token', token);
-      localStorage.setItem('userData', JSON.stringify(userData));
-
-      if (loginForm.value.status) {
-        localStorage.setItem('user_credentials', JSON.stringify({ email: loginForm.value.email }));
-      } else {
-        localStorage.removeItem('user_credentials');
+      // Admin OTP challenge — no token yet
+      if (response.data?.requires_otp) {
+        loginForm.value.loader = false;
+        if (response.data.success === false) {
+          loginForm.value.errorMessage = response.data.message || 'Could not send admin OTP';
+          return;
+        }
+        adminOtpStep.value = true;
+        adminOtpCode.value = '';
+        startAdminOtpCooldown(Number(response.data.retry_after) || 60);
+        toast.success(response.data.message || 'OTP sent to your email', {
+          autoClose: 2500,
+          position: 'top-right',
+        });
+        return;
       }
 
-      toast.success('Login successful!', { autoClose: 2000, position: 'top-right' });
-      setTimeout(() => {
-        if (userData.is_admin == 1) router.push('/admin/dashboard');
-        else router.push('/user/dashboard');
-        loginForm.value.loader = false;
-      }, 1500);
-      emitter.emit('login');
+      const token = response.data.access_token;
+      const userData = response.data.user;
+      finishLogin(token, userData);
     })
     .catch((error) => {
       loginForm.value.loader = false;
+      const data = error.response?.data;
+      if (data?.requires_otp) {
+        loginForm.value.errorMessage = data.message || 'Could not send admin OTP';
+        if (data.error_type === 'cooldown' && data.retry_after) {
+          adminOtpStep.value = true;
+          startAdminOtpCooldown(Number(data.retry_after) || 60);
+        }
+        return;
+      }
       if (error.response?.status === 422) {
         loginForm.value.errorMessage = 'Please check your input and try again';
       } else if (error.response?.status === 401) {
-        loginForm.value.errorMessage = error.response.data.error || 'Invalid email or password';
+        loginForm.value.errorMessage = data?.error || 'Invalid email or password';
       } else if (error.response?.status === 403) {
-        loginForm.value.errorMessage = error.response.data.error || 'User is inactive';
+        loginForm.value.errorMessage = data?.error || 'User is inactive';
+      } else if (error.response?.status === 429) {
+        loginForm.value.errorMessage = data?.message || 'Too many attempts. Please wait.';
+      } else if (error.response?.status === 500 && data?.message) {
+        loginForm.value.errorMessage = data.message;
       } else {
         loginForm.value.errorMessage = 'Connection error. Please try again.';
       }
+    });
+};
+
+const verifyAdminOtp = () => {
+  loginForm.value.errorMessage = '';
+  if (!/^\d{6}$/.test(String(adminOtpCode.value || '').trim())) {
+    loginForm.value.errorMessage = 'Enter the 6-digit OTP from your email';
+    return;
+  }
+  loginForm.value.loader = true;
+  axios
+    .post('/login/admin-otp/verify', {
+      email: loginForm.value.email,
+      otp: String(adminOtpCode.value).trim(),
+    })
+    .then((response) => {
+      const token = response.data.access_token;
+      const userData = response.data.user;
+      if (!token || !userData) {
+        loginForm.value.loader = false;
+        loginForm.value.errorMessage = 'Login failed. Please try again.';
+        return;
+      }
+      finishLogin(token, userData);
+    })
+    .catch((error) => {
+      loginForm.value.loader = false;
+      const data = error.response?.data;
+      loginForm.value.errorMessage =
+        data?.message || data?.error || 'Incorrect OTP. Please try again.';
+      if (data?.error_type === 'otp_expired' || data?.error_type === 'too_many_attempts') {
+        // Force password step again
+        setTimeout(() => cancelAdminOtp(), 1200);
+      }
+    });
+};
+
+const resendAdminOtp = () => {
+  if (adminOtpResendWait.value > 0) return;
+  loginForm.value.loader = true;
+  loginForm.value.errorMessage = '';
+  axios
+    .post('/login/admin-otp/resend', {
+      email: loginForm.value.email,
+      password: loginForm.value.password,
+    })
+    .then((response) => {
+      loginForm.value.loader = false;
+      if (response.data?.success === false) {
+        loginForm.value.errorMessage = response.data.message || 'Could not resend OTP';
+        if (response.data.retry_after) startAdminOtpCooldown(Number(response.data.retry_after));
+        return;
+      }
+      startAdminOtpCooldown(60);
+      toast.success(response.data?.message || 'OTP resent', { autoClose: 2000, position: 'top-right' });
+    })
+    .catch((error) => {
+      loginForm.value.loader = false;
+      const data = error.response?.data;
+      loginForm.value.errorMessage = data?.message || data?.error || 'Could not resend OTP';
+      if (data?.retry_after) startAdminOtpCooldown(Number(data.retry_after));
     });
 };
 
@@ -441,6 +617,7 @@ let resendInterval = null;
 
 onUnmounted(() => {
   if (resendInterval) clearInterval(resendInterval);
+  clearAdminOtpTimer();
 });
 
 const startResendCooldown = (seconds = 120) => {
