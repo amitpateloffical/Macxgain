@@ -149,10 +149,20 @@ function loadMap() {
 // ---------------------------------------------------------------------------
 // Upstox connection
 // ---------------------------------------------------------------------------
+const WS_HEADERS = {
+  // Upstox/Cloudflare sometimes 403 bare Node handshakes without a UA
+  'User-Agent': 'GoodTrade-FeedWorker/1.0 (+https://good-trade.online; upstox-market-data-feed-v3)',
+  Accept: '*/*',
+};
+
 async function authorize() {
   if (!TOKEN) throw new Error('UPSTOX_ANALYTICS_TOKEN is not set');
   const res = await fetch(AUTH_URL, {
-    headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json',
+      'User-Agent': WS_HEADERS['User-Agent'],
+    },
     signal: AbortSignal.timeout(15000),
   });
   const body = await res.json().catch(() => ({}));
@@ -231,7 +241,21 @@ async function connect() {
     return;
   }
 
-  ws = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
+  // Official path: authorize → one-time wss URL (no extra auth header on socket).
+  // Fallback path (SDK style): wss://api.upstox.com/v3/feed/market-data-feed + Bearer + followRedirects.
+  const tryApiRedirect = process.env.UPSTOX_WS_API_REDIRECT === '1';
+  const wsUrl = tryApiRedirect ? 'wss://api.upstox.com/v3/feed/market-data-feed' : url;
+  const wsHeaders = tryApiRedirect
+    ? { ...WS_HEADERS, Authorization: `Bearer ${TOKEN}` }
+    : { ...WS_HEADERS };
+
+  log(`Connecting Upstox WSS via ${tryApiRedirect ? 'api-redirect' : 'authorize-uri'}…`);
+  ws = new WebSocket(wsUrl, {
+    followRedirects: true,
+    handshakeTimeout: 15000,
+    perMessageDeflate: false,
+    headers: wsHeaders,
+  });
 
   ws.on('open', () => {
     if (!isFeedSessionActive()) {
@@ -254,6 +278,25 @@ async function connect() {
   });
 
   ws.on('message', onMessage);
+
+  ws.on('unexpected-response', (req, res) => {
+    let body = '';
+    res.on('data', (chunk) => {
+      if (body.length < 500) body += chunk.toString();
+    });
+    res.on('end', () => {
+      logError(
+        `WSS handshake rejected HTTP ${res.statusCode}` +
+          ` server=${res.headers?.server || '-'} cf-ray=${res.headers?.['cf-ray'] || '-'}` +
+          (body ? ` body=${body.slice(0, 200)}` : ' (empty body)')
+      );
+      logError(
+        'Hint: authorize OK + WSS 403 is usually Upstox-side (token/app/feeder).' +
+          ' Regenerate Analytics Token in Developer Apps, or ask Upstox support.' +
+          ' REST quotes can still work meanwhile.'
+      );
+    });
+  });
 
   ws.on('error', (err) => logError('WebSocket error:', err.message));
 

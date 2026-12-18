@@ -32,5 +32,15 @@ return [
         'metrics',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Official mobile app (Flutter) — no browser Origin header
+    |--------------------------------------------------------------------------
+    | Client must send:
+    |   X-App-Client: mobile
+    |   X-App-Key: <same as MOBILE_APP_KEY>
+    */
+    'mobile_app_key' => (string) env('MOBILE_APP_KEY', 'gt-mobile-app-v1-goodtrade'),
+
 ];
 

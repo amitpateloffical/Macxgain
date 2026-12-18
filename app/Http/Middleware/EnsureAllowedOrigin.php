@@ -29,6 +29,11 @@ class EnsureAllowedOrigin
             return $next($request);
         }
 
+        // Official Flutter / native app (no browser Origin)
+        if ($this->isMobileAppRequest($request)) {
+            return $next($request);
+        }
+
         $allowed = $this->allowedOrigins();
         $origin = $this->normalizeOrigin($request->headers->get('Origin'));
         $refererOrigin = $this->originFromReferer($request->headers->get('Referer'));
@@ -127,6 +132,19 @@ class EnsureAllowedOrigin
             $norm .= ':' . $parts['port'];
         }
         return $norm;
+    }
+
+    private function isMobileAppRequest(Request $request): bool
+    {
+        $expected = (string) config('security.mobile_app_key', '');
+        if ($expected === '') {
+            return false;
+        }
+
+        $client = strtolower(trim((string) $request->headers->get('X-App-Client', '')));
+        $provided = (string) $request->headers->get('X-App-Key', '');
+
+        return $client === 'mobile' && hash_equals($expected, $provided);
     }
 
     private function isInternalRequest(Request $request): bool
