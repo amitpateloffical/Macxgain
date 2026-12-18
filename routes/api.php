@@ -139,6 +139,7 @@ Route::middleware(['auth:api', 'admin'])->group(function () {
     Route::patch('/register-requests/{id}/reject', [RegisterRequestController::class, 'reject']);
 
     Route::get('/admin/pending-counts', \App\Http\Controllers\AdminPendingCountsController::class);
+    Route::get('/admin/feed-status', \App\Http\Controllers\AdminFeedStatusController::class);
 
     Route::post('/admin/fund-adjust', [FundAdjustController::class, 'adjustFund']);
     Route::get('/admin/fund-adjustments', [FundAdjustController::class, 'getRecentAdjustments']);

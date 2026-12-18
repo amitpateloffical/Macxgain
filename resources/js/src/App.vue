@@ -149,6 +149,7 @@ const adminPageTitle = computed(() => {
     '/admin/ai-trading-session': 'AI Trading Session',
     '/admin/ai-trading-orders': 'Trading Orders',
     '/admin/stock-market': 'Stock Market',
+    '/admin/upstox-feed': 'Upstox Feed',
     '/admin/payment-collector': 'Payment Collector',
     '/admin/fund-adjust': 'Fund Adjust',
     '/admin/backup': 'System Backup',

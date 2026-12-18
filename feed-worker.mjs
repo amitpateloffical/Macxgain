@@ -45,9 +45,10 @@ const MAP_CHECK_MS = 30000;
 const WATCHDOG_MS = 15000;
 const STALE_MS = 120000;
 const SUB_CHUNK = 100;
-const REST_POLL_MS = 2500;
-const REST_CHUNK = 100;
+const REST_POLL_MS = 12000;
+const REST_CHUNK = 500; // Upstox quotes allow up to 500 keys / request
 const REST_FALLBACK_AFTER_MS = 8000;
+const REST_429_BACKOFF_MS = 90000;
 
 const ts = () => new Date().toISOString();
 const log = (...args) => console.log(`[${ts()}] [FEED]`, ...args);
@@ -99,6 +100,7 @@ let mapMtime = 0;
 let forcedReconnectSlot = null;
 let restPolling = false;
 let restInFlight = false;
+let restBackoffUntil = 0;
 let disconnectedSince = Date.now();
 const stats = { messages: 0, ticks: 0, candlesFlushed: 0, restPolls: 0 };
 
@@ -260,6 +262,7 @@ async function pollRestQuotes() {
   if (connected || restInFlight || !TOKEN || !keyToSymbol.size) return;
   if (!disconnectedSince) disconnectedSince = Date.now();
   if (Date.now() - disconnectedSince < REST_FALLBACK_AFTER_MS) return;
+  if (Date.now() < restBackoffUntil) return;
 
   if (!restPolling) {
     restPolling = true;
@@ -267,6 +270,8 @@ async function pollRestQuotes() {
   }
 
   marketStatus = istMarketOpen() ? 'OPEN' : 'CLOSED';
+  // Push status immediately so admin /upstox-feed page reflects REST switch
+  publishStatus().catch(() => {});
   restInFlight = true;
   stats.restPolls++;
 
@@ -278,17 +283,25 @@ async function pollRestQuotes() {
       const url = `${QUOTES_URL}?instrument_key=${encodeURIComponent(chunk.join(','))}`;
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(20000),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         logError(`REST quotes HTTP ${res.status}`, body?.errors?.[0]?.message || '');
+        if (res.status === 429) {
+          restBackoffUntil = Date.now() + REST_429_BACKOFF_MS;
+          log(`REST rate-limited - backing off ${REST_429_BACKOFF_MS / 1000}s`);
+        }
         break;
       }
       const data = body?.data || {};
       for (const item of Object.values(data)) {
         const key = item?.instrument_token || '';
         if (key) applyRestQuote(key, item);
+      }
+      // Be gentle when multiple chunks are needed
+      if (i + REST_CHUNK < keys.length) {
+        await new Promise((r) => setTimeout(r, 400));
       }
     }
   } catch (err) {

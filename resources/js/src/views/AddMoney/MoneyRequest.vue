@@ -501,29 +501,42 @@
                 Payment Receipt
               </label>
               <div class="file-upload-wrapper">
+                <!-- Full-area overlay input: zero-size + label fails on many mobile browsers -->
                 <input
+                  ref="receiptInput"
                   type="file"
-                  id="receipt-upload"
-                  @change="handleFileChange"
-                  accept="image/*"
+                  accept="image/*,.jpg,.jpeg,.png,.gif,.webp"
                   :required="!isEdit"
-                  class="file-input-hidden"
+                  class="file-input-overlay"
+                  @change="handleFileChange"
+                  @click.stop
                 />
-                <label for="receipt-upload" class="file-upload-area">
+                <div
+                  class="file-upload-area"
+                  role="button"
+                  tabindex="0"
+                  @click.prevent="openReceiptPicker"
+                  @keydown.enter.prevent="openReceiptPicker"
+                  @keydown.space.prevent="openReceiptPicker"
+                >
                   <div class="file-upload-content">
                     <div class="file-upload-icon">
                       <i class="fas fa-cloud-upload-alt"></i>
                     </div>
                     <div class="file-upload-text">
-                      <span class="upload-title">Choose file or drag here</span>
-                      <span class="upload-subtitle">Max 2MB (JPEG, PNG, GIF)</span>
+                      <span class="upload-title">{{ requestData.image ? 'Change receipt photo' : 'Tap to upload receipt' }}</span>
+                      <span class="upload-subtitle">Gallery / Files · Max 2MB (JPEG, PNG, GIF)</span>
                     </div>
+                    <button type="button" class="file-browse-btn" @click.stop.prevent="openReceiptPicker">
+                      <i class="fas fa-folder-open"></i>
+                      Choose photo
+                    </button>
                   </div>
                   <div v-if="requestData.image" class="file-selected">
                     <i class="fas fa-check-circle"></i>
-                    File selected
+                    {{ requestData.image.name || 'File selected' }}
                   </div>
-                </label>
+                </div>
               </div>
               <div v-if="isEdit && requestData.image_path" class="current-receipt">
                 <button type="button" @click="showImage(requestData.image_path)" class="view-receipt-btn">
@@ -1116,8 +1129,26 @@ export default {
       link.click();
       document.body.removeChild(link);
     },
+    openReceiptPicker() {
+      const input = this.$refs.receiptInput;
+      if (!input) return;
+      // Allow re-selecting the same file on mobile
+      try {
+        input.value = '';
+      } catch (_) {}
+      // Synchronous user-gesture click is required on iOS/Android
+      if (typeof input.showPicker === 'function') {
+        try {
+          input.showPicker();
+          return;
+        } catch (_) {}
+      }
+      input.click();
+    },
     handleFileChange(event) {
-      this.requestData.image = event.target.files[0];
+      const file = event.target.files && event.target.files[0];
+      this.requestData.image = file || null;
+      if (file) this.removeError('image');
     },
 
     resetModal() {
@@ -1132,6 +1163,11 @@ export default {
       this.errors = {};
       this.isEdit = false;
       this.currentEditId = null;
+      if (this.$refs.receiptInput) {
+        try {
+          this.$refs.receiptInput.value = '';
+        } catch (_) {}
+      }
     },
     closeModal() {
       this.showRequestModal = false;
@@ -3114,32 +3150,50 @@ export default {
   font-size: 0.85rem;
 }
 
-/* File Upload Styles */
+/* File Upload Styles — mobile-safe: real hit target, not 0×0 + label */
 .file-upload-wrapper {
   position: relative;
+  isolation: isolate;
+  border-radius: 12px;
+  overflow: hidden;
+  -webkit-tap-highlight-color: rgba(5, 150, 105, 0.15);
 }
 
-.file-input-hidden {
+.file-input-overlay {
   position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0.01;
+  cursor: pointer;
+  z-index: 5;
+  font-size: 32px; /* iOS enlarges the tap target for file inputs */
+  border: 0;
+  background: transparent;
 }
 
 .file-upload-area {
   display: block;
-  padding: 30px 20px;
+  position: relative;
+  z-index: 1;
+  padding: 28px 18px;
   background: #ffffff !important;
   border: 2px dashed rgba(63, 91, 217, 0.4) !important;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
   text-align: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.file-upload-area:hover {
+.file-upload-area:hover,
+.file-upload-wrapper:active .file-upload-area {
   border-color: #059669 !important;
-  background: rgba(63, 91, 217, 0.1) !important;
+  background: rgba(63, 91, 217, 0.08) !important;
 }
 
 .file-upload-content {
@@ -3147,6 +3201,31 @@ export default {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  pointer-events: none; /* let taps hit the overlay input */
+}
+
+.file-browse-btn {
+  pointer-events: auto;
+  position: relative;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  background: #059669;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.file-browse-btn:active {
+  transform: scale(0.98);
 }
 
 .file-upload-icon {
@@ -3161,13 +3240,13 @@ export default {
 }
 
 .upload-title {
-  color: #e0e0e0;
-  font-weight: 600;
+  color: #0f172a;
+  font-weight: 700;
   font-size: 1rem;
 }
 
 .upload-subtitle {
-  color: #a1a1a1;
+  color: #64748b;
   font-size: 0.85rem;
 }
 
@@ -3179,6 +3258,22 @@ export default {
   color: #059669;
   font-weight: 600;
   margin-top: 12px;
+  padding: 0 8px;
+  word-break: break-all;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .file-upload-area {
+    padding: 24px 14px;
+    min-height: 148px;
+  }
+
+  .file-browse-btn {
+    min-height: 44px;
+    padding: 12px 18px;
+    font-size: 0.95rem;
+  }
 }
 
 .current-receipt {

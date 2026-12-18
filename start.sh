@@ -27,7 +27,7 @@ fi
 cleanup() {
     echo ""
     echo "🛑 Stopping all servers..."
-    kill $LARAVEL_PID $VITE_PID $WS_PID 2>/dev/null
+    kill $LARAVEL_PID $VITE_PID $WS_PID $FEED_PID 2>/dev/null
     exit 0
 }
 
@@ -52,6 +52,11 @@ echo "⚡ Starting Market WebSocket server (127.0.0.1:6001)..."
 node ws-server.mjs &
 WS_PID=$!
 
+# Start Upstox feed worker (writes Redis status used by /admin/upstox-feed)
+echo "📡 Starting Upstox feed worker..."
+node feed-worker.mjs &
+FEED_PID=$!
+
 sleep 2
 
 echo ""
@@ -60,10 +65,12 @@ echo "=================================="
 echo "🌐 Laravel Backend:  http://127.0.0.1:8000"
 echo "🎨 Vite Frontend:    http://localhost:5173"
 echo "⚡ Market WebSocket: ws://127.0.0.1:6001"
+echo "📡 Upstox Feed:      feed-worker.mjs (Redis status)"
 echo "🕒 Timezone:         Asia/Kolkata (IST)"
 echo "🏠 Home Page:        http://127.0.0.1:8000/"
 echo "🔐 Login:            http://127.0.0.1:8000/login"
 echo "📈 Stock Market:     http://127.0.0.1:8000/admin/stock-market"
+echo "🛰️  Upstox Feed UI:   http://127.0.0.1:8000/admin/upstox-feed"
 echo ""
 echo "⏹️  Press Ctrl+C to stop all servers"
 echo "=================================="

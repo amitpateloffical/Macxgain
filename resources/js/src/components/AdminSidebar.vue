@@ -94,6 +94,7 @@ const mainNav = [
   { to: '/admin/ai-trading', label: 'AI Trading', icon: 'fa-solid fa-robot' },
   { to: '/admin/ai-predictions', label: 'AI Predictions', icon: 'fa-solid fa-bolt' },
   { to: '/admin/stock-market', label: 'Stock Market', icon: 'fa-solid fa-arrow-trend-up' },
+  { to: '/admin/upstox-feed', label: 'Upstox Feed', icon: 'fa-solid fa-satellite-dish' },
 ];
 
 const opsNav = [
