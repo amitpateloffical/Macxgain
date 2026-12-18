@@ -360,17 +360,17 @@
               <i class="fas fa-lock detail-lock"></i>
             </div>
             
-            <div v-if="primaryPaymentDetails.account_holder" class="detail-item locked">
+            <div v-if="upiPayeeName" class="detail-item locked">
               <label class="detail-label">
                 <i class="fas fa-user"></i>
                 Account Holder
               </label>
               <span 
                 class="detail-value clickable-value" 
-                @click="copyToClipboard(primaryPaymentDetails.account_holder, 'Account Holder')"
-                :title="`Click to copy ${primaryPaymentDetails.account_holder}`"
+                @click="copyToClipboard(upiPayeeName, 'Account Holder')"
+                :title="`Click to copy ${upiPayeeName}`"
               >
-                {{ primaryPaymentDetails.account_holder }}
+                {{ upiPayeeName }}
                 <i class="fas fa-copy copy-icon"></i>
               </span>
               <i class="fas fa-lock detail-lock"></i>
@@ -492,6 +492,41 @@
                 <i class="fas fa-exclamation-circle"></i>
                 {{ getErrors("amount") }}
               </div>
+            </div>
+
+            <!-- Open PhonePe / GPay / Paytm with UPI deep link -->
+            <div v-if="upiVpa" class="upi-pay-launch">
+              <div class="upi-pay-launch__copy">
+                <strong>Pay with UPI app</strong>
+                <span class="upi-pay-launch__desc">
+                  Open PhonePe / GPay / Paytm directly — no QR screenshot needed.
+                </span>
+              </div>
+              <button
+                type="button"
+                class="upi-pay-main-btn"
+                @click="openUpiApp('upi')"
+              >
+                <i class="fas fa-mobile-alt" aria-hidden="true"></i>
+                <span class="upi-pay-main-btn__label">
+                  <span class="upi-pay-main-btn__title">Open UPI App</span>
+                  <span v-if="upiAmountLabel" class="upi-pay-main-btn__amt">Pay ₹{{ upiAmountLabel }}</span>
+                </span>
+              </button>
+              <div class="upi-app-row">
+                <button type="button" class="upi-app-chip is-phonepe" @click="openUpiApp('phonepe')">
+                  PhonePe
+                </button>
+                <button type="button" class="upi-app-chip is-gpay" @click="openUpiApp('gpay')">
+                  GPay
+                </button>
+                <button type="button" class="upi-app-chip is-paytm" @click="openUpiApp('paytm')">
+                  Paytm
+                </button>
+              </div>
+              <p v-if="!upiAmountReady" class="upi-pay-hint">
+                Enter amount first so it auto-fills in the UPI app.
+              </p>
             </div>
 
             <!-- Payment Receipt Upload -->
@@ -633,6 +668,13 @@
           />
         </div>
         <template #modal-footer>
+          <b-button
+            v-if="upiVpa"
+            variant="success"
+            @click="openUpiApp('upi')"
+          >
+            Open UPI App to Pay
+          </b-button>
           <b-button variant="primary" @click="downloadBarcode">Download Barcode</b-button>
         </template>
       </b-modal>
@@ -798,7 +840,25 @@ export default {
         { key: "image_path", label: "Receipt" },
         { key: "actions", label: "Actions" }
       ];
-    }
+    },
+    upiVpa() {
+      const vpa = this.primaryPaymentDetails?.qr_code;
+      return vpa ? String(vpa).trim() : '';
+    },
+    upiPayeeName() {
+      const d = this.primaryPaymentDetails || {};
+      return String(d.account_holder_name || d.account_holder || '').trim();
+    },
+    upiAmountReady() {
+      const n = Number(this.requestData?.amount);
+      return Number.isFinite(n) && n > 0;
+    },
+    upiAmountLabel() {
+      if (!this.upiAmountReady) return '';
+      return Number(this.requestData.amount).toLocaleString('en-IN', {
+        maximumFractionDigits: 2,
+      });
+    },
   },
   mounted() {
     this.fetchUserInfo();
@@ -959,6 +1019,79 @@ export default {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+      }
+    },
+
+    buildUpiPayUrl(app = 'upi') {
+      if (!this.upiVpa) return null;
+
+      const pa = encodeURIComponent(this.upiVpa);
+      const pn = encodeURIComponent(this.upiPayeeName || 'Payment');
+      const tn = encodeURIComponent('Wallet top-up');
+      const amountPart = this.upiAmountReady
+        ? `&am=${encodeURIComponent(Number(this.requestData.amount).toFixed(2))}`
+        : '';
+      const query = `pa=${pa}&pn=${pn}${amountPart}&cu=INR&tn=${tn}`;
+
+      switch (app) {
+        case 'phonepe':
+          return `phonepe://pay?${query}`;
+        case 'gpay':
+          return `tez://upi/pay?${query}`;
+        case 'paytm':
+          return `paytmmp://pay?${query}`;
+        default:
+          return `upi://pay?${query}`;
+      }
+    },
+
+    openUpiApp(app = 'upi') {
+      if (!this.upiVpa) {
+        this.$bvToast.toast('UPI ID not available. Please contact support.', {
+          title: 'UPI',
+          variant: 'danger',
+          solid: true,
+          autoHideDelay: 3000,
+        });
+        return;
+      }
+
+      if (!this.upiAmountReady) {
+        this.$bvToast.toast('Pehle amount enter karo, phir UPI app open karo.', {
+          title: 'Enter amount',
+          variant: 'warning',
+          solid: true,
+          autoHideDelay: 2800,
+        });
+      }
+
+      const url = this.buildUpiPayUrl(app);
+      if (!url) return;
+
+      // Custom scheme works best via location assign on mobile WebViews/browsers
+      try {
+        window.location.href = url;
+      } catch (e) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      // Desktop fallback tip (no UPI app)
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (!isMobile) {
+        this.$bvToast.toast(
+          'UPI app phone pe open hoti hai. Mobile se try karo, ya UPI ID copy karke pay karo.',
+          {
+            title: 'Use mobile',
+            variant: 'info',
+            solid: true,
+            autoHideDelay: 4000,
+          }
+        );
       }
     },
     
@@ -2595,6 +2728,208 @@ export default {
   transform: translateY(0);
 }
 
+/* UPI app deep-link launch */
+.upi-pay-launch {
+  margin: 4px 0 18px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  background: linear-gradient(145deg, rgba(5, 150, 105, 0.12), rgba(63, 91, 217, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.upi-pay-launch__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.upi-pay-launch__copy strong {
+  color: #059669;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.upi-pay-launch__desc {
+  color: #5c6478;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.upi-pay-main-btn {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #059669 0%, #10b981 55%, #34d399 100%);
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.upi-pay-main-btn__label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.upi-pay-main-btn__amt {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.upi-pay-main-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(5, 150, 105, 0.35);
+}
+
+.upi-pay-main-btn:active {
+  transform: translateY(0);
+}
+
+.upi-app-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.upi-app-chip {
+  border: 1px solid rgba(63, 91, 217, 0.25);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d2438;
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.upi-app-chip:hover {
+  transform: translateY(-1px);
+  border-color: rgba(63, 91, 217, 0.45);
+}
+
+.upi-app-chip.is-phonepe {
+  border-color: rgba(91, 33, 182, 0.35);
+  color: #5b21b6;
+}
+
+.upi-app-chip.is-gpay {
+  border-color: rgba(37, 99, 235, 0.35);
+  color: #1d4ed8;
+}
+
+.upi-app-chip.is-paytm {
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
+
+.upi-pay-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #92400e;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+@media (max-width: 768px) {
+  .upi-pay-launch {
+    margin: 2px 0 14px;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .upi-pay-launch__copy strong {
+    font-size: 0.88rem;
+  }
+
+  .upi-pay-launch__desc {
+    font-size: 0.74rem;
+  }
+
+  .upi-pay-main-btn {
+    min-height: 46px;
+    padding: 11px 12px;
+    font-size: 0.9rem;
+    gap: 8px;
+  }
+
+  .upi-app-row {
+    gap: 6px;
+  }
+
+  .upi-app-chip {
+    min-height: 40px;
+    padding: 8px 4px;
+    font-size: 0.72rem;
+  }
+
+  .upi-pay-hint {
+    font-size: 0.72rem;
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .upi-pay-launch {
+    padding: 10px;
+  }
+
+  .upi-pay-main-btn {
+    border-radius: 11px;
+  }
+
+  .upi-pay-main-btn__amt {
+    font-size: 0.78rem;
+  }
+
+  /* Keep 3 chips in one row — stacking makes the modal too tall */
+  .upi-app-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Barcode Modal Styles */
 .barcode-modal-image {
   max-width: 100%;
@@ -2673,8 +3008,8 @@ export default {
   }
   
   .section-header {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     gap: 12px;
   }
   
@@ -2682,35 +3017,45 @@ export default {
     width: 40px;
     height: 40px;
     font-size: 16px;
+    flex-shrink: 0;
   }
   
   .payment-details-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .barcode-item {
+    grid-column: 1 / -1;
   }
   
   .detail-item {
     padding: 12px;
+    min-width: 0;
   }
   
   .detail-value {
     font-size: 0.9rem;
+    word-break: break-word;
   }
   
   .clickable-value {
     padding: 6px 8px;
-    flex-direction: column;
+    flex-direction: row;
     gap: 6px;
-    text-align: center;
+    text-align: left;
+    min-width: 0;
   }
   
   .copy-icon {
-    margin-left: 0;
-    margin-top: 4px;
+    margin-left: auto;
+    margin-top: 0;
+    flex-shrink: 0;
   }
   
   .barcode-preview {
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
   }
   
@@ -2721,8 +3066,9 @@ export default {
   
   .view-barcode-btn {
     min-width: 50px;
-    padding: 4px 8px;
-    font-size: 0.7rem;
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
   }
 }
 
@@ -3365,7 +3711,7 @@ export default {
 /* Responsive Design */
 @media (max-width: 768px) {
   .modal-header-content {
-    padding: 20px;
+    padding: 16px;
     gap: 12px;
   }
   
@@ -3376,11 +3722,15 @@ export default {
   }
   
   .modal-title {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
   }
   
   .money-form-container {
-    padding: 20px;
+    padding: 14px 12px 18px;
+  }
+
+  .form-group-modern {
+    margin-bottom: 14px;
   }
   
   .form-row {
@@ -3390,12 +3740,16 @@ export default {
   
   .form-actions {
     flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
   }
-  
+
   .btn-cancel,
   .btn-submit {
     width: 100%;
     justify-content: center;
+    min-height: 46px;
   }
 }
 
