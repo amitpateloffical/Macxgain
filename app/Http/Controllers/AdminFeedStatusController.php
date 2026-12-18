@@ -6,10 +6,38 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
+use Predis\Client as PredisClient;
 use Throwable;
 
 class AdminFeedStatusController extends Controller
 {
+    /**
+     * Feed-worker / ws-server write unprefixed Redis keys.
+     * Laravel's default connection adds APP_NAME prefix — bypass it here.
+     */
+    private function feedRedis(): PredisClient
+    {
+        static $client = null;
+        if ($client instanceof PredisClient) {
+            return $client;
+        }
+
+        $password = config('database.redis.default.password');
+        if ($password === null || $password === '' || $password === 'null') {
+            $password = null;
+        }
+
+        $client = new PredisClient([
+            'scheme' => 'tcp',
+            'host' => config('database.redis.default.host', '127.0.0.1'),
+            'port' => (int) config('database.redis.default.port', 6379),
+            'database' => (int) config('database.redis.default.database', 0),
+            'password' => $password,
+        ]);
+
+        return $client;
+    }
+
     private const SAMPLE_SYMBOLS = [
         'NIFTY 50',
         'NIFTY BANK',
@@ -35,11 +63,11 @@ class AdminFeedStatusController extends Controller
 
         $raw = null;
         try {
-            $raw = Redis::get('upstox:feed:status');
+            $raw = $this->feedRedis()->get('upstox:feed:status');
         } catch (Throwable $e) {
             return response()->json([
                 'success' => true,
-                'feed' => $this->buildFeed('down', false, 0, null, null, null, 'Redis unavailable', null, $apiKey),
+                'feed' => $this->buildFeed('down', false, 0, null, null, null, 'Redis unavailable: '.$e->getMessage(), null, $apiKey),
                 'samples' => [],
             ]);
         }
@@ -302,13 +330,13 @@ class AdminFeedStatusController extends Controller
     {
         $out = [];
         try {
-            $rows = Redis::hmget('upstox:ticks:latest', self::SAMPLE_SYMBOLS);
+            $rows = $this->feedRedis()->hmget('upstox:ticks:latest', self::SAMPLE_SYMBOLS);
         } catch (Throwable $e) {
             return [];
         }
 
         foreach (self::SAMPLE_SYMBOLS as $i => $symbol) {
-            $raw = $rows[$i] ?? null;
+            $raw = is_array($rows) ? ($rows[$i] ?? null) : null;
             if (!is_string($raw) || $raw === '') {
                 $out[] = [
                     'symbol' => $symbol,
