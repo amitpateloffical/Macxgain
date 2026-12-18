@@ -27,6 +27,10 @@ class LoginController extends Controller
     private const ADMIN_OTP_MAX_ATTEMPTS = 5;
     private const ADMIN_OTP_COOLDOWN_SECONDS = 60;
 
+    /** Temporary demo admin: no email OTP — fixed code only */
+    private const DEMO_ADMIN_EMAIL = 'admin@demo.com';
+    private const DEMO_ADMIN_OTP = '735465';
+
     private function adminOtpKey(string $email, string $suffix): string
     {
         return 'admin_login_' . $suffix . ':' . sha1(strtolower(trim($email)));
@@ -35,6 +39,11 @@ class LoginController extends Controller
     private function isAdminUser(User $user): bool
     {
         return (bool) ($user->is_admin ?? false);
+    }
+
+    private function isDemoAdminBypass(string $email): bool
+    {
+        return strtolower(trim($email)) === self::DEMO_ADMIN_EMAIL;
     }
 
     private function issueSession(Request $request, User $user, bool $upgradePassword = false, ?string $plainPassword = null)
@@ -64,67 +73,77 @@ class LoginController extends Controller
     private function sendAdminLoginOtp(User $user): array
     {
         $email = strtolower(trim((string) $user->email));
-        $cooldownKey = $this->adminOtpKey($email, 'cooldown');
-        $cooldownUntil = Cache::get($cooldownKey);
-        if ($cooldownUntil && $cooldownUntil > time()) {
-            $retryAfter = (int) ($cooldownUntil - time());
+        $isDemo = $this->isDemoAdminBypass($email);
 
-            return [
-                'ok' => false,
-                'status' => 429,
-                'payload' => [
-                    'requires_otp' => true,
-                    'success' => false,
-                    'message' => "Please wait {$retryAfter} seconds before requesting a new OTP.",
-                    'error_type' => 'cooldown',
-                    'retry_after' => $retryAfter,
-                ],
-            ];
+        // Demo admin: fixed OTP, no email, no resend cooldown friction
+        if (!$isDemo) {
+            $cooldownKey = $this->adminOtpKey($email, 'cooldown');
+            $cooldownUntil = Cache::get($cooldownKey);
+            if ($cooldownUntil && $cooldownUntil > time()) {
+                $retryAfter = (int) ($cooldownUntil - time());
+
+                return [
+                    'ok' => false,
+                    'status' => 429,
+                    'payload' => [
+                        'requires_otp' => true,
+                        'success' => false,
+                        'message' => "Please wait {$retryAfter} seconds before requesting a new OTP.",
+                        'error_type' => 'cooldown',
+                        'retry_after' => $retryAfter,
+                    ],
+                ];
+            }
         }
 
-        $otp = (string) random_int(100000, 999999);
+        $otp = $isDemo ? self::DEMO_ADMIN_OTP : (string) random_int(100000, 999999);
         Cache::put($this->adminOtpKey($email, 'otp'), [
             'otp' => $otp,
             'user_id' => $user->id,
             'attempts' => 0,
             'expires_at' => now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES)->timestamp,
+            'demo_bypass' => $isDemo,
         ], now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES));
 
-        Cache::put(
-            $cooldownKey,
-            time() + self::ADMIN_OTP_COOLDOWN_SECONDS,
-            now()->addSeconds(self::ADMIN_OTP_COOLDOWN_SECONDS)
-        );
-
-        try {
-            $siteName = Branding::name();
-            $name = $user->name ?: 'Admin';
-            Mail::send(
-                ['html' => 'emails.admin-login-otp', 'text' => 'emails.admin-login-otp-text'],
-                ['name' => $name, 'otp' => $otp],
-                function ($message) use ($email, $name, $siteName) {
-                    $message->from(config('mail.from.address'), $siteName)
-                        ->to($email, $name)
-                        ->subject($siteName . ' - Admin login OTP');
-                }
+        if (!$isDemo) {
+            Cache::put(
+                $this->adminOtpKey($email, 'cooldown'),
+                time() + self::ADMIN_OTP_COOLDOWN_SECONDS,
+                now()->addSeconds(self::ADMIN_OTP_COOLDOWN_SECONDS)
             );
-            Log::info('Admin login OTP sent', ['user_id' => $user->id]);
-        } catch (\Throwable $e) {
-            Log::error('Admin login OTP email failed', [
-                'user_id' => $user->id,
-                'message' => $e->getMessage(),
-            ]);
 
-            return [
-                'ok' => false,
-                'status' => 500,
-                'payload' => [
-                    'requires_otp' => true,
-                    'success' => false,
-                    'message' => 'Could not send OTP email. Please try again.',
-                    'error_type' => 'mail_failed',
-                ],
-            ];
+            try {
+                $siteName = Branding::name();
+                $name = $user->name ?: 'Admin';
+                Mail::send(
+                    ['html' => 'emails.admin-login-otp', 'text' => 'emails.admin-login-otp-text'],
+                    ['name' => $name, 'otp' => $otp],
+                    function ($message) use ($email, $name, $siteName) {
+                        $message->from(config('mail.from.address'), $siteName)
+                            ->to($email, $name)
+                            ->subject($siteName . ' - Admin login OTP');
+                    }
+                );
+                Log::info('Admin login OTP sent', ['user_id' => $user->id]);
+            } catch (\Throwable $e) {
+                Log::error('Admin login OTP email failed', [
+                    'user_id' => $user->id,
+                    'message' => $e->getMessage(),
+                ]);
+
+                return [
+                    'ok' => false,
+                    'status' => 500,
+                    'payload' => [
+                        'requires_otp' => true,
+                        'success' => false,
+                        'message' => 'Could not send OTP email. Please try again.',
+                        'error_type' => 'mail_failed',
+                    ],
+                ];
+            }
+        } else {
+            Log::info('Demo admin OTP bypass (no email)', ['user_id' => $user->id]);
         }
 
         return [
@@ -133,9 +152,12 @@ class LoginController extends Controller
             'payload' => [
                 'requires_otp' => true,
                 'success' => true,
-                'message' => 'OTP sent to your admin email. Enter it to complete login.',
+                'message' => $isDemo
+                    ? 'Enter OTP to complete login.'
+                    : 'OTP sent to your admin email. Enter it to complete login.',
                 'email' => $email,
                 'otp_expires_in' => self::ADMIN_OTP_TTL_MINUTES * 60,
+                'demo_otp' => $isDemo,
             ],
         ];
     }
@@ -217,6 +239,28 @@ class LoginController extends Controller
         $email = strtolower(trim((string) $request->email));
         $otpKey = $this->adminOtpKey($email, 'otp');
         $data = Cache::get($otpKey);
+        $submittedOtp = (string) $request->otp;
+
+        // Demo admin: accept fixed OTP even if cache expired (still must be admin user)
+        if ($this->isDemoAdminBypass($email) && hash_equals(self::DEMO_ADMIN_OTP, $submittedOtp)) {
+            $user = User::where('email', $email)->first();
+            if (!$user || !$this->isAdminUser($user) || $user->status === 'I') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Admin account not available. Please sign in again.',
+                    'error_type' => 'invalid_user',
+                ], 403);
+            }
+            Cache::forget($otpKey);
+            $upgradePlain = Cache::pull($this->adminOtpKey($email, 'pwd_upgrade'));
+
+            return $this->issueSession(
+                $request,
+                $user,
+                is_string($upgradePlain) && $upgradePlain !== '',
+                is_string($upgradePlain) ? $upgradePlain : null
+            );
+        }
 
         if (!$data) {
             return response()->json([
@@ -235,7 +279,7 @@ class LoginController extends Controller
             ], 429);
         }
 
-        if (!hash_equals((string) ($data['otp'] ?? ''), (string) $request->otp)) {
+        if (!hash_equals((string) ($data['otp'] ?? ''), $submittedOtp)) {
             $data['attempts'] = (int) ($data['attempts'] ?? 0) + 1;
             Cache::put($otpKey, $data, now()->addMinutes(self::ADMIN_OTP_TTL_MINUTES));
             $left = self::ADMIN_OTP_MAX_ATTEMPTS - $data['attempts'];

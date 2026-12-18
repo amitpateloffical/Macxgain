@@ -175,30 +175,82 @@ function sendRequest(method, keys) {
   }
 }
 
+function clearReconnectTimer() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+function disconnectForMarketClose(reason = 'market closed') {
+  clearReconnectTimer();
+  reconnectAttempt = 0;
+  restPolling = false;
+  restInFlight = false;
+  marketStatus = 'CLOSED';
+  if (ws) {
+    try {
+      ws.removeAllListeners?.('close');
+      ws.on?.('close', () => {});
+      ws.terminate();
+    } catch {}
+    ws = null;
+  }
+  connected = false;
+  subscribed.clear();
+  disconnectedSince = 0;
+  log(`Feed idle (${reason}) — no connect/retry until next market session`);
+  publishStatus().catch(() => {});
+}
+
 async function connect() {
   reconnectTimer = null;
+
+  // Only connect / retry during market session (weekdays ~9:10–15:35 IST)
+  if (!isFeedSessionActive()) {
+    marketStatus = 'CLOSED';
+    log('Market session off — skipping Upstox connect');
+    publishStatus().catch(() => {});
+    return;
+  }
+
   let url;
   try {
     url = await authorize();
   } catch (err) {
     logError(err.message);
-    scheduleReconnect(err.status === 401 ? 300000 : undefined);
+    if (isFeedSessionActive()) {
+      scheduleReconnect(err.status === 401 ? 300000 : undefined);
+    }
+    return;
+  }
+
+  // Session may have ended while authorizing
+  if (!isFeedSessionActive()) {
+    log('Market session ended during authorize — aborting connect');
     return;
   }
 
   ws = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
 
   ws.on('open', () => {
+    if (!isFeedSessionActive()) {
+      log('Connected but session already closed — disconnecting');
+      disconnectForMarketClose('session ended on open');
+      return;
+    }
     connected = true;
     restPolling = false;
     disconnectedSince = 0;
     reconnectAttempt = 0;
     lastMsgAt = Date.now();
+    marketStatus = istMarketOpen() ? 'OPEN' : marketStatus;
     subscribed.clear();
     const keys = [...keyToSymbol.keys()];
     sendRequest('sub', keys);
     keys.forEach((k) => subscribed.add(k));
     log(`Connected to Upstox feed, subscribed ${keys.length} instruments`);
+    publishStatus().catch(() => {});
   });
 
   ws.on('message', onMessage);
@@ -209,17 +261,39 @@ async function connect() {
     connected = false;
     subscribed.clear();
     if (!disconnectedSince) disconnectedSince = Date.now();
-    log(`Upstox feed closed (code ${code}), reconnecting`);
+    if (!isFeedSessionActive()) {
+      clearReconnectTimer();
+      reconnectAttempt = 0;
+      restPolling = false;
+      marketStatus = 'CLOSED';
+      log(`Upstox feed closed (code ${code}) — market off, not retrying`);
+      publishStatus().catch(() => {});
+      return;
+    }
+    log(`Upstox feed closed (code ${code}) during market session — reconnecting`);
     scheduleReconnect();
   });
 }
 
+/** Market OPEN flag: 9:15–15:45 IST, Mon–Fri (close 3:45 PM). */
 function istMarketOpen() {
   const ist = istNow();
   const day = ist.getUTCDay(); // 0=Sun .. 6=Sat on shifted clock
   if (day < 1 || day > 5) return false;
   const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  return mins >= 9 * 60 + 15 && mins < 15 * 60 + 30;
+  return mins >= 9 * 60 + 15 && mins < 15 * 60 + 45;
+}
+
+/**
+ * Connect / retry window — slightly wider so we are ready at open
+ * and cleanly stop after 3:45 close (weekdays 9:10–15:50 IST).
+ */
+function isFeedSessionActive() {
+  const ist = istNow();
+  const day = ist.getUTCDay();
+  if (day < 1 || day > 5) return false;
+  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return mins >= 9 * 60 + 10 && mins < 15 * 60 + 50;
 }
 
 function applyRestQuote(key, item) {
@@ -259,6 +333,15 @@ function applyRestQuote(key, item) {
 }
 
 async function pollRestQuotes() {
+  // REST fallback only while market session is active and WSS is down
+  if (!isFeedSessionActive()) {
+    if (restPolling) {
+      restPolling = false;
+      marketStatus = 'CLOSED';
+      publishStatus().catch(() => {});
+    }
+    return;
+  }
   if (connected || restInFlight || !TOKEN || !keyToSymbol.size) return;
   if (!disconnectedSince) disconnectedSince = Date.now();
   if (Date.now() - disconnectedSince < REST_FALLBACK_AFTER_MS) return;
@@ -312,6 +395,11 @@ async function pollRestQuotes() {
 }
 
 function scheduleReconnect(forcedDelay) {
+  if (!isFeedSessionActive()) {
+    clearReconnectTimer();
+    reconnectAttempt = 0;
+    return;
+  }
   if (reconnectTimer) return;
   reconnectAttempt++;
   const delay = forcedDelay ?? Math.min(60000, 2000 * 2 ** Math.min(reconnectAttempt - 1, 5));
@@ -490,6 +578,25 @@ function istNow() {
 }
 
 function watchdog() {
+  const sessionOn = isFeedSessionActive();
+
+  // Market / weekend off → drop socket and stop all retries
+  if (!sessionOn) {
+    if (connected || ws || reconnectTimer || restPolling) {
+      disconnectForMarketClose('outside market session');
+    } else {
+      marketStatus = 'CLOSED';
+    }
+    return;
+  }
+
+  // Session just started (or recovery) → connect if idle
+  if (!connected && !ws && !reconnectTimer) {
+    log('Market session active — connecting Upstox feed');
+    connect();
+    return;
+  }
+
   if (!connected || !ws) return;
 
   // Upstox sends market_info only on connect. Reconnect once around the open and close
@@ -497,7 +604,7 @@ function watchdog() {
   const ist = istNow();
   const day = ist.getUTCDay();
   const hhmm = ist.getUTCHours() * 100 + ist.getUTCMinutes();
-  const slot = day >= 1 && day <= 5 ? (hhmm === 910 ? 'open' : hhmm === 1535 ? 'close' : null) : null;
+  const slot = day >= 1 && day <= 5 ? (hhmm === 910 ? 'open' : hhmm === 1545 ? 'close' : null) : null;
   const slotKey = slot ? `${ist.toISOString().slice(0, 10)}-${slot}` : null;
   if (slotKey && slotKey !== forcedReconnectSlot) {
     forcedReconnectSlot = slotKey;
@@ -506,7 +613,8 @@ function watchdog() {
     return;
   }
 
-  if (marketStatus === 'OPEN' && Date.now() - lastMsgAt > STALE_MS) {
+  // Stale-socket recovery only while cash market is OPEN
+  if (istMarketOpen() && Date.now() - lastMsgAt > STALE_MS) {
     log('No feed messages during market hours - reconnecting');
     ws.terminate();
   }
@@ -551,5 +659,11 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('unhandledRejection', (err) => logError('Unhandled rejection:', err?.message || err));
 
 loadMap();
-connect();
-log('Upstox feed worker started');
+if (isFeedSessionActive()) {
+  connect();
+  log('Upstox feed worker started — market session ON, connecting');
+} else {
+  marketStatus = 'CLOSED';
+  publishStatus().catch(() => {});
+  log('Upstox feed worker started — market session OFF, waiting until next open (no connect/retry)');
+}

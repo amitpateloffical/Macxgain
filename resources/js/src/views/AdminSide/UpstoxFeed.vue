@@ -9,13 +9,13 @@
           <div class="gt-ux-eyebrow">ADMIN • MARKET DATA</div>
           <h1 class="gt-ux-title">Upstox Feed</h1>
           <p class="gt-ux-lead">
-            Dekho abhi data WebSocket se aa raha hai ya REST API fallback pe switch hai.
+            Manual check only — click button jab testing karni ho. Auto refresh off hai.
           </p>
         </div>
       </div>
-      <button type="button" class="gt-ux-btn is-primary" :disabled="loading" @click="load">
-        <i class="fa-solid" :class="loading ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
-        {{ loading ? 'Refreshing…' : 'Refresh' }}
+      <button type="button" class="gt-ux-btn is-primary" :disabled="loading" @click="checkConnectivity">
+        <i class="fa-solid" :class="loading ? 'fa-spinner fa-spin' : 'fa-plug-circle-check'"></i>
+        {{ loading ? 'Checking…' : 'Check Connectivity' }}
       </button>
     </header>
 
@@ -23,11 +23,26 @@
       <i class="fa-solid fa-triangle-exclamation"></i>
       {{ error }}
     </div>
+    <div v-else-if="!hasChecked && !loading" class="gt-ux-banner is-idle">
+      <i class="fa-solid fa-hand-pointer"></i>
+      Abhi koi check nahi hua. <strong>Check Connectivity</strong> dabao jab status dekhna ho.
+    </div>
+    <div v-else-if="loading && !hasChecked" class="gt-ux-banner">
+      <span class="gt-ux-live-dot is-checking"></span>
+      Connectivity check chal raha hai…
+    </div>
     <div v-else class="gt-ux-banner" :class="summaryClass">
       <span class="gt-ux-live-dot" :class="modeClass"></span>
-      {{ feed.summary || 'Feed status load ho raha hai…' }}
+      {{ feed.summary || 'Feed status ready' }}
+      <span v-if="lastCheckedLabel" class="gt-ux-checked-at">· {{ lastCheckedLabel }}</span>
     </div>
 
+    <div v-if="loading" class="gt-ux-checking-bar" aria-live="polite">
+      <span class="gt-ux-checking-bar__spin"><i class="fa-solid fa-spinner fa-spin"></i></span>
+      Checking API key, WebSocket, REST fallback…
+    </div>
+
+    <div class="gt-ux-body" :class="{ 'is-dimmed': loading }">
     <!-- Status tiles -->
     <section class="gt-ux-tiles gt-ux-tiles-4">
       <article class="gt-ux-tile" :class="apiKeyClass">
@@ -35,46 +50,48 @@
           <span class="gt-ux-ico is-key"><i class="fa-solid fa-key"></i></span>
           <span class="gt-ux-pill" :class="apiKeyClass">API Key</span>
         </div>
-        <h2>{{ feed.api_key?.label || '—' }}</h2>
-        <p>{{ feed.api_key?.message || 'Checking token…' }}</p>
-        <div class="gt-ux-yesno" :class="apiKeyClass">
-          Valid: <strong>{{ feed.api_key?.valid ? 'Yes' : 'No' }}</strong>
+        <h2>{{ hasChecked ? (feed.api_key?.label || '—') : 'Idle' }}</h2>
+        <p>{{ hasChecked ? (feed.api_key?.message || '—') : 'Click Check Connectivity' }}</p>
+        <div class="gt-ux-yesno" :class="hasChecked ? apiKeyClass : {}">
+          Valid:
+          <strong>{{ hasChecked ? (feed.api_key?.valid ? 'Yes' : 'No') : '—' }}</strong>
         </div>
       </article>
 
-      <article class="gt-ux-tile" :class="wsClass">
+      <article class="gt-ux-tile" :class="hasChecked ? wsClass : {}">
         <div class="gt-ux-tile-top">
           <span class="gt-ux-ico is-ws"><i class="fa-solid fa-plug"></i></span>
-          <span class="gt-ux-pill" :class="wsClass">WebSocket</span>
+          <span class="gt-ux-pill" :class="hasChecked ? wsClass : {}">WebSocket</span>
         </div>
-        <h2>{{ feed.websocket?.label || 'Not connected' }}</h2>
-        <p>{{ feed.websocket?.hint || 'Checking socket…' }}</p>
-        <div class="gt-ux-yesno" :class="wsClass">
+        <h2>{{ hasChecked ? (feed.websocket?.label || 'Not connected') : 'Idle' }}</h2>
+        <p>{{ hasChecked ? (feed.websocket?.hint || '—') : 'Click Check Connectivity' }}</p>
+        <div class="gt-ux-yesno" :class="hasChecked ? wsClass : {}">
           Connected:
-          <strong>{{ feed.websocket?.connected ? 'Yes' : 'No' }}</strong>
-          <em v-if="feed.websocket?.retrying"> · retrying</em>
+          <strong>{{ hasChecked ? (feed.websocket?.connected ? 'Yes' : 'No') : '—' }}</strong>
+          <em v-if="hasChecked && feed.websocket?.retrying"> · retrying</em>
         </div>
       </article>
 
-      <article class="gt-ux-tile" :class="restClass">
+      <article class="gt-ux-tile" :class="hasChecked ? restClass : {}">
         <div class="gt-ux-tile-top">
           <span class="gt-ux-ico is-rest"><i class="fa-solid fa-cloud"></i></span>
-          <span class="gt-ux-pill" :class="restClass">REST Fallback</span>
+          <span class="gt-ux-pill" :class="hasChecked ? restClass : {}">REST Fallback</span>
         </div>
-        <h2>{{ feed.rest?.label || 'Not connected' }}</h2>
-        <p>{{ feed.rest?.hint || 'Checking REST…' }}</p>
-        <div class="gt-ux-yesno" :class="restClass">
-          Connected: <strong>{{ feed.rest?.connected ? 'Yes' : 'No' }}</strong>
+        <h2>{{ hasChecked ? (feed.rest?.label || 'Not connected') : 'Idle' }}</h2>
+        <p>{{ hasChecked ? (feed.rest?.hint || '—') : 'Click Check Connectivity' }}</p>
+        <div class="gt-ux-yesno" :class="hasChecked ? restClass : {}">
+          Connected:
+          <strong>{{ hasChecked ? (feed.rest?.connected ? 'Yes' : 'No') : '—' }}</strong>
         </div>
       </article>
 
-      <article class="gt-ux-tile is-center" :class="modeClass">
+      <article class="gt-ux-tile is-center" :class="hasChecked ? modeClass : {}">
         <div class="gt-ux-tile-top">
           <span class="gt-ux-ico is-active"><i class="fa-solid fa-satellite-dish"></i></span>
-          <span class="gt-ux-pill" :class="modeClass">Active path</span>
+          <span class="gt-ux-pill" :class="hasChecked ? modeClass : {}">Active path</span>
         </div>
-        <h2>{{ feed.active_source_label || modeLabel }}</h2>
-        <p>Users ke live prices abhi isi path se aa rahe hain</p>
+        <h2>{{ hasChecked ? (feed.active_source_label || modeLabel) : 'Idle' }}</h2>
+        <p>{{ hasChecked ? 'Users ke live prices abhi isi path se aa rahe hain' : 'Check ke baad path dikhega' }}</p>
       </article>
     </section>
 
@@ -105,12 +122,15 @@
           <span class="gt-ux-ico is-brand"><i class="fa-solid fa-circle-info"></i></span>
           <div>
             <h2>Connection details</h2>
-            <p>API <code>/api/admin/feed-status</code> · auto refresh 10s</p>
+            <p>API <code>/api/admin/feed-status</code> · manual check only</p>
           </div>
         </div>
-        <span class="gt-ux-pill" :class="modeClass">{{ feed.label || modeLabel }}</span>
+        <span class="gt-ux-pill" :class="modeClass">{{ hasChecked ? (feed.label || modeLabel) : 'IDLE' }}</span>
       </div>
-      <div class="gt-ux-rows">
+      <div v-if="!hasChecked" class="gt-ux-idle-note">
+        Pehle <strong>Check Connectivity</strong> chalao — phir details yahan dikhengi.
+      </div>
+      <div v-else class="gt-ux-rows">
         <div class="gt-ux-row">
           <div>
             <span class="gt-ux-row-label">API key valid</span>
@@ -174,7 +194,10 @@
         </div>
       </div>
 
-      <div class="gt-ux-table-wrap">
+      <div v-if="!hasChecked" class="gt-ux-idle-note">
+        Check ke baad sample prices yahan aayengi.
+      </div>
+      <div v-else class="gt-ux-table-wrap">
         <table class="gt-ux-table">
           <thead>
             <tr>
@@ -208,18 +231,20 @@
         </table>
       </div>
     </section>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import axios from '@axios';
 
 const loading = ref(false);
 const error = ref('');
+const hasChecked = ref(false);
+const lastCheckedAt = ref(null);
 const feed = ref({});
 const samples = ref([]);
-let timer = null;
 
 const modeLabel = computed(() => {
   const mode = feed.value?.mode || 'down';
@@ -267,6 +292,7 @@ const isMarketOpen = computed(
 );
 
 const lastTickLabel = computed(() => {
+  if (!hasChecked.value) return '—';
   const age = feed.value?.tick_age_seconds;
   if (age == null) return '—';
   if (age < 60) return `${age}s ago`;
@@ -274,11 +300,24 @@ const lastTickLabel = computed(() => {
 });
 
 const heartbeatLabel = computed(() => {
-  if (!feed.value?.updated_at) return '—';
+  if (!hasChecked.value || !feed.value?.updated_at) return '—';
   const age = Math.max(0, Math.floor((Date.now() - new Date(feed.value.updated_at).getTime()) / 1000));
   if (Number.isNaN(age)) return '—';
   if (age < 60) return `${age}s ago`;
   return `${Math.floor(age / 60)}m ago`;
+});
+
+const lastCheckedLabel = computed(() => {
+  if (!lastCheckedAt.value) return '';
+  try {
+    return `Checked ${lastCheckedAt.value.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })}`;
+  } catch {
+    return '';
+  }
 });
 
 const formatPrice = (n) =>
@@ -303,7 +342,8 @@ const shortSource = (src) => {
   return String(src).slice(0, 14);
 };
 
-const load = async () => {
+const checkConnectivity = async () => {
+  if (loading.value) return;
   loading.value = true;
   error.value = '';
   try {
@@ -313,21 +353,14 @@ const load = async () => {
     }
     feed.value = res.data.feed || {};
     samples.value = res.data.samples || [];
+    hasChecked.value = true;
+    lastCheckedAt.value = new Date();
   } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || 'Failed to load Upstox feed status';
+    error.value = e?.response?.data?.message || e?.message || 'Failed to check Upstox connectivity';
   } finally {
     loading.value = false;
   }
 };
-
-onMounted(() => {
-  load();
-  timer = setInterval(load, 10000);
-});
-
-onUnmounted(() => {
-  if (timer) clearInterval(timer);
-});
 </script>
 
 <style scoped>
@@ -454,12 +487,70 @@ onUnmounted(() => {
   color: #b91c1c;
 }
 
+.gt-ux-banner.is-idle {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.gt-ux-checked-at {
+  margin-left: 4px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.gt-ux-checking-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gt-ux-checking-bar__spin {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gt-ux-body.is-dimmed {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.gt-ux-idle-note {
+  padding: 22px 20px;
+  font-size: 13.5px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
 .gt-ux-live-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #94a3b8;
   flex-shrink: 0;
+}
+
+.gt-ux-live-dot.is-checking {
+  background: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  animation: gt-ux-pulse 1s ease-in-out infinite;
+}
+
+@keyframes gt-ux-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 .gt-ux-live-dot.is-wss {
