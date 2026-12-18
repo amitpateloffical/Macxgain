@@ -31,6 +31,7 @@ const REDIS_OPTS = {
 };
 
 const AUTH_URL = 'https://api.upstox.com/v3/feed/market-data-feed/authorize';
+const QUOTES_URL = 'https://api.upstox.com/v3/market-quote/quotes';
 const MAP_FILE = path.join(__dirname, 'storage/app/upstox_feed_map.json');
 const DESC_FILE = path.join(__dirname, 'upstox-feed/MarketDataFeedV3.desc');
 
@@ -44,10 +45,14 @@ const MAP_CHECK_MS = 30000;
 const WATCHDOG_MS = 15000;
 const STALE_MS = 120000;
 const SUB_CHUNK = 100;
+const REST_POLL_MS = 2500;
+const REST_CHUNK = 100;
+const REST_FALLBACK_AFTER_MS = 8000;
 
 const ts = () => new Date().toISOString();
 const log = (...args) => console.log(`[${ts()}] [FEED]`, ...args);
 const logError = (...args) => console.error(`[${ts()}] [FEED]`, ...args);
+const round2 = (n) => Math.round(n * 100) / 100;
 
 // ---------------------------------------------------------------------------
 // Protobuf schema (extracted from upstox-python-sdk MarketDataFeedV3_pb2.py)
@@ -92,7 +97,10 @@ let reconnectAttempt = 0;
 let reconnectTimer = null;
 let mapMtime = 0;
 let forcedReconnectSlot = null;
-const stats = { messages: 0, ticks: 0, candlesFlushed: 0 };
+let restPolling = false;
+let restInFlight = false;
+let disconnectedSince = Date.now();
+const stats = { messages: 0, ticks: 0, candlesFlushed: 0, restPolls: 0 };
 
 // ---------------------------------------------------------------------------
 // Symbol map
@@ -180,6 +188,8 @@ async function connect() {
 
   ws.on('open', () => {
     connected = true;
+    restPolling = false;
+    disconnectedSince = 0;
     reconnectAttempt = 0;
     lastMsgAt = Date.now();
     subscribed.clear();
@@ -196,9 +206,96 @@ async function connect() {
   ws.on('close', (code) => {
     connected = false;
     subscribed.clear();
+    if (!disconnectedSince) disconnectedSince = Date.now();
     log(`Upstox feed closed (code ${code}), reconnecting`);
     scheduleReconnect();
   });
+}
+
+function istMarketOpen() {
+  const ist = istNow();
+  const day = ist.getUTCDay(); // 0=Sun .. 6=Sat on shifted clock
+  if (day < 1 || day > 5) return false;
+  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return mins >= 9 * 60 + 15 && mins < 15 * 60 + 30;
+}
+
+function applyRestQuote(key, item) {
+  const symbol = keyToSymbol.get(key);
+  if (!symbol) return;
+  const ltp = Number(item?.last_price);
+  if (!ltp) return;
+
+  const ohlc = item.ohlc || {};
+  const prevClose = Number(item.prev_close_price ?? ohlc.close) || 0;
+  const change = item.net_change != null ? Number(item.net_change) : prevClose ? ltp - prevClose : 0;
+  const lttRaw = Number(item.last_trade_time);
+  const ltt = Number.isFinite(lttRaw) && lttRaw > 1e12 ? lttRaw : Date.now();
+
+  const tick = {
+    symbol,
+    instrument_key: key,
+    ltp,
+    prev_close: prevClose,
+    change: round2(change),
+    change_percent: prevClose ? round2((change / prevClose) * 100) : 0,
+    open: Number(ohlc.open) || ltp,
+    high: Number(ohlc.high) || ltp,
+    low: Number(ohlc.low) || ltp,
+    volume: item.volume != null ? Number(item.volume) : Number(ohlc.volume) || 0,
+    oi: item.oi != null ? Number(item.oi) : null,
+    data_source: 'Upstox REST Quotes',
+    is_live: marketStatus === 'OPEN',
+    market_status: marketStatus,
+    timestamp: new Date(ltt).toISOString(),
+  };
+
+  latest.set(symbol, tick);
+  dirtyTicks.add(symbol);
+  lastTickAt = Date.now();
+  stats.ticks++;
+}
+
+async function pollRestQuotes() {
+  if (connected || restInFlight || !TOKEN || !keyToSymbol.size) return;
+  if (!disconnectedSince) disconnectedSince = Date.now();
+  if (Date.now() - disconnectedSince < REST_FALLBACK_AFTER_MS) return;
+
+  if (!restPolling) {
+    restPolling = true;
+    log('WSS down - starting REST quotes fallback');
+  }
+
+  marketStatus = istMarketOpen() ? 'OPEN' : 'CLOSED';
+  restInFlight = true;
+  stats.restPolls++;
+
+  const keys = [...keyToSymbol.keys()];
+  try {
+    for (let i = 0; i < keys.length; i += REST_CHUNK) {
+      if (connected) break;
+      const chunk = keys.slice(i, i + REST_CHUNK);
+      const url = `${QUOTES_URL}?instrument_key=${encodeURIComponent(chunk.join(','))}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        logError(`REST quotes HTTP ${res.status}`, body?.errors?.[0]?.message || '');
+        break;
+      }
+      const data = body?.data || {};
+      for (const item of Object.values(data)) {
+        const key = item?.instrument_token || '';
+        if (key) applyRestQuote(key, item);
+      }
+    }
+  } catch (err) {
+    logError('REST quotes failed:', err.message);
+  } finally {
+    restInFlight = false;
+  }
 }
 
 function scheduleReconnect(forcedDelay) {
@@ -238,8 +335,6 @@ function updateMarketStatus(info) {
     marketStatus = next;
   }
 }
-
-const round2 = (n) => Math.round(n * 100) / 100;
 
 function handleFeed(key, feed, currentTs) {
   const symbol = keyToSymbol.get(key);
@@ -323,9 +418,10 @@ async function publishStatus() {
     await redis.set(
       STATUS_KEY,
       JSON.stringify({
-        connected,
+        connected: connected || restPolling,
+        mode: connected ? 'wss' : restPolling ? 'rest' : 'down',
         market_status: marketStatus,
-        subscribed: subscribed.size,
+        subscribed: subscribed.size || (restPolling ? keyToSymbol.size : 0),
         last_tick_at: lastTickAt ? new Date(lastTickAt).toISOString() : null,
         updated_at: new Date().toISOString(),
       }),
@@ -412,10 +508,14 @@ const timers = [
   setInterval(publishStatus, 10000),
   setInterval(loadMap, MAP_CHECK_MS),
   setInterval(watchdog, WATCHDOG_MS),
+  setInterval(pollRestQuotes, REST_POLL_MS),
   setInterval(() => {
-    log(`stats: messages=${stats.messages} ticks=${stats.ticks} candles_flushed=${stats.candlesFlushed} subscribed=${subscribed.size} market=${marketStatus}`);
+    log(
+      `stats: messages=${stats.messages} ticks=${stats.ticks} candles_flushed=${stats.candlesFlushed} subscribed=${subscribed.size} market=${marketStatus} mode=${connected ? 'wss' : restPolling ? 'rest' : 'down'} rest_polls=${stats.restPolls}`
+    );
     stats.messages = 0;
     stats.ticks = 0;
+    stats.restPolls = 0;
   }, 60000),
 ];
 
