@@ -658,7 +658,7 @@ const submitRegister = async () => {
       phone: regForm.value.phone,
       password: regForm.value.password,
     });
-    toast.success(res.data?.message || 'Your profile is in review. Please wait for admin approval.', {
+    toast.success(res.data?.message || 'Your profile is in review.', {
       autoClose: 4500,
       position: 'top-right',
     });

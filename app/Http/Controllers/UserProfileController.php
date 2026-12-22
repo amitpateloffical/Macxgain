@@ -332,7 +332,7 @@ class UserProfileController extends Controller
             
             return response()->json([
                 'success' => true,
-                'message' => 'Your profile is in review. Please wait for admin approval.',
+                'message' => 'Your profile is in review.',
                 'data' => $user
             ], 201);
             
