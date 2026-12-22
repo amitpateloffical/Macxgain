@@ -292,15 +292,18 @@ class UserProfileController extends Controller
                 ], 422);
             }
 
-            // Validate the request (including 6-digit email OTP)
+            // Validate the request
             $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email',
                 'phone' => 'required|string|max:20',
                 'password' => 'required|string|min:6',
-                'otp' => 'required|digits:6',
+                // OTP temporarily disabled — re-enable when email verification is back:
+                // 'otp' => 'required|digits:6',
             ]);
 
+            /*
+            // Registration email OTP (temporarily commented out)
             $cacheKey = 'register_otp:' . sha1($email);
             $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
@@ -313,8 +316,9 @@ class UserProfileController extends Controller
             }
 
             \Illuminate\Support\Facades\Cache::forget($cacheKey);
+            */
 
-            \Log::info('Creating new user after OTP verification');
+            \Log::info('Creating new user; pending admin approval');
             $user = new User();
             $user->name = $request->name;
             $user->email = $email;
@@ -328,7 +332,7 @@ class UserProfileController extends Controller
             
             return response()->json([
                 'success' => true,
-                'message' => 'Email verified! Your registration request has been sent for admin approval.',
+                'message' => 'Your profile is in review. Please wait for admin approval.',
                 'data' => $user
             ], 201);
             

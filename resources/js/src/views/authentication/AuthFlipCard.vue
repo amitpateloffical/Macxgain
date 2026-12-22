@@ -202,12 +202,16 @@
                 <img :src="siteLogoUrl" :alt="siteName" class="ao-mobile-logo" />
               </a>
               <div class="ao-login-head">
+                <h2>Create your account</h2>
+                <p>Fill in your details to get started with {{ siteName }}</p>
+                <!-- OTP step temporarily disabled
                 <h2>{{ otpStep ? 'Verify your email' : 'Create your account' }}</h2>
                 <p v-if="!otpStep">Fill in your details to get started with {{ siteName }}</p>
                 <p v-else>Enter the 6-digit OTP sent to <strong>{{ regForm.email }}</strong></p>
+                -->
               </div>
 
-              <form v-if="!otpStep" @submit.prevent="sendOtp" class="ao-login-form ao-reg-form">
+              <form @submit.prevent="submitRegister" class="ao-login-form ao-reg-form">
                 <div class="ao-field">
                   <label for="reg-name">Full Name</label>
                   <div class="ao-input-box">
@@ -284,11 +288,12 @@
                 </div>
 
                 <button type="submit" class="ao-submit" :disabled="regLoading">
-                  <span v-if="!regLoading">Send Email OTP →</span>
-                  <span v-else><i class="fas fa-spinner fa-spin"></i> Sending OTP...</span>
+                  <span v-if="!regLoading">Submit Request →</span>
+                  <span v-else><i class="fas fa-spinner fa-spin"></i> Submitting...</span>
                 </button>
               </form>
 
+              <!-- Registration email OTP UI (temporarily commented out)
               <form v-else @submit.prevent="verifyAndRegister" class="ao-login-form ao-reg-form">
                 <div class="ao-field">
                   <label for="reg-otp">6-Digit Verification OTP</label>
@@ -331,6 +336,7 @@
                   </button>
                 </div>
               </form>
+              -->
 
               <div class="ao-login-foot">
                 Already have an account?
@@ -641,6 +647,32 @@ const validateReg = () => {
   return true;
 };
 
+const submitRegister = async () => {
+  regError.value = '';
+  if (!validateReg()) return;
+  regLoading.value = true;
+  try {
+    const res = await axios.post('/register', {
+      name: regForm.value.name,
+      email: regForm.value.email,
+      phone: regForm.value.phone,
+      password: regForm.value.password,
+    });
+    toast.success(res.data?.message || 'Your profile is in review. Please wait for admin approval.', {
+      autoClose: 4500,
+      position: 'top-right',
+    });
+    setTimeout(() => goLogin(), 4500);
+  } catch (error) {
+    const msg = error.response?.data?.message || 'Registration failed. Please try again.';
+    regError.value = msg;
+    toast.error(msg, { autoClose: 4000, position: 'top-right' });
+  } finally {
+    regLoading.value = false;
+  }
+};
+
+/*
 const sendOtp = async () => {
   regError.value = '';
   if (!validateReg()) return;
@@ -692,6 +724,7 @@ const verifyAndRegister = async () => {
     regLoading.value = false;
   }
 };
+*/
 </script>
 
 <style scoped>
