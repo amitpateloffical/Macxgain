@@ -387,7 +387,7 @@ class _DepositScreenState extends State<DepositScreen> {
                         ),
                         const SizedBox(height: 10),
                         GtAmountChips(
-                          amounts: const [500, 1000, 2000, 5000],
+                          amounts: const [10000, 20000, 50000, 80000],
                           selected: _chipAmount,
                           onSelected: (a) {
                             setState(() {

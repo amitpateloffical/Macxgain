@@ -478,7 +478,7 @@
               </div>
               <div class="gt-quick-amounts">
                 <button
-                  v-for="preset in [1000, 5000, 10000, 25000]"
+                  v-for="preset in [10000, 20000, 50000, 80000]"
                   :key="preset"
                   type="button"
                   class="gt-amt-chip"
